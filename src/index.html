@@ -134,7 +134,7 @@ tr.me td{background:#fff6d6}
 #stStatus.ok{color:#0f9a68}
 .stall{height:.45em;border-radius:99px;background:#e3eefb;margin-top:.9em;overflow:hidden}.stall i{display:block;height:100%;width:0;background:var(--sun)}
 #stSkip.nudge{background:var(--sun);color:#2b1700}
-.hud .pace{position:absolute;left:50%;bottom:2vh;transform:translateX(-50%);display:flex;gap:.6em;align-items:center}
+.hud .pace{position:absolute;left:2vw;bottom:2vh;display:flex;gap:.6em;align-items:center}
 .hud .pace div{width:18vw;height:.8em;background:rgba(255,255,255,.3);border-radius:99px;overflow:hidden}
 .hud .pace i{display:block;height:100%;width:0;background:var(--mint);transition:width .2s}
 .hud .nudge{position:absolute;left:0;right:0;top:22%;text-shadow:0 .06em 0 #1a4a8a,0 0 .3em rgba(0,0,0,.35);text-align:center;font:clamp(32px,4vw,80px)/1 'Lilita One',sans-serif;background:none;animation:pulse 1s ease-in-out infinite alternate}
@@ -269,6 +269,9 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .setgrid .wide{grid-column:1/-1}
 .tips{font-weight:600;font-size:.9em;color:#33445c}.tips summary{cursor:pointer;font-weight:800;color:#1b6fd1}.tips ol{margin:.5em 0 0;padding-left:1.3em}.tips li{margin:.3em 0}
 .perftip{font-size:.85em;font-weight:800;color:#8a4b00;background:#fff3d6;border-radius:.7em;padding:.45em .7em;margin:.5em 0 0;cursor:pointer}
+.hud .rbar{display:block;position:relative;width:min(22vw,420px);height:.55em;background:rgba(255,255,255,.25);border-radius:99px;margin:.3em auto 0}
+.hud .rbar u{position:absolute;left:0;top:0;bottom:0;background:var(--mint);border-radius:99px}
+.hud .rbar s{position:absolute;top:-.25em;width:.3em;height:1.05em;margin-left:-.15em;background:rgba(255,255,255,.85);border-radius:.2em}
 </style>
 </head>
 <body>
@@ -420,12 +423,15 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       <button class="choice" data-m="endless"><b>Endless</b><span>3 lives. How far can you go?</span></button>
       <button class="choice" data-m="w2"><b>2-minute workout</b><span>Can't lose. Hits just cost points.</span></button>
       <button class="choice" data-m="w5"><b>5-minute workout</b><span>A proper movement break.</span></button>
+      <button class="choice" data-m="race"><b>Race to Mt. Kanlaon</b><span>Time attack, 1.2 km. The faster you pump your arms and run in place, the faster you go.</span></button>
+      <button class="choice" data-m="dash"><b>400 m dash</b><span>About a minute, all-out. Beat your ghost!</span></button>
       <button class="choice" data-m="sprint"><b>Carabao sprint</b><span>4 minutes of sprint intervals: pump your arms to outrun a runaway carabao.</span></button>
     </div>
     <div class="toggles" id="toggles">
       <button class="tog" data-o="warm"><i></i><b>Quick warm-up</b><span>45 s of stretches before your first game of the session. Skip any time.</span></button>
       <button class="tog" data-o="march"><i></i><b>March to run</b><span>March or jog in place to make your runner go</span></button>
       <button class="tog" data-o="small"><i></i><b>Small space</b><span>Lean instead of stepping to change lanes</span></button>
+      <button class="tog" data-o="fullSquat"><i></i><b>Full squat to duck</b><span>Off: just dip your head and shoulders to duck. On: bend your knees and squat (more workout).</span></button>
     </div>
     <div class="row end"><button id="optBack">Back</button><span class="handsnote">or raise both hands</span><button class="big" id="optNext">Save &amp; continue</button></div>
   </div>
@@ -485,7 +491,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
     <div class="card">
       <h2 id="boardTitle">Leaderboard</h2>
       <div class="tabs" id="boardMode" role="tablist" aria-label="Game mode">
-        <button data-bm="endless">Endless</button><button data-bm="w2">2-min</button><button data-bm="w5">5-min</button><button data-bm="sprint">Sprint</button>
+        <button data-bm="endless">Endless</button><button data-bm="w2">2-min</button><button data-bm="w5">5-min</button><button data-bm="sprint">Sprint</button><button data-bm="race">Race</button><button data-bm="dash">Dash</button>
       </div>
       <div class="tabs small" id="boardPeriod" role="tablist" aria-label="Time period">
         <button data-bp="today">Today</button><button data-bp="week">This week</button><button data-bp="all">All-time</button><button data-bp="world">🌍 World</button>
@@ -566,9 +572,11 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
 };
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const MODES = { endless: { label: 'Endless', secs: 0 }, w2: { label: '2-min workout', secs: 120 }, w5: { label: '5-min workout', secs: 300 }, sprint: { label: 'Carabao sprint', secs: 245, sprint: true } };
+const MODES = { endless: { label: 'Endless', secs: 0 }, w2: { label: '2-min workout', secs: 120 }, w5: { label: '5-min workout', secs: 300 }, sprint: { label: 'Carabao sprint', secs: 245, sprint: true },
+  race: { label: 'Race to Mt. Kanlaon', secs: 0, race: 2000, m: 1200 }, dash: { label: '400 m dash', secs: 0, race: 667, m: 400 } };
+const M_PER_UNIT = 0.6;              // world units → metres shown to players
 const COLOURS = ['#ff7a2e', '#ff4f73', '#18a9a0', '#3b82f6', '#8b5cf6', '#22a95b', '#e0a100'];
-const DEFAULT_OPTS = { warm: true, march: false, small: false };
+const DEFAULT_OPTS = { warm: true, march: false, small: false, fullSquat: false };   // fullSquat off = head duck
 
 let profiles = store.get('sr.profiles', []);
 if (!Array.isArray(profiles)) profiles = [];
@@ -587,7 +595,11 @@ function usePlayer(p) {
   me.last = Date.now(); saveProfiles(); applyOpts(); renderBoard();
 }
 const avatarHTML = (p) => `<div class="avatar" style="background:${COLOURS.includes(p.colour) ? p.colour : COLOURS[0]}">${esc((p.name || '?').trim().charAt(0).toUpperCase() || '?')}</div>`;
-const bestOf = (name, m) => store.get('sr.board', []).filter(r => r.name === name && r.mode === m).reduce((b, r) => Math.max(b, r.score | 0), 0);
+const bestOf = (name, m) => {
+  const mine = store.get('sr.board', []).filter(r => r.name === name && r.mode === m);
+  if (MODES[m] && MODES[m].race) return mine.length ? fmtRace(Math.min(...mine.map(r => r.score | 0))) : '–';
+  return mine.reduce((b, r) => Math.max(b, r.score | 0), 0);
+};
 
 /* ---------------- leaderboards ---------------- */
 // World board: fill in a free Supabase project's URL and public "anon" key to switch it on (see README).
@@ -597,10 +609,14 @@ const bestOf = (name, m) => store.get('sr.board', []).filter(r => r.name === nam
 const ONLINE = { url: SR_CONFIG.worldBoard ? SR_CONFIG.supabaseUrl : '', key: SR_CONFIG.worldBoard ? SR_CONFIG.supabaseKey : '' };
 const onlineOn = () => !!(ONLINE.url && ONLINE.key);
 let boardMode = 'endless', boardPeriod = 'all', worldCache = {};
-function bestPerPlayer(list) {
+const lowBetter = (m) => !!(MODES[m] && MODES[m].race);          // race boards rank the fastest time
+const fmtRace = (ms) => { const t = Math.max(0, ms) / 1000; return `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`; };
+const fmtScore = (r, m) => lowBetter(m) ? fmtRace(r.score) : String(r.score | 0);
+function bestPerPlayer(list, m) {
+  const low = lowBetter(m), better = (a, b) => low ? (a.score | 0) < (b.score | 0) : (a.score | 0) > (b.score | 0);
   const best = new Map();
-  for (const r of list) { const k = String(r.name).toLowerCase(); if (!best.has(k) || (r.score | 0) > (best.get(k).score | 0)) best.set(k, r); }
-  return [...best.values()].sort((a, b) => (b.score | 0) - (a.score | 0));
+  for (const r of list) { const k = String(r.name).toLowerCase(); if (!best.has(k) || better(r, best.get(k))) best.set(k, r); }
+  return [...best.values()].sort((a, b) => low ? (a.score | 0) - (b.score | 0) : (b.score | 0) - (a.score | 0));
 }
 function sinceOf(period) {
   if (period === 'today') { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
@@ -608,14 +624,14 @@ function sinceOf(period) {
   return 0;
 }
 function colourOf(r) { const pr = profiles.find(p => p.name.toLowerCase() === String(r.name).toLowerCase()); return (pr && pr.colour) || r.colour || '#7d9cc0'; }
-function boardHTML(list, empty) {
+function boardHTML(list, empty, m) {
   if (!list.length) return `<div class="board-empty">${empty}</div>`;
-  const pod = (r, n) => r ? `<div class="pod p${n}">${avatarHTML({ name: r.name, colour: colourOf(r) })}<b>${esc(r.name)}</b><small>${r.score | 0}</small><div class="step">${n}</div></div>` : '<div></div>';
+  const pod = (r, n) => r ? `<div class="pod p${n}">${avatarHTML({ name: r.name, colour: colourOf(r) })}<b>${esc(r.name)}</b><small>${fmtScore(r, m)}</small><div class="step">${n}</div></div>` : '<div></div>';
   const isMe = (r) => me && String(r.name).toLowerCase() === me.name.toLowerCase();
   const rest = list.slice(3, 10);
   return `<div class="podium">${pod(list[1], 2)}${pod(list[0], 1)}${pod(list[2], 3)}</div>` + (rest.length
-    ? '<table><thead><tr><th>#</th><th>Player</th><th class="n">Score</th><th class="n">Level</th></tr></thead><tbody>' +
-      rest.map((r, i) => `<tr class="${isMe(r) ? 'me' : ''}"><td>${i + 4}</td><td>${esc(r.name)}</td><td class="n">${r.score | 0}</td><td class="n">${r.level | 0 || '–'}</td></tr>`).join('') + '</tbody></table>' : '');
+    ? `<table><thead><tr><th>#</th><th>Player</th><th class="n">${lowBetter(m) ? 'Time' : 'Score'}</th><th class="n">${lowBetter(m) ? '' : 'Level'}</th></tr></thead><tbody>` +
+      rest.map((r, i) => `<tr class="${isMe(r) ? 'me' : ''}"><td>${i + 4}</td><td>${esc(r.name)}</td><td class="n">${fmtScore(r, m)}</td><td class="n">${lowBetter(m) ? '' : (r.level | 0 || '–')}</td></tr>`).join('') + '</tbody></table>' : '');
 }
 function renderBoard() {
   if (!$('board')) return;
@@ -623,13 +639,14 @@ function renderBoard() {
   document.querySelectorAll('#boardPeriod button').forEach(b => b.classList.toggle('on', b.dataset.bp === boardPeriod));
   $('boardTitle').textContent = boardPeriod === 'world' ? 'World leaderboard' : 'Family leaderboard';
   const all = store.get('sr.board', []).filter(r => r.mode === boardMode);
-  const ranked = bestPerPlayer(all);
+  const ranked = bestPerPlayer(all, boardMode);
   const myRank = me ? ranked.findIndex(r => String(r.name).toLowerCase() === me.name.toLowerCase()) : -1;
-  $('myBest').textContent = me ? (myRank >= 0 ? `Your best: ${ranked[myRank].score | 0} · #${myRank + 1} in the family (${MODES[boardMode].label})` : `No ${MODES[boardMode].label} score yet. Play a round!`) : '';
-  if (boardPeriod === 'world') return renderWorld();
+  $('myBest').textContent = me ? (myRank >= 0 ? `Your best: ${fmtScore(ranked[myRank], boardMode)} · #${myRank + 1} in the family (${MODES[boardMode].label})` : `No ${MODES[boardMode].label} score yet. Play a round!`) : '';
+  if (boardPeriod === 'world' && !lowBetter(boardMode)) return renderWorld();
   const since = sinceOf(boardPeriod);
-  const list = bestPerPlayer(all.filter(r => (r.date || 0) >= since));
-  $('board').innerHTML = boardHTML(list, boardPeriod === 'today' ? 'No scores today yet. Be the first!' : boardPeriod === 'week' ? 'No scores this week yet.' : 'No scores yet. Be the first!');
+  const list = bestPerPlayer(all.filter(r => (r.date || 0) >= since), boardMode);
+  $('board').innerHTML = boardHTML(list, boardPeriod === 'today' ? 'No scores today yet. Be the first!' : boardPeriod === 'week' ? 'No scores this week yet.' : 'No scores yet. Be the first!', boardMode);
+  if (boardPeriod === 'world' && lowBetter(boardMode)) $('board').innerHTML = '<div class="board-empty">Race times are family-only for now.</div>';
 }
 async function renderWorld() {
   if (!onlineOn()) { $('board').innerHTML = '<div class="board-empty">The world leaderboard isn\'t switched on yet. It needs a free online database (see README). Family scores still work.</div>'; return; }
@@ -641,7 +658,7 @@ async function renderWorld() {
       { headers: { apikey: ONLINE.key, Authorization: 'Bearer ' + ONLINE.key } });
     if (!res.ok) throw new Error(res.status);
     const rows = (await res.json()).map(r => ({ name: String(r.name || '?').slice(0, 14), score: r.score | 0, level: r.level | 0 }));
-    worldCache[key] = { t: Date.now(), list: bestPerPlayer(rows) };
+    worldCache[key] = { t: Date.now(), list: bestPerPlayer(rows, m) };
     if (boardPeriod === 'world' && boardMode === m) $('board').innerHTML = boardHTML(worldCache[key].list, 'No world scores yet. Post yours from the results screen!');
   } catch (e) { if (boardPeriod === 'world') $('board').innerHTML = '<div class="board-empty">Couldn\'t load the world board. Check the internet.</div>'; }
 }
@@ -662,8 +679,9 @@ document.querySelectorAll('#boardPeriod button').forEach(b => b.addEventListener
 function applyOpts() {
   document.querySelectorAll('#toggles .tog').forEach(b => { b.classList.toggle('on', !!opts[b.dataset.o]); b.setAttribute('aria-pressed', !!opts[b.dataset.o]); });
   document.querySelectorAll('#modeCards .choice').forEach(b => { b.classList.toggle('on', b.dataset.m === mode); b.setAttribute('aria-checked', b.dataset.m === mode); });
-  if (typeof webcam !== 'undefined' && webcam) webcam.setSmallSpace(opts.small);
-  if (typeof sendPhone === 'function') sendPhone({ type: 'settings', small: opts.small });
+  if (typeof webcam !== 'undefined' && webcam) { webcam.setSmallSpace(opts.small); webcam.setDuckMode(opts.fullSquat ? 'squat' : 'head'); }
+  if (typeof sendPhone === 'function') sendPhone({ type: 'settings', small: opts.small, duck: opts.fullSquat ? 'squat' : 'head' });
+  const dk = document.querySelector('#check [data-k=duck]'); if (dk) dk.textContent = opts.fullSquat ? 'Squat' : 'Duck';
   if (me) saveProfiles();
 }
 
@@ -835,6 +853,7 @@ const POWERS = {
 let poseFlags = {};                  // latest stretch-pose flags from the active camera
 let strideTimes = [], runFactor = 1; // march-to-run pace
 let pumpTimes = [];                  // arm pumps (sprinting from the carabao)
+let stepTimes = [];                  // running-in-place steps on the game clock (race effort)
 
 function newRun() {
   const seed = window.__srSeed != null ? window.__srSeed : (Math.random() * 1e9) >>> 0;
@@ -842,10 +861,12 @@ function newRun() {
     level: 1, speed: 4, slowF: 1, powers: { magnet: 0, shield: 0, double: 0, slow: 0 }, powerN: 0, nextPower: 14, hudT: 0, hurt: 0,
     combo: 0, comboBest: 0, clears: 0, dodges: 0, sec: -1, newMarks: [], seed, rand: seededRand(seed), shownScore: 0, moveT: 0,
     gems: [false, false, false, false, false], gemSpawned: {}, gemOff: [], gemsAll: false,
-    chase: null, chaseF: 1, chases: 0, escapes: 0, pumps: 0, nextChase: MODES[mode].sprint ? 6 : mode === 'w2' ? 50 : 75 };
+    chase: null, chaseF: 1, chases: 0, escapes: 0, pumps: 0, race: null, nextChase: MODES[mode].sprint ? 6 : mode === 'w2' ? 50 : 75 };
   for (let i = 0; i < GEM_COUNT; i++) g.gemOff.push(140 + Math.floor(g.rand() * 160));
   Object.assign(player, { x: 0, target: 0, jy: 0, jv: 0, duck: false, duckOff: -9, smash: 0, inv: 0, lean: 0, land: 0, take: 0, hitT: 0, prevLane: 0, laneT: -9 });
-  objs = []; rows = []; strideTimes = []; pumpTimes = []; runFactor = opts.march ? 0 : 1; $('chaseHud').hidden = true;
+  if (MODES[mode].race) g.race = { len: MODES[mode].race, v: 0, stun: 0, hits: 0, trace: [], sampleT: 0, timeMs: 0, done: false, ghost: me && me.ghosts && me.ghosts[mode] || null, ghostTime: 0 };
+  if (g.race) { g.race.ghostTime = g.race.ghost ? g.race.ghost.time : 0; g.nextRow = 40; }
+  objs = []; rows = []; strideTimes = []; pumpTimes = []; stepTimes = []; runFactor = opts.march ? 0 : 1; $('chaseHud').hidden = true;
   KANLAON.reset();
 }
 function seededRand(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -867,7 +888,7 @@ function beginCountdown() {
   newRun();
   state = 'count'; countT = 3.99; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true;
   hideScenes(); $('over').hidden = true; $('hud').hidden = false; $('countWrap').hidden = false; dockPip();
-  $('pace').hidden = !opts.march; $('hStrides').hidden = !opts.march; $('nudge').hidden = true;
+  $('pace').hidden = !opts.march && !MODES[mode].race; $('pace').firstElementChild.textContent = MODES[mode].race ? 'Speed' : 'Pace'; $('hStrides').hidden = !opts.march; $('nudge').hidden = true; $('nudge').textContent = 'March in place to run!';
   sendPhone({ type: 'mode', mode: 'play' });
   if (opts.march) flash('MARCH TO RUN!', '#2fd99e');
   lastTick = 4; lastRecord = false; endedByLives = false;
@@ -881,34 +902,45 @@ function endRun() {
   endedByLives = !MODES[mode].secs && g.lives <= 0;
   $('hud').hidden = true; showPause('');
   const name = me ? me.name : 'Player';
-  const score = scoreOf();
+  let score = scoreOf();
   const moves = g.jumps + g.squats + g.steps + g.hands + g.strides;
   const board = store.get('sr.board', []);
   const inMode = board.filter(r => r.mode === mode);
   const mine = inMode.filter(r => r.name === name);
-  const prevBest = mine.reduce((b, r) => Math.max(b, r.score | 0), 0);
-  const prevRecord = inMode.reduce((b, r) => Math.max(b, r.score | 0), 0);
+  const low = lowBetter(mode), pick = low ? Math.min : Math.max;
+  if (low) { score = g.race.timeMs; }
+  const prevBest = mine.length ? pick(...mine.map(r => r.score | 0)) : 0;
+  const prevRecord = inMode.length ? pick(...inMode.map(r => r.score | 0)) : 0;
+  const beats = (a, b) => low ? a < b : a > b;
   const entry = { name, score, mode, moves, level: g.level, date: Date.now(), colour: me && me.colour };
   board.push(entry); store.set('sr.board', board.slice(-500));
   lastEntry = entry;
-  const ranked = bestPerPlayer(board.filter(r => r.mode === mode));
+  const ranked = bestPerPlayer(board.filter(r => r.mode === mode), mode);
   const rank = ranked.findIndex(r => r.name === name) + 1;
   let record = '';
-  if (score > 0 && inMode.length && score > prevRecord) record = 'NEW FAMILY RECORD!';
-  else if (score > 0 && mine.length && score > prevBest) record = 'NEW PERSONAL BEST!';
+  if (score > 0 && inMode.length && beats(score, prevRecord)) record = 'NEW FAMILY RECORD!';
+  else if (score > 0 && mine.length && beats(score, prevBest)) record = 'NEW PERSONAL BEST!';
+  if (low && me && (!mine.length || score < prevBest || !(me.ghosts && me.ghosts[mode]))) {   // keep the best run as the ghost to race next time
+    me.ghosts = me.ghosts || {}; me.ghosts[mode] = { time: score, trace: g.race.trace }; saveProfiles();
+  }
   $('overRecord').hidden = !record; $('overRecord').textContent = record;
   lastRecord = !!record;
   if (record) confetti();
   if (me && g.newMarks.length) { saveProfiles(); }
   $('overTitle').textContent = record ? `Amazing, ${name}!` : `Nice run, ${name}!`;
-  $('overScore').textContent = score;
-  $('overRank').textContent = `#${rank} of ${ranked.length} on the ${MODES[mode].label} board · Your best: ${Math.max(prevBest, score)}`;
+  $('overScore').textContent = low ? fmtRace(score) : score;
+  $('overRank').textContent = `#${rank} of ${ranked.length} on the ${MODES[mode].label} board · Your best: ${low ? fmtRace(mine.length ? Math.min(prevBest, score) : score) : Math.max(prevBest, score)}`;
   const stat = (n, l) => `<div><b>${n}</b>${l}</div>`;
-  $('overStats').innerHTML = stat('Lv ' + g.level, 'reached') + stat(fmtTime(g.t), 'time') + stat((g.travel / 100).toFixed(1) + ' km', 'travelled') + stat(g.coins + g.mangoes, 'coins & mangoes') + stat(g.comboBest, 'best combo') + stat(g.powerN, 'power-ups') + stat(g.jumps, 'jumps') + stat(g.squats, 'squats') + stat(g.steps, opts.small ? 'leans' : 'side steps') + stat(g.hands, 'hands up') + (opts.march ? stat(g.strides, 'march steps') : '') + (g.newMarks.length ? stat(g.newMarks.length, 'new landmarks') : '') + (g.chases ? stat(g.escapes + '/' + g.chases, 'carabao escapes') + stat(g.pumps, 'arm pumps') : '');
+  if (low) {
+    const r = g.race, kmh = (MODES[mode].m / 1000) / (score / 3600000);
+    $('overTitle').textContent = record ? `What a race, ${name}!` : `Finished, ${name}!`;
+    $('overStats').innerHTML = stat(fmtRace(score), MODES[mode].m + ' m') + stat(kmh.toFixed(1) + ' km/h', 'average speed') + stat(g.pumps, 'arm pumps') + stat(g.strides, 'running steps') + stat(r.hits, 'obstacles hit') + (r.ghostTime ? stat((score <= r.ghostTime ? '−' : '+') + (Math.abs(score - r.ghostTime) / 1000).toFixed(1) + ' s', 'vs your ghost') : '') + stat(g.coins, 'coins');
+  } else
+  $('overStats').innerHTML = stat('Lv ' + g.level, 'reached') + stat(fmtTime(g.t), 'time') + stat((g.travel * M_PER_UNIT / 1000).toFixed(2) + ' km', 'travelled') + stat(g.coins + g.mangoes, 'coins & mangoes') + stat(g.comboBest, 'best combo') + stat(g.powerN, 'power-ups') + stat(g.jumps, 'jumps') + stat(g.squats, 'squats') + stat(g.steps, opts.small ? 'leans' : 'side steps') + stat(g.hands, 'hands up') + (opts.march ? stat(g.strides, 'march steps') : '') + (g.newMarks.length ? stat(g.newMarks.length, 'new landmarks') : '') + (g.chases ? stat(g.escapes + '/' + g.chases, 'carabao escapes') + stat(g.pumps, 'arm pumps') : '');
   if (g.newMarks.length && !record) { $('overRecord').hidden = false; $('overRecord').textContent = 'Discovered: ' + g.newMarks.join(', '); }
   $('coolBtn').hidden = false;
-  $('shareBtn').hidden = !onlineOn() || mode === 'sprint'; $('shareBtn').disabled = false; $('shareBtn').textContent = 'Post to world board';
-  $('shareNote').hidden = !onlineOn() || mode === 'sprint'; $('shareNote').textContent = 'Posting shares your name and score publicly on the world board.';
+  $('shareBtn').hidden = !onlineOn() || !['endless', 'w2', 'w5'].includes(mode); $('shareBtn').disabled = false; $('shareBtn').textContent = 'Post to world board';
+  $('shareNote').hidden = !onlineOn() || !['endless', 'w2', 'w5'].includes(mode); $('shareNote').textContent = 'Posting shares your name and score publicly on the world board.';
   renderBoard();
   showOver();
   if (g.gemsAll && SR_CONFIG.coupon.enabled) setTimeout(() => { if (state === 'over') openCoupon(true); }, 1200);
@@ -940,7 +972,7 @@ function input(e) {
   else if (e.type === 'step') light(e.dir < 0 ? 'left' : 'right');
   else if (e.type === 'jump' || e.type === 'hands' || e.type === 'stride' || e.type === 'pump' || (e.type === 'duck' && e.on)) light(e.type);
   if (e.type === 'pump') { pumpTimes.push(clock); if (pumpTimes.length > 24) pumpTimes.shift(); }
-  if (e.type === 'stride') { strideTimes.push(performance.now() / 1000); if (strideTimes.length > 12) strideTimes.shift(); }
+  if (e.type === 'stride') { strideTimes.push(performance.now() / 1000); if (strideTimes.length > 12) strideTimes.shift(); stepTimes.push(clock); if (stepTimes.length > 24) stepTimes.shift(); }
   if (state === 'stretch') { stretchInput(e); return; }
   if (state === 'lobby') {
     const used = scene === 'tutorial' && tutInput(e);
@@ -950,13 +982,13 @@ function input(e) {
   if (state === 'over') { if (e.type === 'hands' && performance.now() - overAt > 2500 && $('couponPanel').hidden) startCountdown(); return; }
   if (state === 'play' && paused) { if (e.type === 'hands') resumeGame(); return; }
   if (state === 'over') return;
-  const counting = state === 'play' && !paused;
+  const counting = state === 'play' && !paused && !(g && g.race && g.race.done);
   switch (e.type) {
     case 'lane': if (player.target !== e.lane) { player.prevLane = player.target; player.laneT = clock; player.target = e.lane; if (counting) { g.steps++; moveFeedback(e.lane < 0 ? '◀ LEFT' : e.lane > 0 ? 'RIGHT ▶' : 'CENTRE'); } } break;
     case 'step': { const t = Math.max(-1, Math.min(1, player.target + e.dir)); if (t !== player.target) { player.prevLane = player.target; player.laneT = clock; player.target = t; if (counting) { g.steps++; moveFeedback(e.dir < 0 ? '◀ LEFT' : 'RIGHT ▶'); } } break; }
     case 'jump': if (player.jy <= 0.02 && !player.duck) { player.jv = 3.7; player.jy = 0.01; player.take = 1; dust(8); sfx.jump(); if (counting) { g.jumps++; moveFeedback('JUMP'); } } break;
     case 'duck':
-      if (e.on && !player.duck) { player.duck = true; player.jv = Math.min(player.jv, -4); sfx.duck(); if (counting) { g.squats++; moveFeedback('SQUAT'); } }
+      if (e.on && !player.duck) { player.duck = true; player.jv = Math.min(player.jv, -4); sfx.duck(); if (counting) { g.squats++; moveFeedback(opts.fullSquat ? 'SQUAT' : 'DUCK'); } }
       else if (!e.on && player.duck) { player.duck = false; player.duckOff = g.t; }
       break;
     case 'stride': if (counting) g.strides++; break;
@@ -1035,7 +1067,7 @@ function makeRoom(keep) {
   peer.on('connection', (c) => {
     if (phone && phone !== c) try { phone.close(); } catch (e) {}
     phone = c;
-    c.on('open', () => { setPhoneStatus('Phone connected — calibrating…', 'ok'); if (webcam) stopWebcam(); camStatus = camStatus || 'nobody'; if (me) { me.controller = 'phone'; saveProfiles(); } updateCameraUI(); sendPhone({ type: 'mode', mode: state }); sendPhone({ type: 'settings', small: opts.small }); });
+    c.on('open', () => { setPhoneStatus('Phone connected — calibrating…', 'ok'); if (webcam) stopWebcam(); camStatus = camStatus || 'nobody'; if (me) { me.controller = 'phone'; saveProfiles(); } updateCameraUI(); sendPhone({ type: 'mode', mode: state }); sendPhone({ type: 'settings', small: opts.small, duck: opts.fullSquat ? 'squat' : 'head' }); });
     c.on('data', (m) => {
       if (!m || typeof m.type !== 'string') return;
       if (m.type === 'status') {
@@ -1071,7 +1103,7 @@ async function startWebcam() {
         updateCameraUI();
       },
     });
-    webcam.setSmallSpace(opts.small);
+    webcam.setSmallSpace(opts.small); webcam.setDuckMode(opts.fullSquat ? 'squat' : 'head');
     webcam.setGuide('upper');   // laptop webcams usually see head to waist
     camStatus = 'loading'; camText = 'Starting the camera… (allow camera access if your browser asks)';
     msg.textContent = 'Starting…'; msg.className = 'pipmsg';
@@ -1264,7 +1296,8 @@ $('noCam').addEventListener('click', () => {
 // --- 3. move tutorial ---
 const TUT = () => [
   { k: 'jump', fig: 'jump', title: 'Jump!', text: 'Hop up off the floor. This clears the red hurdles.', key: '<kbd>↑</kbd> or <kbd>Space</kbd>', need: 1 },
-  { k: 'duck', fig: 'squat', title: 'Squat down', text: 'Bend your knees and sit back, then stand up. This slides under the yellow bars.', key: '<kbd>↓</kbd>', need: 1 },
+  opts.fullSquat ? { k: 'duck', fig: 'squat', title: 'Squat down', text: 'Bend your knees and sit back, then stand up. This slides under the banderitas.', key: '<kbd>↓</kbd>', need: 1 }
+    : { k: 'duck', fig: 'duckHead', title: 'Duck!', text: 'Quickly dip your head and shoulders down (like ducking under a branch), then come back up. This gets you under the banderitas.', key: '<kbd>↓</kbd>', need: 1 },
   { k: 'left', fig: opts.small ? 'leanL' : 'stepL', title: opts.small ? 'Lean to your left' : 'Step to your left', text: 'This moves your runner one lane to the left.', key: '<kbd>←</kbd>', need: 1 },
   { k: 'right', fig: opts.small ? 'leanR' : 'stepR', title: opts.small ? 'Lean to your right' : 'Step to your right', text: 'Go past the middle to the right side. This moves your runner right.', key: '<kbd>→</kbd>', need: 1 },
   { k: 'hands', fig: 'up', title: 'Hands up!', text: 'Both hands above your head. This smashes crates, and starts the game.', key: '<kbd>H</kbd>', need: 1 },
@@ -1387,6 +1420,7 @@ const POSES = {
   tpose: { eL: [32, 34], hL: [14, 34], eR: [68, 34], hR: [86, 34] },
   crossL: { eL: [57, 44], hL: [68, 39], eR: [64, 46], hR: [58, 40] },
   crossR: { eL: [36, 46], hL: [42, 40], eR: [43, 44], hR: [32, 39] },
+  duckHead: { head: [50, 36], neck: [50, 45], hip: [50, 72], eL: [40, 58], hL: [36, 74], eR: [60, 58], hR: [64, 74] },
   pump: { eL: [36, 46], hL: [44, 30], eR: [62, 58], hR: [68, 70], kL: [40, 90], fL: [42, 112] },
   march: { kL: [38, 82], fL: [40, 102], eL: [40, 46], hL: [46, 36], eR: [61, 54], hR: [60, 66] },
   squat: { head: [50, 38], neck: [50, 50], hip: [50, 86], eL: [38, 58], hL: [30, 60], eR: [62, 58], hR: [70, 60], kL: [36, 96], fL: [40, 118], kR: [64, 96], fR: [60, 118] },
@@ -1668,7 +1702,7 @@ $('perfTip').onclick = () => { show('settings'); const d = document.querySelecto
 const CHASE = { warn: 2.6, gapStart: 9, gapMax: 14, full: 3.2, beastF: 0.9 };
 const pumpRate = () => pumpTimes.filter(t => clock - t < 1.5).length / 1.5;   // game clock, so pausing doesn't count
 function chaseDue() {
-  if (g.chase || g.t < g.nextChase) return false;
+  if (g.chase || g.race || g.t < g.nextChase) return false;
   if (MODES[mode].sprint) return MODES[mode].secs - g.t > 22;            // a full round still fits
   return SETTINGS.chases && g.rowN > TUTORIAL.length && (!MODES[mode].secs || MODES[mode].secs - g.t > 25);
 }
@@ -1770,6 +1804,100 @@ function drawChaser() {
   ctx.restore();
 }
 
+/* ---------------- race modes (time attack) ----------------
+   Speed comes from effort: arm pumps + running-in-place steps per second (about 6 a second together = full speed,
+   e.g. jogging in place while swinging your arms). Stop moving and the runner slows to a walk, then stops.
+   Obstacles don't cost lives here: a hit makes you stumble and slows you for about a second.
+   Your best run is saved as a ghost (position every 0.25 s) to race next time. */
+const RACE = { vmax: 15, full: 6, sample: 0.25 };
+const rateOf = (arr) => arr.filter(t => clock - t < 1.5).length / 1.5;
+function raceSpeed(dt) {
+  const r = g.race, effort = pumpRate() + rateOf(stepTimes);
+  const target = r.done ? 0 : RACE.vmax * Math.min(1.2, effort / RACE.full);
+  r.v += (target - r.v) * Math.min(1, dt * (target > r.v ? 2.2 : 1.4));
+  r.stun = Math.max(0, r.stun - dt); r.effort = effort;
+  $('pace').hidden = false; $('pace').firstElementChild.textContent = 'Speed';
+  $('paceBar').style.width = Math.round(Math.min(1, r.v / (RACE.vmax * 1.2)) * 100) + '%';
+  $('nudge').hidden = r.done || r.v > 1.5 || g.t < 1.2;
+  if (!$('nudge').hidden) $('nudge').textContent = camStatus ? 'Pump your arms or run in place to go!' : 'Mash J / K (arms) and R (steps) to run!';
+  return r.v * (r.stun > 0 ? 0.35 : 1);
+}
+function raceStep(dt) {
+  const r = g.race;
+  while (g.t >= r.sampleT && !r.done) { r.trace.push([Math.round(g.travel * 10) / 10, Math.round(player.x * 100) / 100]); r.sampleT += RACE.sample; }
+  if (!r.done && g.travel >= r.len) {
+    const v = Math.max(0.1, r.v * (r.stun > 0 ? 0.35 : 1));
+    r.done = true; r.timeMs = Math.round((g.t - (g.travel - r.len) / v) * 1000);
+    r.trace.push([r.len, Math.round(player.x * 100) / 100]);
+    flash('FINISH!', '#ffd23f'); sfx.discover(); if (!QUALITY.reduced) confetti();
+    setTimeout(() => { if (state === 'play' && g && g.race && g.race.done) endRun(); }, 1600);
+  }
+  return false;
+}
+function spawnRaceRow(z) {   // spaced-out single obstacles, with coins to chase between them
+  g.rowN++;
+  const kinds = ['hurdle', 'bar', 'block'], kind = kinds[Math.floor(rnd() * kinds.length)], at = g.travel + z;
+  if (at > g.race.len - 25) return;                           // a clear final straight
+  if (kind === 'block') { const ls = shuffle([-1, 0, 1]); ls.slice(0, 2).forEach(l => objs.push({ z, lane: l, kind, done: false, v: KANLAON.variantFor(kind, at, g.rowN) })); }
+  else [-1, 0, 1].forEach(l => objs.push({ z, lane: l, kind, done: false, v: KANLAON.variantFor(kind, at, g.rowN) }));
+  rows.push({ z, text: LABEL[kind][0], color: LABEL[kind][1] });
+  const lane = Math.floor(rnd() * 3) - 1; for (let i = 0; i < 4; i++) objs.push({ z: z - 6 - i * 1.6, lane, kind: 'coin', done: false });
+}
+// the ghost: where your best run was at time t → [travel, lane]
+function ghostAt(t) {
+  const tr = g.race.ghost.trace, i = t / RACE.sample, k = Math.floor(i);
+  if (k >= tr.length - 1) { const l = tr[tr.length - 1]; return [l[0] + Math.max(0, t - g.race.ghostTime / 1000) * 8, l[1]]; }
+  const a = tr[Math.max(0, k)], b = tr[k + 1], f = i - k;
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
+// + = you are behind your ghost by that many seconds at this point of the course
+function ghostDelta() {
+  const r = g.race; if (!r || !r.ghost || r.ghost.trace.length < 2) return null;
+  const tr = r.ghost.trace, k = tr.findIndex(p => p[0] >= g.travel);
+  if (k < 0) return null; if (k === 0) return g.t;
+  const a = tr[k - 1][0], b = tr[k][0], f = b > a ? (g.travel - a) / (b - a) : 0;
+  return g.t - (k - 1 + f) * RACE.sample;
+}
+function raceItems() {
+  const r = g && g.race; if (!r || state === 'lobby') return [];
+  const items = [], zf = r.len - g.travel;
+  if (zf > -1.5 && zf < 75) items.push({ z: zf, draw: () => drawFinish(zf) });
+  if (r.ghost && state === 'play') {
+    const [gt, gx] = ghostAt(g.t), zg = gt - g.travel;
+    if (zg > 0.35 && zg < 60) items.push({ z: zg, draw: () => drawGhost(zg, gx) });
+  }
+  return items;
+}
+function drawGhost(z, x) {
+  const r = g.race, p = project(z, x), [t1] = ghostAt(g.t + 0.25), [t0] = ghostAt(g.t), gv = Math.max(0, (t1 - t0) / 0.25);
+  r.gphase = (r.gphase || 0) + gv * lastDt * 0.9;
+  ctx.save(); ctx.globalAlpha *= 0.42;
+  GHOST.draw(ctx, p.x, p.y, p.u, { dt: lastDt, time: clock, phase: r.gphase, speed: gv, lean: 0, jy: 0, jv: 0, land: 0, take: 0, hitT: 0, air: false, duck: false, smash: false,
+    mode: gv > 0.3 ? 'run' : 'idle', run: Math.min(1.3, gv / 10), colour: '#9fdcff', blink: false, reduced: QUALITY.reduced });
+  ctx.restore();
+  const ty = p.y - p.u * 1.15; ctx.font = `${Math.max(12, p.u * 0.12)}px 'Lilita One', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText('YOUR BEST', p.x, ty);
+}
+function drawFinish(z) {
+  const L = project(z, -1.8), Rr = project(z, 1.8), u = L.u, top = project(z, 0, 1.5).y, bot = project(z, 0, 1.18).y;
+  // checkered line across the road
+  const n = 12, a0 = project(z, -1.6), a1 = project(z + 0.5, -1.6), b0 = project(z, 1.6), b1 = project(z + 0.5, 1.6);
+  for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) {
+    const f0 = i / n, f1 = (i + 1) / n, g0 = j / 2, g1 = (j + 1) / 2;
+    const P = (f, gg) => [a0.x + (b0.x - a0.x) * f + ((a1.x + (b1.x - a1.x) * f) - (a0.x + (b0.x - a0.x) * f)) * gg, a0.y + (a1.y - a0.y) * gg];
+    ctx.fillStyle = (i + j) % 2 ? '#1c1c1c' : '#ffffff';
+    ctx.beginPath(); [P(f0, g0), P(f1, g0), P(f1, g1), P(f0, g1)].forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.fill();
+  }
+  // poles and banner
+  ctx.fillStyle = '#e9e9e9'; for (const p of [L, Rr]) ctx.fillRect(p.x - u * 0.03, top, u * 0.06, p.y - top);
+  ctx.fillStyle = '#d23c2f'; for (const p of [L, Rr]) for (let k = 0; k < 4; k++) ctx.fillRect(p.x - u * 0.03, top + (p.y - top) * (k * 0.25 + 0.05), u * 0.06, (p.y - top) * 0.1);
+  const w = Rr.x - L.x, h = bot - top, cols = 16;
+  for (let i = 0; i < cols; i++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (i + j) % 2 ? '#1c1c1c' : '#ffffff'; ctx.fillRect(L.x + w * i / cols, top + h * j / 2, w / cols + 1, h / 2 + 1); }
+  ctx.fillStyle = '#ffd23f'; const pw = w * 0.42; ctx.fillRect(L.x + (w - pw) / 2, top - h * 0.1, pw, h * 1.2);
+  ctx.fillStyle = '#1c1c1c'; ctx.font = `${Math.max(10, h * 0.85)}px 'Lilita One', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(MODES[mode].race === 2000 ? 'KANLAON FINISH' : 'FINISH', L.x + w / 2, top + h / 2 + h * 0.05);
+}
+
 function spawnRow(z) {
   const p = pickPattern(); g.last.push(p); if (g.last.length > 10) g.last.shift(); g.rowN++;
   const at = g.travel + z, vseed = g.rowN;
@@ -1818,6 +1946,10 @@ function breakCrate(o) {
 
 function hit(kind) {
   if (player.inv > 0) return;
+  if (g.race) {
+    player.inv = 1.0; player.hitT = 0.5; g.hurt = 0.3; sfx.hit(); shake = QUALITY.reduced ? 0 : 0.25;
+    g.race.stun = 1.1; g.race.hits++; flash(kind === 'hurdle' ? 'JUMP!' : kind === 'bar' ? (opts.fullSquat ? 'SQUAT!' : 'DUCK!') : 'OOF! SLOWED', '#ff4f73'); return;
+  }
   if (g.powers.shield > 0) {
     g.powers.shield = 0; player.inv = 1.0; sfx.pop(); flash('SHIELD SAVED YOU!', '#4aa8ff');
     burst(project(0, player.x, 0.5), '#4aa8ff', 24); return;
@@ -1920,7 +2052,7 @@ function updateGame(dt) {
   if (!$('pauseWrap').hidden) showPause('');
 
   g.t += dt;
-  if (opts.march) {
+  if (opts.march && !g.race) {
     const nowS = performance.now() / 1000;
     const recent = strideTimes.filter(t => nowS - t < 2);
     const idle = strideTimes.filter(t => nowS - t < 1.5).length < 2;      // need 2 steps in 1.5 s to move
@@ -1935,11 +2067,12 @@ function updateGame(dt) {
   for (const k in g.powers) g.powers[k] = Math.max(0, g.powers[k] - dt);
   updateChase(dt);
   const chasing = g.chase && g.chase.ph === 'run';
-  const v = speed() * (chasing ? 1 : runFactor) * g.slowF * g.chaseF;   // during a chase your arms set the pace, not marching
+  const v = g.race ? raceSpeed(dt) : speed() * (chasing ? 1 : runFactor) * g.slowF * g.chaseF;   // during a chase your arms set the pace, not marching
   g.travel += v * dt;
   g.dist += v * dt * 0.6;
   g.points += v * dt * 0.6 * mult();
-  if (g.travel >= g.level * LEVEL_DIST) { g.level++; g.points += 50; levelBanner(g.level); }
+  if (!g.race && g.travel >= g.level * LEVEL_DIST) { g.level++; g.points += 50; levelBanner(g.level); }
+  if (g.race && raceStep(dt)) return 0;
   if (MODES[mode].secs && g.t >= MODES[mode].secs) { endRun(); return 0; }
   // journey: entering a new section of the Mount Kanlaon route
   if (SETTINGS.map !== 'classic') {
@@ -1964,12 +2097,13 @@ function updateGame(dt) {
   // spawn
   g.nextRow -= v * dt;
   if (g.nextRow <= 0) {
-    const gk = g.chase ? -1 : gemDue(SPAWN_Z);
-    if (g.chase && g.chase.ph !== 'end') spawnChaseRow(SPAWN_Z);
+    const gk = g.chase || g.race ? -1 : gemDue(SPAWN_Z);
+    if (g.race) spawnRaceRow(SPAWN_Z);
+    else if (g.chase && g.chase.ph !== 'end') spawnChaseRow(SPAWN_Z);
     else if (gk >= 0) spawnGemRow(SPAWN_Z, gk); else spawnRow(SPAWN_Z);
     const gap = g.rowN <= TUTORIAL.length ? 2.8 : Math.max(1.25, 2.5 - (g.level - 1) * 0.17);
-    g.nextRow = levelSpeed(g.level) * gap;
-    if (g.rowN > TUTORIAL.length && g.t >= g.nextPower && !g.chase) {      // a power-up floats between two rows
+    g.nextRow = g.race ? 75 + rnd() * 45 : levelSpeed(g.level) * gap;
+    if (g.rowN > TUTORIAL.length && g.t >= g.nextPower && !g.chase && !g.race) {      // a power-up floats between two rows
       const types = Object.keys(POWERS);
       objs.push({ z: SPAWN_Z + g.nextRow * 0.5, lane: Math.floor(Math.random() * 3) - 1, kind: 'power', ptype: types[Math.floor(Math.random() * types.length)], done: false });
       g.nextPower = g.t + 15 + Math.random() * 10;
@@ -2007,14 +2141,14 @@ function updateGame(dt) {
     else if (o.kind === 'crate') { if (player.smash > 0) breakCrate(o); else o.pending = g.t; }
     else if (o.kind === 'block') o.pending = g.t;
   }
-  objs = objs.filter(o => o.z > -3 && !o.taken && !o.broken);
+  objs = objs.filter(o => (o.z > -3 || o.pending != null) && !o.taken && !o.broken);   // keep a missed obstacle until its grace time decides the hit (fast levels pass -3 sooner)
   for (const r of rows) r.z -= v * dt;
   rows = rows.filter(r => r.z > 2);
   if (player.duck && player.jy === 0 && Math.random() < 0.5) dust(1);
 
   // HUD (TV layout: score + best + combo · time + route · lives + pause · power-ups + move feedback)
   g.shownScore += (scoreOf() - g.shownScore) * Math.min(1, dt * 10);
-  $('hScore').textContent = Math.round(g.shownScore);
+  $('hScore').textContent = g.race ? Math.max(0, Math.ceil((g.race.len - g.travel) * M_PER_UNIT)) + ' m' : Math.round(g.shownScore);
   $('hCoins').textContent = '● ' + (g.coins + g.mangoes);
   { const n = g.gems.filter(Boolean).length, el = $('hGems'); el.textContent = '◆ ' + n + '/' + GEM_COUNT; el.classList.toggle('all', g.gemsAll); } $('hLevel').textContent = 'Level ' + g.level;
   if ((g.hudT -= dt) <= 0) {
@@ -2022,15 +2156,20 @@ function updateGame(dt) {
     $('hPowers').innerHTML = Object.keys(POWERS).filter(k => g.powers[k] > 0).map(k => `<div class="pw" style="color:${POWERS[k].color}"><span>${POWERS[k].name}</span><i><u style="width:${Math.round(g.powers[k] / POWERS[k].dur * 100)}%"></u></i></div>`).join('');
     const cm = comboMult();
     $('hCombo').hidden = g.combo < 2; $('hCombo').textContent = `Combo ${g.combo}` + (cm > 1 ? ` · ×${cm}` : '');
-    if (SETTINGS.map !== 'classic') {
+    if (g.race) { const d = ghostDelta(); $('hCombo').hidden = d == null; if (d != null) { $('hCombo').textContent = `Ghost ${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(1)} s`; $('hCombo').style.background = d <= 0 ? '#2fd99e' : '#ff4f73'; } }
+    else $('hCombo').style.background = '';
+    if (g.race) {
+      $('hDest').textContent = `${MODES[mode].label} · ${Math.min(MODES[mode].m, Math.floor(g.travel * M_PER_UNIT))} / ${MODES[mode].m} m`;
+      $('hRoute').innerHTML = `<b class="rbar"><u style="width:${Math.min(100, g.travel / g.race.len * 100).toFixed(1)}%"></u>${g.race.ghost ? `<s style="left:${Math.min(100, ghostAt(g.t)[0] / g.race.len * 100).toFixed(1)}%"></s>` : ''}</b>`;
+    } else if (SETTINGS.map !== 'classic') {
       const si = KANLAON.secIndex(g.travel);
       $('hDest').textContent = `Lv ${g.level} · ${KANLAON.SECTIONS[si].name}`;
       $('hRoute').innerHTML = KANLAON.SECTIONS.map((x, i) => `<i class="${i < si ? 'done' : i === si ? 'now' : ''}"></i>`).join('');
     } else { $('hDest').textContent = 'Level ' + g.level; $('hRoute').innerHTML = ''; }
     updateTrackChip();
   }
-  $('hTime').textContent = MODES[mode].secs ? fmtTime(Math.max(0, MODES[mode].secs - g.t)) : fmtTime(g.t);
-  $('hLives').textContent = MODES[mode].secs ? '' : '♥'.repeat(Math.max(0, g.lives)) + '♡'.repeat(3 - Math.max(0, g.lives));
+  $('hTime').textContent = g.race ? fmtRace(g.t * 1000) : MODES[mode].secs ? fmtTime(Math.max(0, MODES[mode].secs - g.t)) : fmtTime(g.t);
+  $('hLives').textContent = MODES[mode].secs || g.race ? '' : '♥'.repeat(Math.max(0, g.lives)) + '♡'.repeat(3 - Math.max(0, g.lives));
   $('hJumps').textContent = 'Jumps ' + g.jumps; $('hSquats').textContent = 'Squats ' + g.squats;
   $('hSteps').textContent = (opts.small ? 'Leans ' : 'Steps ') + g.steps; $('hHands').textContent = 'Hands up ' + g.hands;
   $('hStrides').textContent = 'March ' + g.strides;
@@ -2221,8 +2360,9 @@ function drawLabel(r) {
   if (r.z > 34) return;
   if (r.z < 5) return;
   const p = project(r.z, 0, 1.35), size = Math.min(H * (r.big ? 0.065 : 0.05), Math.max(14, p.u * (r.big ? 0.3 : 0.22)));
-  const KEYS = { 'JUMP': 'JUMP  ↑', 'SQUAT': 'SQUAT  ↓', 'MOVE': 'MOVE  ← →', 'HANDS UP!': 'HANDS UP!  (H)', 'JUMP FOR MANGOES': 'JUMP FOR MANGOES  ↑' };
-  const text = !camStatus && KEYS[r.text] ? KEYS[r.text] : r.text;   // keyboard players see which key to press
+  const KEYS = { 'JUMP': 'JUMP  ↑', 'SQUAT': 'SQUAT  ↓', 'DUCK': 'DUCK  ↓', 'MOVE': 'MOVE  ← →', 'HANDS UP!': 'HANDS UP!  (H)', 'JUMP FOR MANGOES': 'JUMP FOR MANGOES  ↑' };
+  const base = r.text === 'SQUAT' && !opts.fullSquat ? 'DUCK' : r.text;
+  const text = !camStatus && KEYS[base] ? KEYS[base] : base;   // keyboard players see which key to press
   ctx.font = `${size}px 'Lilita One', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const w = ctx.measureText(text).width + size;
   ctx.globalAlpha = Math.max(0, Math.min(1, (34 - r.z) / 6, (r.z - 5) / 3, r.a == null ? 1 : r.a));
@@ -2328,7 +2468,7 @@ function render() {
     const trees = drawWorld();
     const items = trees.map(([z, l]) => ({ z, draw: () => drawTree(z, l) }))
       .concat(objs.map(o => ({ z: o.z, draw: () => drawObj(o) })))
-      .concat([{ z: 0.001, draw: drawPlayer }]);
+      .concat([{ z: 0.001, draw: drawPlayer }]).concat(raceItems());
     items.sort((a, b) => b.z - a.z).forEach(i => i.draw());
   } else {
     const tv = worldTravel();
@@ -2336,7 +2476,7 @@ function render() {
     KANLAON.drawGround(tv, clock);
     const items = KANLAON.sceneryItems(clock)
       .concat(objs.map(o => ({ z: o.z, draw: () => drawObjKanlaon(o) })))
-      .concat([{ z: 0.001, draw: drawRunnerNow }]);
+      .concat([{ z: 0.001, draw: drawRunnerNow }]).concat(raceItems());
     items.sort((a, b) => b.z - a.z);
     KANLAON.drawHaze();   // haze lies on the ground only; far sprites fade instead, so no hard-edged band crosses them
     for (const it of items) { ctx.globalAlpha = it.z > 28 ? Math.max(0.5, 1 - (it.z - 28) / 70) : 1; it.draw(); }
@@ -2387,7 +2527,7 @@ requestAnimationFrame(frame);
 boot();
 
 // test hooks (used by the automated check; harmless in normal play)
-window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POWER, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; } };
+window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; } };
 }
 </script>
 </body>

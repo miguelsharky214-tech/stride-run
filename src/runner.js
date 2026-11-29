@@ -4,7 +4,7 @@
    hitbox and all gameplay use player.x / player.jy / player.duck.
    Animation states blend: each pose value eases toward its target.
    ================================================================ */
-const RUNNER = (() => {
+const makeRunner = () => {   // a factory, so the race ghost gets its own pose/ponytail state
   const SKIN = '#b97a56', SKIN_D = '#9a6143', HAIR = '#22150e', HAIR_L = '#4a3020';
   const SHORTS = '#24324f', SOCK = '#f4f4f0', PACK = '#d9822b', PACK_D = '#b0631c', MAT = '#2f6fa8';
   const hx = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
@@ -191,4 +191,6 @@ const RUNNER = (() => {
     c.restore();
   }
   return { draw, pose };
-})();
+};
+const RUNNER = makeRunner();
+const GHOST = makeRunner();

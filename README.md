@@ -16,6 +16,8 @@
 - **Fairer tracks:** patterns are made from a seeded random generator, with no triple repeats, a recovery row after two hard rows, and an easy tutorial opening.
 - **Low-light hint:** if the room is too dark, the camera check suggests turning on a light.
 - A few subtle **iWarehouse** nods hidden in the barangay (a store sign, a jeepney sticker, a passing van), using the official logo.
+- **Race modes (time attack):** **Race to Mt. Kanlaon** (1.2 km, from the sugarcane fields to the viewpoint) and a **400 m dash**. Your speed comes from effort: pump your arms and run in place. The faster you move, the faster the runner goes; slow down and it walks, then stops. About 6 moves a second (arm swings plus steps together) is full speed. Obstacles don't cost lives in a race, but a hit makes you stumble and slows you for a second. Your best run comes back as a see-through **ghost** to race against, with a live "Ghost +1.2 s" timer and a marker on the progress bar. Race times have their own family leaderboards, and the fastest time ranks first.
+- **Head duck (new default):** to get under banderitas and branches, just dip your head and shoulders down quickly. To duck with a real knee squat instead, turn on **Full squat to duck** in Game settings for each player.
 - **Runaway carabao chases:** every couple of minutes a carabao charges up behind you and the road clears for a straight sprint. **Pump your arms like a sprinter** (or press **J K J K** on the keyboard): about 3 arm swings a second pulls away, and slowing down lets it catch up. Survive the 18 seconds to get the *Nakatakas!* escape bonus. If it catches you, it bumps you, which costs one hit. You can turn chases off in Settings.
 - **Carabao sprint mode:** a 4-minute interval workout with five 20-second chases and 20-second breathers in between. Pick it in Game settings. It has its own family leaderboard.
 - **iWarehouse hidden gems & store coupon:** an orange gem hides in each of the first five sections. Some float above a hurdle row (be in that lane and jump), others are inside a crate (hands up). Each gem is worth +100. Finding **all 5 in one run** (+500) unlocks an iWarehouse coupon: **₱100 off a purchase of ₱10,000–₱19,999, ₱200 off ₱20,000 and up** (₱200 maximum). It's one per device per month, and the gems take about 3 minutes of running, so they need a 5-min or Endless game. See "iWarehouse coupons" below to switch it on.
@@ -84,7 +86,7 @@ Raising both hands works as the Next or Play button on every screen once the cam
 2. Wait a few seconds the first time while the body-tracking files download (you need internet).
 3. **Fit your body into the outline** on the camera preview (head to waist). Follow the hints ("Step back", "Move a little to your left"…) until it turns green, then hold still for a second. The game won't start until you fit.
 4. Try each move: the **Move check** chips under the preview light up when a move is detected, and the runner reacts even before you start a game.
-**Testing without moving:** use the keyboard: ← → for lanes, ↑ or Space to jump, hold ↓ to squat, H to smash, J and K in turn to pump your arms (sprint), R for one march step, N to skip a stretch. P pauses, Esc goes back to the menu.
+**Testing without moving:** use the keyboard: ← → for lanes, ↑ or Space to jump, hold ↓ to duck, H to smash, J and K in turn to pump your arms (sprint), R for one march step, N to skip a stretch. P pauses, Esc goes back to the menu.
 
 ## Tips & troubleshooting
 
@@ -158,6 +160,7 @@ Good to know:
 - The tracking code (built into both pages) uses Google's **MediaPipe Pose Landmarker** to find 33 body points in each camera frame, entirely on the device doing the tracking (phone or laptop). It only needs your head and shoulders. First you hold still and it records your normal shoulder height, position and width (S). After that it compares every frame to that baseline:
   - **Jump:** shoulders rise about 0.2 S, or start rising fast (that fires a frame or two earlier).
   - **Squat:** shoulders drop about 0.45 S, or start dropping fast.
+  - **Head duck (default):** the nose dips about 0.38 S below where it is when you stand. A small nod doesn't count.
   - **Lane:** shoulders move 0.65 S sideways (0.32 S in small-space mode). Hysteresis keeps it from flickering at the edge.
   - **Hands up:** both wrists go above your head.
   - **March steps:** alternating knee lifts, or the shoulder bounce if your knees aren't visible.

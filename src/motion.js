@@ -15,12 +15,14 @@
   const BASE = { jump: 0.2, jumpFast: 0.1, jumpVel: 1.5, duckOn: 0.45, duckFast: 0.28, duckVel: 1.6, duckOff: 0.28, handsAbove: 0.15 };
   const LANE = { normal: { in: 0.65, out: 0.38 }, small: { in: 0.32, out: 0.18 } };
   const SENS = { low: 1.3, medium: 1.0, high: 0.7 };
+  // Head duck: the nose drops this far (shoulder widths) below its standing height = duck (a dip of head & shoulders)
+  const HEAD = { on: 0.38, off: 0.2 };
 
   class MotionTracker {
     constructor({ video, canvas, onEvent = () => {}, onStatus = () => {}, onPose = () => {} }) {
       Object.assign(this, { video, canvas, onEvent, onStatus, onPose });
       this.ctx = canvas.getContext('2d');
-      this.sens = 'medium'; this.swap = false; this.small = false;
+      this.sens = 'medium'; this.swap = false; this.small = false; this.duckMode = 'squat';
       this.guide = 'upper';   // body-fit outline: 'upper' (head to waist, laptop) or 'full' (head to feet, phone)
       this.running = false; this.facing = 'user';
       this.reset();
@@ -28,7 +30,7 @@
 
     reset() {
       this.base = null; this.samples = []; this.smooth = null; this.prev = null;
-      this.lane = 0; this.ducking = false; this.handsWereUp = false;
+      this.lane = 0; this.ducking = false; this.handsWereUp = false; this.noseY = null;
       this.lastJump = 0; this.lastHands = 0; this.lostSince = 0;
       this.osc = { knee: {}, arm: {}, tilt: {}, bob: {} }; this.lastStride = 0;
       this.flags = {}; this.flagKey = '';
@@ -37,6 +39,7 @@
     recalibrate() { this.reset(); this.status('nobody'); this.setFlags({ inView: false }); }
     setSensitivity(s) { if (SENS[s]) this.sens = s; }
     setSmallSpace(on) { this.small = !!on; }
+    setDuckMode(m) { this.duckMode = m === 'head' ? 'head' : 'squat'; }
     setGuide(g) { this.guide = g === 'full' ? 'full' : 'upper'; }
     status(state, extra = {}) { this.state = state; this.onStatus({ state, ...extra }); }
     setFlags(f) {
@@ -134,7 +137,7 @@
         const fit = this.checkFit(raw, lm, vis, W, H);
         this.drawFitGuide(W, H, fit.ok ? 'ok' : 'wait');
         if (!fit.ok) { this.samples = []; this.status('fitting', { text: fit.hint + (this.lowLight ? ' (It looks dark: turn on a light.)' : '') }); return; }
-        this.samples.push({ x: s.x, y: s.y, S: s.S, t: now });
+        this.samples.push({ x: s.x, y: s.y, S: s.S, n: nose.y - s.y, t: now });
         while (this.samples.length && now - this.samples[0].t > 900) this.samples.shift();
         const span = (k) => Math.max(...this.samples.map(p => p[k])) - Math.min(...this.samples.map(p => p[k]));
         if (span('x') > 0.35 * s.S || span('y') > 0.3 * s.S) this.samples = this.samples.slice(-1);
@@ -142,7 +145,7 @@
         this.status('calibrating', { progress, text: `Perfect — hold still… ${Math.round(progress * 100)}%` });
         if (progress >= 1 && this.samples.length >= 5) {
           const avg = (k) => this.samples.reduce((t, p) => t + p[k], 0) / this.samples.length;
-          this.base = { x: avg('x'), y: avg('y'), S: avg('S') };
+          this.base = { x: avg('x'), y: avg('y'), S: avg('S'), n: avg('n') };   // n = nose height above the shoulders
           this.status('ready', { text: 'Tracking you ✓' });
           this.onEvent({ type: 'calibrated' });
         }
@@ -161,11 +164,16 @@
           (dy < -BASE.jump * k || (vy < -BASE.jumpVel && dy < -BASE.jumpFast * k))) {
         this.lastJump = now; this.onEvent({ type: 'jump' });
       }
-      // Squat: far enough down, or dropping fast and partly down
-      if (!this.ducking && sizeShift < 0.2 && now - this.lastJump > 350 &&
-          (dy > BASE.duckOn * k || (vy > BASE.duckVel && dy > BASE.duckFast * k))) {
+      // Duck. Squat: shoulders far enough down, or dropping fast and partly down.
+      // Head duck (option): also counts a quick dip of the head & shoulders: the nose drops below its standing height.
+      this.noseY = this.noseY == null ? nose.y : this.noseY + (nose.y - this.noseY) * 0.7;
+      const hd = (this.noseY - (b.y + b.n)) / b.S;             // + = head lower than when standing
+      const squatDown = sizeShift < 0.2 && (dy > BASE.duckOn * k || (vy > BASE.duckVel && dy > BASE.duckFast * k));
+      const headDown = this.duckMode === 'head' && sizeShift < 0.35 && hd > HEAD.on * k;
+      if (!this.ducking && now - this.lastJump > 350 && (squatDown || headDown)) {
         this.ducking = true; this.onEvent({ type: 'duck', on: true });
-      } else if (this.ducking && dy < BASE.duckOff * k) { this.ducking = false; this.onEvent({ type: 'duck', on: false }); }
+      } else if (this.ducking && dy < BASE.duckOff * k && (this.duckMode !== 'head' || hd < HEAD.off * k)) { this.ducking = false; this.onEvent({ type: 'duck', on: false }); }
+      this.lastHd = hd;
 
       // Hands up
       const wristsSeen = vis(LWR) && vis(RWR);
@@ -201,6 +209,7 @@
       const f = sizeShift > 0.2 ? 0.08 : 0.02;
       if (Math.abs(dy) < 0.15 || sizeShift > 0.2) { b.y += (s.y - b.y) * f; b.S += (s.S - b.S) * f; }
       if (lane === 0 && Math.abs(dx) < 0.2) b.x += (s.x - b.x) * 0.01;
+      if (!this.ducking && Math.abs(hd) < 0.12) b.n += ((nose.y - s.y) - b.n) * 0.01;
 
       this.drawFitGuide(W, H, 'faint');
       this.drawGuides(W, H, b, k, L);
