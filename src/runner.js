@@ -60,10 +60,10 @@ const RUNNER = (() => {
       const sw = Math.sin(lp) * amp;
       const kneeRun = (0.25 + 0.95 * Math.max(0, Math.cos(lp))) * amp * 1.25;
       const free = (1 - P.tuck) * (1 - P.slide) * (1 - P.ready * 0.8);
-      const tp = sw * free + 0.95 * P.tuck + 1.15 * P.slide + 0.45 * P.ready + 0.15 * P.slump + (P.cheer ? Math.max(0, Math.sin(t * 9 + (s < 0 ? 0 : 1.2))) * 0.3 * P.cheer : 0);
-      const kb = kneeRun * free + 1.7 * P.tuck + 0.6 * P.slide + 0.9 * P.ready + 0.2 * P.slump;
+      const tp = sw * free + 0.95 * P.tuck + 1.5 * P.slide + 0.45 * P.ready + 0.15 * P.slump + (P.cheer ? Math.max(0, Math.sin(t * 9 + (s < 0 ? 0 : 1.2))) * 0.3 * P.cheer : 0);
+      const kb = kneeRun * free + 1.7 * P.tuck + 1.45 * P.slide + 0.9 * P.ready + 0.2 * P.slump;
       const sp = tp - kb;
-      const splay = 0.1 * P.slide + 0.025 * P.tuck + 0.045 * Math.min(1, Math.abs(S.lean) * 2);
+      const splay = 0.17 * P.slide + 0.025 * P.tuck + 0.045 * Math.min(1, Math.abs(S.lean) * 2);
       legs.push({ s, tp, sp, kneeDy: Lt * Math.cos(tp), footDy: Lt * Math.cos(tp) + Ls * Math.cos(sp), splay, sole: Math.max(0, Math.min(1, -Math.sin(sp) * 1.3)) });
     }
     const reach = Math.max(legs[0].footDy, legs[1].footDy);
@@ -109,7 +109,7 @@ const RUNNER = (() => {
     c.fillStyle = 'rgba(255,255,255,.7)'; for (const s of [-1, 1]) c.fillRect(s * u * 0.14 - (s > 0 ? u * 0.012 : 0), hipY - u * 0.06, u * 0.012, u * 0.08);
 
     // ---------- arms ----------
-    const torsoLen = (0.31 - 0.04 * sprint - 0.05 * P.slide) * u * (1 + breathe);
+    const torsoLen = (0.31 - 0.04 * sprint - 0.13 * P.slide) * u * (1 + breathe);
     const shY = hipY - torsoLen - u * 0.02 * P.slump;
     const arms = [];
     for (const s of [-1, 1]) {
@@ -166,7 +166,7 @@ const RUNNER = (() => {
     for (const A of arms) if (!(A.pit > 0.25 && A.th < 1)) drawArm(A);
 
     // ---------- neck, head, hair, headband ----------
-    const headY = shY - u * 0.115 + u * 0.035 * P.slump + u * 0.02 * sprint, hr = u * 0.112;
+    const headY = shY - u * 0.115 + u * 0.035 * P.slump + u * 0.05 * P.slide + u * 0.02 * sprint, hr = u * 0.112;
     c.fillStyle = SKIN_D; c.fillRect(-u * 0.035, shY - u * 0.05, u * 0.07, u * 0.06);
     c.fillStyle = SKIN; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * hr * 0.98, headY + hr * 0.05, hr * 0.18, hr * 0.26, 0, 0, 7); c.fill(); }
     const hg = c.createRadialGradient(-hr * 0.35, headY - hr * 0.45, hr * 0.1, 0, headY, hr * 1.15); hg.addColorStop(0, HAIR_L); hg.addColorStop(1, HAIR);

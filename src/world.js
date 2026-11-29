@@ -386,18 +386,18 @@ const KANLAON = (() => {
     c.strokeStyle = '#b89356'; c.lineWidth = 0.05;
     for (const x of [-0.47, 0.47]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, -poleH); c.stroke(); c.strokeStyle = 'rgba(110,80,35,.6)'; c.lineWidth = 0.012; for (let y = -0.2; y > -poleH; y -= 0.24) { c.beginPath(); c.moveTo(x - 0.025, y); c.lineTo(x + 0.025, y); c.stroke(); } c.strokeStyle = '#b89356'; c.lineWidth = 0.05; }
     if (v === 'branch') {
-      c.strokeStyle = '#6a4a32'; c.lineWidth = 0.07; c.beginPath(); c.moveTo(-0.55, -0.72); c.quadraticCurveTo(0, -0.6, 0.55, -0.7); c.stroke();
-      c.fillStyle = '#3f8a37'; for (let i = 0; i < 18; i++) { ell(c, -0.5 + i * 0.06, -0.62 + Math.sin(i * 1.7) * 0.03, 0.06, 0.035, i); c.fill(); }
-      c.fillStyle = '#5fa847'; for (let i = 0; i < 10; i++) { ell(c, -0.45 + i * 0.1, -0.66, 0.04, 0.02, i * 2); c.fill(); }
+      c.strokeStyle = '#6a4a32'; c.lineWidth = 0.07; c.beginPath(); c.moveTo(-0.55, -0.9); c.quadraticCurveTo(0, -0.84, 0.55, -0.9); c.stroke();
+      c.fillStyle = '#3f8a37'; for (let i = 0; i < 18; i++) { ell(c, -0.5 + i * 0.06, -0.8 + Math.sin(i * 1.7) * 0.02, 0.06, 0.035, i); c.fill(); }
+      c.fillStyle = '#5fa847'; for (let i = 0; i < 10; i++) { ell(c, -0.45 + i * 0.1, -0.84, 0.04, 0.02, i * 2); c.fill(); }
       return;
     }
-    c.strokeStyle = '#c9a55e'; c.lineWidth = 0.05; c.beginPath(); c.moveTo(-0.52, -0.74); c.lineTo(0.52, -0.74); c.stroke();
+    c.strokeStyle = '#c9a55e'; c.lineWidth = 0.05; c.beginPath(); c.moveTo(-0.52, -0.88); c.lineTo(0.52, -0.88); c.stroke();
     if (v === 'arch') {
-      c.fillStyle = '#ffffff'; rrect(c, -0.46, -0.76, 0.92, 0.16, 0.02); c.fill();
-      c.fillStyle = '#d23c2f'; c.font = `900 0.085px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; T(c, 'FIESTA!', 0, -0.68);
+      c.fillStyle = '#ffffff'; rrect(c, -0.46, -1.02, 0.92, 0.15, 0.02); c.fill();
+      c.fillStyle = '#d23c2f'; c.font = `900 0.085px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; T(c, 'FIESTA!', 0, -0.945);
     }
     const cols = ['#e8473f', '#ffd23f', '#3fa9f5', '#7ac943', '#ff7fb0', '#ffffff', '#f29a1f'];
-    const y0 = v === 'arch' ? -0.6 : -0.72;
+    const y0 = -0.86;   // lowest flag tip at 0.73: a squatting runner (0.63 tall) passes under, a standing one (1.0) doesn't
     for (let i = 0; i < 9; i++) { const x = -0.46 + i * 0.115; c.fillStyle = cols[i % cols.length]; poly(c, [[x, y0], [x + 0.1, y0 + 0.01], [x + 0.05, y0 + 0.13]]); c.fill(); }
     c.strokeStyle = 'rgba(60,40,20,.6)'; c.lineWidth = 0.008; c.beginPath(); c.moveTo(-0.47, y0); c.quadraticCurveTo(0, y0 + 0.02, 0.47, y0); c.stroke();
   }
@@ -569,8 +569,10 @@ const KANLAON = (() => {
     }
     for (let i = 0; i < 9; i++) { const x = rp() * w, y = hz - h * 0.004, s = h * 0.01; c.fillStyle = '#f2ead8'; c.fillRect(x, y - s, s * 1.6, s); c.fillStyle = ['#b8432f', '#3b5f9a', '#7a5232'][i % 3]; c.beginPath(); c.moveTo(x - s * 0.2, y - s); c.lineTo(x + s * 0.8, y - s * 1.7); c.lineTo(x + s * 1.8, y - s); c.fill(); }
     const fieldTop = hz - 1;
-    const fcols = sec.ground === 'cane' ? ['#9cbc4f', '#86ad45', '#b7c45e'] : sec.ground === 'river' ? ['#7fbf6a', '#6fb15c', '#9cc76a'] : ['#7bbd5a', '#6aaf4f', '#93c463'];
-    for (let x = 0; x < w;) { const fw = w * (0.04 + rp() * 0.07); c.fillStyle = fcols[Math.floor(rp() * 3)]; c.fillRect(x, fieldTop, fw + 1, cv.height - fieldTop); x += fw; }
+    // far fields: one soft gradient into the ground colour (hard-edged patchwork blocks read as a glitch)
+    const gcol = (GROUND[sec.ground] || GROUND.yard)[0], fg2 = c.createLinearGradient(0, fieldTop, 0, cv.height);
+    fg2.addColorStop(0, mix(gcol, sec.haze || '#ffffff', 0.35)); fg2.addColorStop(0.5, gcol); fg2.addColorStop(1, gcol);
+    c.fillStyle = fg2; c.fillRect(0, fieldTop, w, cv.height - fieldTop);
     return { sky: sk, land: cv };
   }
   function bgFor(i, w, h, hz) {
@@ -680,39 +682,48 @@ const KANLAON = (() => {
     let z = 170;
     const strips = [];
     while (z > -1.6) { const step = 0.45 + z * 0.08; strips.push([z, Math.max(-1.6, z - step)]); z -= step; }
-    for (const [zf, zn] of strips) {
-      const a = project(zf, 0), b = project(zn, 0);
-      const wz = travel + zn, sec = secOf(wz), stripe = Math.floor(wz / 2.5) & 1;
-      const inRiver = sec.ground === 'river', bridge = inRiver && ((wz % 150) + 150) % 150 > 55 && ((wz % 150) + 150) % 150 < 95;
-      const lg = inRiver ? 'water' : sec.ground, rg = bridge ? 'water' : sec.ground === 'river' ? 'river' : sec.ground;
-      const yTop = a.y, yBot = b.y + 1;
-      const xl = (s, p) => CX + (s - camX) * LU * p.s;
-      ctx.fillStyle = GROUND[lg][stripe]; ctx.fillRect(0, yTop, CX + 1, yBot - yTop);
-      ctx.fillStyle = GROUND[rg === 'river' ? 'river' : rg][stripe]; ctx.fillRect(CX, yTop, W - CX, yBot - yTop);
-      if (lg === 'water' || rg === 'water') {
-        ctx.fillStyle = 'rgba(255,255,255,.22)';
-        const ph = (wz * 0.7 + time * 0.8) % 1;
-        if (ph < 0.25) { if (lg === 'water') ctx.fillRect(xl(-6, b), yTop, xl(-2.2, b) - xl(-6, b), Math.max(1, (yBot - yTop) * 0.3)); if (rg === 'water') ctx.fillRect(xl(2.2, b), yTop, xl(6, b) - xl(2.2, b), Math.max(1, (yBot - yTop) * 0.3)); }
-      }
-      if (sec.ground === 'cane' && stripe) { ctx.fillStyle = 'rgba(90,120,40,.18)'; ctx.fillRect(0, yTop, xl(-2.3, b), Math.max(1, (yBot - yTop) * 0.35)); ctx.fillRect(xl(2.3, b), yTop, W, Math.max(1, (yBot - yTop) * 0.35)); }
-      // shoulders
-      const sh = bridge ? '#7a5434' : sec.ground === 'yard' ? '#b9b2a3' : '#c7a46d';
-      ctx.fillStyle = sh;
+    // two passes: all grass/water first, then the road on top. (Interleaving them let each strip's grass
+    // paint over the 1-px road overlap of the strip behind it, leaving thin green lines across the road.)
+    const info = strips.map(([zf, zn]) => {
+      const a = project(zf, 0), b = project(zn, 0), wz = travel + zn, sec = secOf(wz);
+      const inRiver = sec.ground === 'river', m = ((wz % 150) + 150) % 150, bridge = inRiver && m > 55 && m < 95;
+      return { a, b, sec, bridge, lg: inRiver ? 'water' : sec.ground, rg: bridge ? 'water' : sec.ground, yTop: a.y, yBot: b.y + 1 };
+    });
+    const xl = (s, p) => CX + (s - camX) * LU * p.s;
+    for (const S of info) {
+      ctx.fillStyle = GROUND[S.lg][0]; ctx.fillRect(0, S.yTop, CX + 1, S.yBot - S.yTop);
+      ctx.fillStyle = GROUND[S.rg][0]; ctx.fillRect(CX, S.yTop, W - CX, S.yBot - S.yTop);
+    }
+    for (const { a, b, sec, bridge, yTop, yBot } of info) {
+      ctx.fillStyle = bridge ? '#7a5434' : sec.ground === 'yard' ? '#b9b2a3' : '#c7a46d';
       ctx.beginPath(); ctx.moveTo(xl(-1.9, a), yTop); ctx.lineTo(xl(-1.6, a), yTop); ctx.lineTo(xl(-1.6, b), yBot); ctx.lineTo(xl(-1.9, b), yBot); ctx.fill();
       ctx.beginPath(); ctx.moveTo(xl(1.6, a), yTop); ctx.lineTo(xl(1.9, a), yTop); ctx.lineTo(xl(1.9, b), yBot); ctx.lineTo(xl(1.6, b), yBot); ctx.fill();
-      // road surface: concrete slabs, or planks on a bridge
-      let col;
-      if (bridge) col = (Math.floor(wz * 2) & 1) ? '#a0703f' : '#946638';
-      else { const slab = Math.floor(wz / 4); col = (slab * 2654435761 >>> 28) & 1 ? '#cdc7bb' : '#c6bfb2'; }
-      ctx.fillStyle = col;
+      ctx.fillStyle = bridge ? '#9a6b3c' : '#c9c2b6';
       ctx.beginPath(); ctx.moveTo(xl(-1.6, a), yTop); ctx.lineTo(xl(1.6, a), yTop); ctx.lineTo(xl(1.6, b), yBot); ctx.lineTo(xl(-1.6, b), yBot); ctx.fill();
-      if (!bridge && Math.floor(wz / 4) !== Math.floor((travel + zf) / 4)) { ctx.fillStyle = 'rgba(110,100,90,.45)'; ctx.fillRect(xl(-1.6, b), yBot - 2, xl(1.6, b) - xl(-1.6, b), Math.max(1, H * 0.0015)); }
       if (bridge) {
-        ctx.fillStyle = '#6b4a2a';
-        for (const s of [-1, 1]) { ctx.fillRect(xl(s * 1.72, b) - b.u * 0.03, yBot - b.u * 0.28, b.u * 0.06, b.u * 0.28); }
         ctx.fillStyle = '#8d6136';
         for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(xl(s * 1.72, a), yTop - a.u * 0.26); ctx.lineTo(xl(s * 1.72, b), yBot - b.u * 0.26); ctx.lineTo(xl(s * 1.72, b), yBot - b.u * 0.21); ctx.lineTo(xl(s * 1.72, a), yTop - a.u * 0.21); ctx.fill(); }
       }
+    }
+    // bridge planks and water ripples at fixed world positions, so they glide smoothly instead of flickering
+    const isBridge = (wz) => secOf(wz).ground === 'river' && (((wz % 150) + 150) % 150) > 55 && (((wz % 150) + 150) % 150) < 95;
+    const across = (z, x0, x1, th, col) => { const p = project(z, 0); const xa = CX + (x0 - camX) * LU * p.s, xb = CX + (x1 - camX) * LU * p.s; ctx.fillStyle = col; ctx.fillRect(xa, p.y - th / 2, xb - xa, th); };
+    for (let wz = Math.ceil((travel - 1.5) / 0.6) * 0.6; wz < travel + 32; wz += 0.6) {
+      if (!isBridge(wz)) continue;
+      const z = wz - travel, p = project(z, 0);
+      across(z, -1.6, 1.6, Math.max(1, p.u * 0.012), `rgba(70,45,25,${0.45 * Math.min(1, (32 - z) / 8)})`);
+    }
+    ctx.fillStyle = '#6b4a2a';
+    for (let wz = Math.ceil((travel - 1.5) / 1.5) * 1.5; wz < travel + 40; wz += 1.5) {
+      if (!isBridge(wz)) continue;
+      for (const sd of [-1, 1]) { const p = project(wz - travel, sd * 1.72); ctx.fillRect(p.x - p.u * 0.03, p.y - p.u * 0.28, p.u * 0.06, p.u * 0.28); }
+    }
+    for (let wz = Math.ceil((travel - 1.5) / 2.2) * 2.2; wz < travel + 45; wz += 2.2) {
+      if (secOf(wz).ground !== 'river') continue;
+      const z = wz - travel, p = project(z, 0), k = Math.round(wz / 2.2), sh = Math.sin(time * 1.3 + k) * 0.4;
+      const al = 0.28 * Math.min(1, (45 - z) / 10), th = Math.max(1, p.u * 0.012);
+      across(z, -5.5 + sh + (k % 3) * 0.6, -3.2 + sh + (k % 3) * 0.6, th, `rgba(255,255,255,${al})`);
+      if (isBridge(wz)) across(z, 2.6 - sh + (k % 2) * 0.8, 4.8 - sh + (k % 2) * 0.8, th, `rgba(255,255,255,${al})`);
     }
     // lane dashes
     ctx.fillStyle = 'rgba(255,255,255,.9)';
