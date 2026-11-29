@@ -64,6 +64,34 @@ h2{font:1.5em/1.1 'Lilita One',sans-serif;margin:0 0 .3em}
 .check{display:flex;gap:.4em;flex-wrap:wrap;margin-top:.6em;align-items:center}
 .check span{padding:.3em .7em;border-radius:99px;background:#e3eefb;font-weight:900;font-size:.85em;transition:background .5s,color .5s}
 .check span.lit{background:var(--mint);color:#04281b;transition:none}
+/* pause, levels, power-ups, records, leaderboard */
+.hud .tr{display:flex;align-items:center;gap:.4em}
+.pbtn{pointer-events:auto;font-size:.55em;padding:.25em .6em;min-height:44px;background:rgba(255,255,255,.9);color:var(--ink);letter-spacing:0}
+.card.mini{width:min(520px,100%);text-align:center}
+.col{display:grid;gap:.6em}
+#levelWrap{place-items:start center;padding-top:16vh}
+.levelban{display:grid;justify-items:center;gap:.2em;color:#fff;text-shadow:0 .06em 0 #1a4a8a;animation:levelIn 1.8s ease-out forwards}
+.levelban b{font:clamp(60px,8vw,170px)/1 'Lilita One',sans-serif}
+.levelban span{font:900 clamp(20px,2vw,44px)/1 Nunito,sans-serif}
+@keyframes levelIn{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-6vh)}}
+.hud .powers{position:absolute;left:50%;top:calc(2vh + clamp(28px,3vw,64px) + 1em);transform:translateX(-50%);display:flex;gap:.5em;background:none}
+.pw{display:grid;gap:.2em;justify-items:center;padding:.3em .7em;border-radius:.7em;background:rgba(16,35,58,.6);font-size:.85em}
+.pw i{display:block;width:4.5em;height:.35em;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}
+.pw i u{display:block;height:100%;background:currentColor}
+.record{display:inline-block;padding:.35em 1.1em;border-radius:99px;background:linear-gradient(90deg,#ffd23f,#ffb238);color:#3b2400;font:clamp(22px,2vw,44px)/1.1 'Lilita One',sans-serif;animation:pulse .6s ease-in-out infinite alternate;margin-bottom:.3em}
+.sharenote{font-weight:700;color:#4b6584;margin:.5em 0 0;font-size:.9em}
+.tabs{display:flex;gap:.3em;flex-wrap:wrap;margin:.2em 0 .4em}
+.tabs button{padding:.35em .8em;min-height:40px;font-size:.9em}
+.tabs.small button{font-size:.8em;padding:.25em .7em;min-height:36px}
+.mybest{font-weight:800;color:#4b6584;margin:.2em 0 .5em;font-size:.9em}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:.5em;margin:.4em 0 .6em;text-align:center}
+.podium .pod{display:grid;justify-items:center;gap:.2em}
+.podium .avatar{width:2.4em;height:2.4em;font-size:1em}
+.podium .step{width:100%;border-radius:.6em .6em 0 0;display:grid;place-items:center;font:1.6em/1 'Lilita One',sans-serif;color:#fff}
+.podium .p1 .step{height:4.2em;background:#e8b100}.podium .p2 .step{height:3em;background:#9fb3c8}.podium .p3 .step{height:2.2em;background:#c98a46}
+.podium b{font-size:.95em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.podium small{font-weight:900;color:#4b6584}
+tr.me td{background:#fff6d6}
 .pip.pulse{animation:pipPulse .5s ease-in-out 3 alternate}
 @keyframes pipPulse{to{border-color:#ffd23f;transform:scale(1.04)}}
 .pip.big{width:min(34vw,560px);bottom:4vh}
@@ -191,9 +219,10 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <canvas id="game"></canvas>
 
 <div class="hud" id="hud" hidden>
-  <div class="tl"><div class="score" id="hScore">0</div><div id="hCoins">● 0</div></div>
+  <div class="tl"><div class="score" id="hScore">0</div><div><span id="hCoins">● 0</span> · <span id="hLevel">Level 1</span></div></div>
   <div class="tc" id="hTime">0:00</div>
-  <div class="tr" id="hLives"></div>
+  <div class="powers" id="hPowers"></div>
+  <div class="tr"><span id="hLives"></span><button class="pbtn" id="pauseBtn" aria-label="Pause">❚❚</button></div>
   <div class="bl"><span id="hJumps">Jumps 0</span><span id="hSquats">Squats 0</span><span id="hSteps">Steps 0</span><span id="hHands">Hands up 0</span><span id="hStrides" hidden>March 0</span></div>
   <div class="pace" id="pace" hidden><span>Pace</span><div><i id="paceBar"></i></div></div>
   <div class="nudge" id="nudge" hidden>March in place to run!</div>
@@ -201,6 +230,19 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 </div>
 <div class="flash" id="flash"></div>
 <div class="center" id="countWrap" hidden><div class="count" id="count">3</div></div>
+<div class="center" id="levelWrap" hidden><div class="levelban"><b id="levelNum">LEVEL 2</b><span id="levelSub">Speeding up!</span></div></div>
+<section class="panel" id="pauseMenu" hidden>
+  <div class="card mini">
+    <h2 class="h">Paused</h2>
+    <p class="lead" id="pauseInfo">Take a breather.</p>
+    <div class="col">
+      <button class="big" id="resumeBtn">▶ Resume</button>
+      <button id="restartBtn">↻ Restart level</button>
+      <button id="quitBtn">Main menu</button>
+    </div>
+    <p class="handsnote" style="margin:.8em 0 0">Raise both hands to resume · P or Esc</p>
+  </div>
+</section>
 <div class="center" id="pauseWrap" hidden><div class="pausebox" id="pauseText">Paused</div></div>
 <div class="pip" id="pip" hidden><video id="camVideo" playsinline muted></video><canvas id="camCanvas"></canvas><div class="pipmsg" id="pipMsg">Starting…</div></div>
 
@@ -317,7 +359,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       <button class="choice" data-m="w5"><b>5-minute workout</b><span>A proper movement break.</span></button>
     </div>
     <div class="toggles" id="toggles">
-      <button class="tog" data-o="warm"><i></i><b>Warm-up &amp; cool-down</b><span>About 2 min of stretches before and 1 min after, checked by the camera</span></button>
+      <button class="tog" data-o="warm"><i></i><b>Quick warm-up</b><span>45 s of stretches before your first game of the session. Skip any time.</span></button>
       <button class="tog" data-o="march"><i></i><b>March to run</b><span>March or jog in place to make your runner go</span></button>
       <button class="tog" data-o="small"><i></i><b>Small space</b><span>Lean instead of stepping to change lanes</span></button>
     </div>
@@ -334,6 +376,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       <div class="row"><button class="big play" id="startBtn">▶ Play</button><span class="handsnote">or raise both hands</span></div>
       <div class="row menubtns">
         <button id="mOptions">Game settings</button>
+        <button id="mWarm">Warm up (45 s)</button>
         <button id="mTutorial">Practise moves</button>
         <button id="mCamera">Camera setup</button>
         <button id="mSwitch">Switch player</button>
@@ -342,7 +385,14 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       <div class="menucam"><div class="pipslot" id="slotMenu"></div><div class="camstate small" id="menuCam"></div></div>
     </div>
     <div class="card">
-      <h2 id="boardTitle">Family leaderboard</h2>
+      <h2 id="boardTitle">Leaderboard</h2>
+      <div class="tabs" id="boardMode" role="tablist" aria-label="Game mode">
+        <button data-bm="endless">Endless</button><button data-bm="w2">2-min</button><button data-bm="w5">5-min</button>
+      </div>
+      <div class="tabs small" id="boardPeriod" role="tablist" aria-label="Time period">
+        <button data-bp="today">Today</button><button data-bp="week">This week</button><button data-bp="all">All-time</button><button data-bp="world">🌍 World</button>
+      </div>
+      <div id="myBest" class="mybest"></div>
       <div id="board"></div>
     </div>
   </div>
@@ -360,22 +410,26 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
         <div id="stStatus">Get into position</div>
       </div>
     </div>
-    <div class="row"><button id="stSkip">Skip this stretch ▸</button><button id="stSkipAll">Skip the rest</button></div>
+    <div class="row"><button id="stSkip">Skip this stretch ▸</button><button id="stSkipAll" class="big">Skip ▸▸</button></div>
     <div class="stall"><i id="stAll"></i></div>
   </div>
 </section>
 
 <section class="panel" id="over" hidden>
   <div class="card over">
+    <div class="record" id="overRecord" hidden></div>
     <h2 id="overTitle" style="font-size:2.2em">Nice run!</h2>
     <div class="bigscore" id="overScore">0</div>
     <div id="overRank" style="font-weight:900;font-size:1.2em"></div>
     <div class="stats" id="overStats"></div>
     <div class="row" style="justify-content:center">
-      <button class="big" id="againBtn">Play again</button>
+      <button class="big" id="againBtn">↻ Play again</button>
+      <button id="coolBtn">Cool down (40 s)</button>
+      <button id="shareBtn" hidden>Post to world board</button>
       <button id="menuBtn">Main menu</button>
       <button id="nextBtn">Switch player</button>
     </div>
+    <p class="sharenote" id="shareNote" hidden></p>
     <p style="font-weight:800;color:#4b6584;margin:.8em 0 0">Raise both hands to play again</p>
   </div>
 </section>
@@ -423,14 +477,72 @@ function usePlayer(p) {
 const avatarHTML = (p) => `<div class="avatar" style="background:${COLOURS.includes(p.colour) ? p.colour : COLOURS[0]}">${esc((p.name || '?').trim().charAt(0).toUpperCase() || '?')}</div>`;
 const bestOf = (name, m) => store.get('sr.board', []).filter(r => r.name === name && r.mode === m).reduce((b, r) => Math.max(b, r.score | 0), 0);
 
-function renderBoard() {
-  const list = store.get('sr.board', []).filter(r => r.mode === mode).sort((a, b) => b.score - a.score).slice(0, 8);
-  $('boardTitle').textContent = 'Family leaderboard · ' + MODES[mode].label;
-  $('board').innerHTML = list.length
-    ? '<table><thead><tr><th>#</th><th>Player</th><th class="n">Score</th><th class="n">Moves</th></tr></thead><tbody>' +
-      list.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}</td><td class="n">${r.score | 0}</td><td class="n">${r.moves | 0}</td></tr>`).join('') + '</tbody></table>'
-    : '<div class="board-empty">No scores yet — be the first!</div>';
+/* ---------------- leaderboards ---------------- */
+// World board: fill in a free Supabase project's URL and public "anon" key to switch it on (see README).
+const ONLINE = { url: '', key: '' };
+const onlineOn = () => !!(ONLINE.url && ONLINE.key);
+let boardMode = 'endless', boardPeriod = 'all', worldCache = {};
+function bestPerPlayer(list) {
+  const best = new Map();
+  for (const r of list) { const k = String(r.name).toLowerCase(); if (!best.has(k) || (r.score | 0) > (best.get(k).score | 0)) best.set(k, r); }
+  return [...best.values()].sort((a, b) => (b.score | 0) - (a.score | 0));
 }
+function sinceOf(period) {
+  if (period === 'today') { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  if (period === 'week') return Date.now() - 7 * 864e5;
+  return 0;
+}
+function colourOf(r) { const pr = profiles.find(p => p.name.toLowerCase() === String(r.name).toLowerCase()); return (pr && pr.colour) || r.colour || '#7d9cc0'; }
+function boardHTML(list, empty) {
+  if (!list.length) return `<div class="board-empty">${empty}</div>`;
+  const pod = (r, n) => r ? `<div class="pod p${n}">${avatarHTML({ name: r.name, colour: colourOf(r) })}<b>${esc(r.name)}</b><small>${r.score | 0}</small><div class="step">${n}</div></div>` : '<div></div>';
+  const isMe = (r) => me && String(r.name).toLowerCase() === me.name.toLowerCase();
+  const rest = list.slice(3, 10);
+  return `<div class="podium">${pod(list[1], 2)}${pod(list[0], 1)}${pod(list[2], 3)}</div>` + (rest.length
+    ? '<table><thead><tr><th>#</th><th>Player</th><th class="n">Score</th><th class="n">Level</th></tr></thead><tbody>' +
+      rest.map((r, i) => `<tr class="${isMe(r) ? 'me' : ''}"><td>${i + 4}</td><td>${esc(r.name)}</td><td class="n">${r.score | 0}</td><td class="n">${r.level | 0 || '–'}</td></tr>`).join('') + '</tbody></table>' : '');
+}
+function renderBoard() {
+  if (!$('board')) return;
+  document.querySelectorAll('#boardMode button').forEach(b => b.classList.toggle('on', b.dataset.bm === boardMode));
+  document.querySelectorAll('#boardPeriod button').forEach(b => b.classList.toggle('on', b.dataset.bp === boardPeriod));
+  $('boardTitle').textContent = boardPeriod === 'world' ? 'World leaderboard' : 'Family leaderboard';
+  const all = store.get('sr.board', []).filter(r => r.mode === boardMode);
+  const ranked = bestPerPlayer(all);
+  const myRank = me ? ranked.findIndex(r => String(r.name).toLowerCase() === me.name.toLowerCase()) : -1;
+  $('myBest').textContent = me ? (myRank >= 0 ? `Your best: ${ranked[myRank].score | 0} · #${myRank + 1} in the family (${MODES[boardMode].label})` : `No ${MODES[boardMode].label} score yet. Play a round!`) : '';
+  if (boardPeriod === 'world') return renderWorld();
+  const since = sinceOf(boardPeriod);
+  const list = bestPerPlayer(all.filter(r => (r.date || 0) >= since));
+  $('board').innerHTML = boardHTML(list, boardPeriod === 'today' ? 'No scores today yet. Be the first!' : boardPeriod === 'week' ? 'No scores this week yet.' : 'No scores yet. Be the first!');
+}
+async function renderWorld() {
+  if (!onlineOn()) { $('board').innerHTML = '<div class="board-empty">The world leaderboard isn\'t switched on yet. It needs a free online database (see README). Family scores still work.</div>'; return; }
+  const m = boardMode, key = m;
+  if (worldCache[key] && Date.now() - worldCache[key].t < 30000) { $('board').innerHTML = boardHTML(worldCache[key].list, 'No world scores yet. Post yours from the results screen!'); return; }
+  $('board').innerHTML = '<div class="board-empty">Loading world scores…</div>';
+  try {
+    const res = await fetch(`${ONLINE.url}/rest/v1/scores?select=name,score,level,created_at&mode=eq.${encodeURIComponent(m)}&order=score.desc&limit=60`,
+      { headers: { apikey: ONLINE.key, Authorization: 'Bearer ' + ONLINE.key } });
+    if (!res.ok) throw new Error(res.status);
+    const rows = (await res.json()).map(r => ({ name: String(r.name || '?').slice(0, 14), score: r.score | 0, level: r.level | 0 }));
+    worldCache[key] = { t: Date.now(), list: bestPerPlayer(rows) };
+    if (boardPeriod === 'world' && boardMode === m) $('board').innerHTML = boardHTML(worldCache[key].list, 'No world scores yet. Post yours from the results screen!');
+  } catch (e) { if (boardPeriod === 'world') $('board').innerHTML = '<div class="board-empty">Couldn\'t load the world board. Check the internet.</div>'; }
+}
+async function postScore(entry) {
+  if (!onlineOn()) throw new Error('offline');
+  const name = String(entry.name).replace(/[^\p{L}\p{N} _.\-]/gu, '').trim().slice(0, 14) || 'Player';
+  const res = await fetch(`${ONLINE.url}/rest/v1/scores`, {
+    method: 'POST',
+    headers: { apikey: ONLINE.key, Authorization: 'Bearer ' + ONLINE.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ name, score: Math.min(200000, entry.score | 0), mode: entry.mode, level: entry.level | 0 }),
+  });
+  if (!res.ok) throw new Error(res.status);
+  worldCache = {};
+}
+document.querySelectorAll('#boardMode button').forEach(b => b.addEventListener('click', () => { boardMode = b.dataset.bm; renderBoard(); }));
+document.querySelectorAll('#boardPeriod button').forEach(b => b.addEventListener('click', () => { boardPeriod = b.dataset.bp; renderBoard(); }));
 
 function applyOpts() {
   document.querySelectorAll('#toggles .tog').forEach(b => { b.classList.toggle('on', !!opts[b.dataset.o]); b.setAttribute('aria-pressed', !!opts[b.dataset.o]); });
@@ -458,6 +570,9 @@ const sfx = {
   hit: () => beep(120, 0.35, 'sawtooth', 0.15, -60),
   go: () => beep(660, 0.25, 'square', 0.1),
   tick: () => beep(440, 0.12, 'square', 0.08),
+  power: () => { beep(520, 0.1, 'triangle', 0.1); setTimeout(() => beep(780, 0.1, 'triangle', 0.1), 80); setTimeout(() => beep(1170, 0.16, 'triangle', 0.1), 160); },
+  pop: () => beep(900, 0.2, 'sine', 0.12, -600),
+  level: () => { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'square', 0.07), i * 90)); },
   done: () => { beep(660, 0.1, 'triangle', 0.1); setTimeout(() => beep(990, 0.18, 'triangle', 0.1), 90); },
 };
 addEventListener('pointerdown', () => { if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }, { once: false });
@@ -469,15 +584,26 @@ let g = null;                        // current run
 let camStatus = null;                // status of the active camera source (null = keyboard only)
 let camText = '';                    // the camera's latest hint ("Step back…", "Move a little to your left…")
 let countT = 0, paused = false, overAt = 0;
-const player = { x: 0, target: 0, jy: 0, jv: 0, duck: false, duckOff: -9, smash: 0, inv: 0, phase: 0 };
-let objs = [], rows = [], parts = [], scroll = 0;
+const player = { x: 0, target: 0, jy: 0, jv: 0, duck: false, duckOff: -9, smash: 0, inv: 0, phase: 0, lean: 0, land: 0, take: 0, hitT: 0 };
+let objs = [], rows = [], parts = [], floats = [], scroll = 0;
+let warmedUp = false;                // the quick warm-up runs once per session
+let lastEntry = null;                // the latest finished run (for "post to world board")
+const LEVEL_DIST = 420;              // world units per level (~30 s)
+const levelSpeed = (L) => Math.min(21, 8.5 + (L - 1) * 1.7);
+const POWERS = {
+  magnet: { name: 'Magnet', color: '#ff5c7c', dur: 8 },
+  shield: { name: 'Shield', color: '#4aa8ff', dur: 20 },
+  double: { name: 'Double points', color: '#ffd23f', dur: 10 },
+  slow: { name: 'Slow-mo', color: '#8be0ff', dur: 6 },
+};
 let poseFlags = {};                  // latest stretch-pose flags from the active camera
 let strideTimes = [], runFactor = 1; // march-to-run pace
 
 function newRun() {
-  g = { t: 0, travel: 0, strides: 0, dist: 0, coins: 0, smashed: 0, lives: 3, hitPenalty: 0, jumps: 0, squats: 0, steps: 0, hands: 0, nextRow: 14, rowN: 0, last: [] };
-  Object.assign(player, { x: 0, target: 0, jy: 0, jv: 0, duck: false, duckOff: -9, smash: 0, inv: 0 });
-  objs = []; rows = []; parts = []; strideTimes = []; runFactor = opts.march ? 0 : 1;
+  g = { t: 0, travel: 0, strides: 0, dist: 0, coins: 0, smashed: 0, lives: 3, points: 0, jumps: 0, squats: 0, steps: 0, hands: 0, nextRow: 14, rowN: 0, last: [],
+    level: 1, speed: 4, slowF: 1, powers: { magnet: 0, shield: 0, double: 0, slow: 0 }, powerN: 0, nextPower: 14, hudT: 0, hurt: 0 };
+  Object.assign(player, { x: 0, target: 0, jy: 0, jv: 0, duck: false, duckOff: -9, smash: 0, inv: 0, lean: 0, land: 0, take: 0, hitT: 0 });
+  objs = []; rows = []; strideTimes = []; runFactor = opts.march ? 0 : 1;
 }
 
 function startCountdown() {
@@ -490,11 +616,11 @@ function startCountdown() {
   }
   if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   hideScenes(); $('over').hidden = true;
-  if (opts.warm) startStretch('warm', beginCountdown); else beginCountdown();
+  if (opts.warm && !warmedUp) startStretch('warm', () => { warmedUp = true; beginCountdown(); }); else beginCountdown();
 }
 function beginCountdown() {
   newRun();
-  state = 'count'; countT = 3.99; paused = false;
+  state = 'count'; countT = 3.99; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true;
   hideScenes(); $('over').hidden = true; $('hud').hidden = false; $('countWrap').hidden = false; dockPip();
   $('pace').hidden = !opts.march; $('hStrides').hidden = !opts.march; $('nudge').hidden = true;
   sendPhone({ type: 'mode', mode: 'play' });
@@ -504,31 +630,50 @@ function beginCountdown() {
 let lastTick = 4;
 
 function endRun() {
-  state = 'over';
-  $('hud').hidden = true; $('pauseWrap').hidden = true; showPause('');
+  state = 'over'; paused = false; $('pauseMenu').hidden = true;
+  $('hud').hidden = true; showPause('');
   const name = me ? me.name : 'Player';
   const score = scoreOf();
   const moves = g.jumps + g.squats + g.steps + g.hands + g.strides;
   const board = store.get('sr.board', []);
-  const entry = { name, score, mode, moves, date: Date.now() };
-  board.push(entry); store.set('sr.board', board.slice(-300));
-  const ranked = board.filter(r => r.mode === mode).sort((a, b) => b.score - a.score);
-  const rank = ranked.indexOf(entry) + 1;
-  $('overTitle').textContent = `Nice run, ${name}!`;
+  const inMode = board.filter(r => r.mode === mode);
+  const mine = inMode.filter(r => r.name === name);
+  const prevBest = mine.reduce((b, r) => Math.max(b, r.score | 0), 0);
+  const prevRecord = inMode.reduce((b, r) => Math.max(b, r.score | 0), 0);
+  const entry = { name, score, mode, moves, level: g.level, date: Date.now(), colour: me && me.colour };
+  board.push(entry); store.set('sr.board', board.slice(-500));
+  lastEntry = entry;
+  const ranked = bestPerPlayer(board.filter(r => r.mode === mode));
+  const rank = ranked.findIndex(r => r.name === name) + 1;
+  let record = '';
+  if (score > 0 && inMode.length && score > prevRecord) record = 'NEW FAMILY RECORD!';
+  else if (score > 0 && mine.length && score > prevBest) record = 'NEW PERSONAL BEST!';
+  $('overRecord').hidden = !record; $('overRecord').textContent = record;
+  if (record) confetti();
+  $('overTitle').textContent = record ? `Amazing, ${name}!` : `Nice run, ${name}!`;
   $('overScore').textContent = score;
-  $('overRank').textContent = rank === 1 ? 'New family record!' : `#${rank} on the ${MODES[mode].label} board`;
+  $('overRank').textContent = `#${rank} of ${ranked.length} on the ${MODES[mode].label} board · Your best: ${Math.max(prevBest, score)}`;
   const stat = (n, l) => `<div><b>${n}</b>${l}</div>`;
-  $('overStats').innerHTML = stat(fmtTime(g.t), 'time') + stat(g.jumps, 'jumps') + stat(g.squats, 'squats') + stat(g.steps, opts.small ? 'leans' : 'side steps') + stat(g.hands, 'hands up') + (opts.march ? stat(g.strides, 'march steps') : '');
+  $('overStats').innerHTML = stat('Lv ' + g.level, 'reached') + stat(fmtTime(g.t), 'time') + stat(g.coins, 'coins') + stat(g.powerN, 'power-ups') + stat(g.jumps, 'jumps') + stat(g.squats, 'squats') + stat(g.steps, opts.small ? 'leans' : 'side steps') + stat(g.hands, 'hands up') + (opts.march ? stat(g.strides, 'march steps') : '');
+  $('coolBtn').hidden = false;
+  $('shareBtn').hidden = !onlineOn(); $('shareBtn').disabled = false; $('shareBtn').textContent = 'Post to world board';
+  $('shareNote').hidden = !onlineOn(); $('shareNote').textContent = 'Posting shares your name and score publicly on the world board.';
   renderBoard();
-  if (opts.warm) startStretch('cool', showOver); else showOver();
+  showOver();
 }
 function showOver() {
   state = 'over'; overAt = performance.now();
   $('over').hidden = false; dockPip();
   sendPhone({ type: 'mode', mode: 'over' });
 }
-function toLobby(to) { state = 'lobby'; st = null; $('stretch').hidden = true; $('countWrap').hidden = true; showPause(''); $('over').hidden = true; $('hud').hidden = true; show(to || (me ? 'menu' : 'profiles')); sendPhone({ type: 'mode', mode: 'lobby' }); }
-const scoreOf = () => Math.max(0, Math.floor(g.dist) + g.coins * 10 + g.smashed * 25 - g.hitPenalty);
+function toLobby(to) { state = 'lobby'; st = null; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true; $('stretch').hidden = true; $('countWrap').hidden = true; showPause(''); $('over').hidden = true; $('hud').hidden = true; show(to || (me ? 'menu' : 'profiles')); sendPhone({ type: 'mode', mode: 'lobby' }); }
+const scoreOf = () => Math.max(0, Math.floor(g.points));
+const mult = () => (g.powers.double > 0 ? 2 : 1);
+function addPts(n, x, y, color = '#ffd23f') {
+  const v = n * mult(); g.points += v;
+  if (x != null) floats.push({ x, y, text: '+' + v, life: 0.9, color, size: H * 0.035 });
+  return v;
+}
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /* ---------------- input (phone, webcam, keyboard all land here) ---------------- */
@@ -550,12 +695,13 @@ function input(e) {
     if (scene === 'boot' || scene === 'profiles') return;
   }
   if (state === 'over') { if (e.type === 'hands' && performance.now() - overAt > 2500) startCountdown(); return; }
+  if (state === 'play' && paused) { if (e.type === 'hands') resumeGame(); return; }
   if (state === 'over') return;
   const counting = state === 'play' && !paused;
   switch (e.type) {
     case 'lane': if (player.target !== e.lane) { player.target = e.lane; if (counting) g.steps++; } break;
     case 'step': { const t = Math.max(-1, Math.min(1, player.target + e.dir)); if (t !== player.target) { player.target = t; if (counting) g.steps++; } break; }
-    case 'jump': if (player.jy <= 0.02 && !player.duck) { player.jv = 3.7; player.jy = 0.01; sfx.jump(); if (counting) g.jumps++; } break;
+    case 'jump': if (player.jy <= 0.02 && !player.duck) { player.jv = 3.7; player.jy = 0.01; player.take = 1; dust(8); sfx.jump(); if (counting) g.jumps++; } break;
     case 'duck':
       if (e.on && !player.duck) { player.duck = true; player.jv = Math.min(player.jv, -4); sfx.duck(); if (counting) g.squats++; }
       else if (!e.on && player.duck) { player.duck = false; player.duckOff = g.t; }
@@ -583,13 +729,25 @@ addEventListener('keydown', (e) => {
   else if (k === 'h' || (k === 'Enter' && !(e.target.closest && e.target.closest('button')))) input({ type: 'hands' });
   else if (k === 'r') input({ type: 'stride' });
   else if (k === 'n' && state === 'stretch') nextStretch();
-  else if (k === 'p' && state === 'play') { paused = !paused; showPause(paused ? 'Paused — press P' : ''); }
+  else if ((k === 'p' || k === 'Escape') && state === 'play') { paused ? resumeGame() : openPause(); }
+  else if (k === 'Escape' && state === 'stretch') finishStretch();
   else if (k === 'Escape' && state !== 'lobby') toLobby();
   else if (k === 'Escape' && state === 'lobby' && me && scene !== 'menu' && scene !== 'boot' && !setupNew) show('menu');
 });
 addEventListener('keyup', (e) => { if (e.key === 'ArrowDown' || e.key === 's') input({ type: 'duck', on: false }); });
 
 function showPause(text) { $('pauseWrap').hidden = !text; $('pauseText').textContent = text; }
+function openPause() {
+  if (state !== 'play' || paused) return;
+  paused = true; $('pauseMenu').hidden = false;
+  $('pauseInfo').textContent = `Level ${g.level} · Score ${scoreOf()} · ${fmtTime(g.t)}`;
+  $('resumeBtn').focus();
+}
+function resumeGame() { if (!paused) return; paused = false; $('pauseMenu').hidden = true; }
+$('pauseBtn').addEventListener('click', openPause);
+$('resumeBtn').addEventListener('click', resumeGame);
+$('restartBtn').addEventListener('click', () => { $('pauseMenu').hidden = true; paused = false; beginCountdown(); });
+$('quitBtn').addEventListener('click', () => toLobby('menu'));
 
 /* ---------------- phone link (PeerJS / WebRTC) ---------------- */
 const PREFIX = 'striderun-v1-';
@@ -681,6 +839,13 @@ function stopWebcam() {
 $('startBtn').addEventListener('click', startCountdown);
 $('againBtn').addEventListener('click', startCountdown);
 $('menuBtn').addEventListener('click', () => toLobby('menu'));
+$('coolBtn').addEventListener('click', () => { $('over').hidden = true; startStretch('cool', () => { showOver(); $('coolBtn').hidden = true; }); });
+$('shareBtn').addEventListener('click', async () => {
+  if (!lastEntry) return;
+  const b = $('shareBtn'); b.disabled = true; b.textContent = 'Posting…';
+  try { await postScore(lastEntry); b.textContent = 'Posted ✓'; $('shareNote').textContent = 'Your score is on the world board.'; }
+  catch (e) { b.disabled = false; b.textContent = 'Try posting again'; $('shareNote').textContent = "Couldn't reach the world board — check the internet."; }
+});
 $('nextBtn').addEventListener('click', () => toLobby('profiles'));
 $('fsBtn').addEventListener('click', () => { const d = document.documentElement; (d.requestFullscreen ? d.requestFullscreen() : Promise.reject()).catch(() => {}); });
 
@@ -911,13 +1076,17 @@ function enterMenu() {
   state = 'lobby';
   $('menuAvatar').outerHTML = avatarHTML(me).replace('class="avatar"', 'class="avatar" id="menuAvatar"');
   $('menuHi').textContent = `Ready, ${me.name}?`;
-  const chips = [MODES[mode].label, opts.warm ? 'Warm-up on' : 'No warm-up', opts.march ? 'March to run' : null, opts.small ? 'Small space' : null].filter(Boolean);
+  const chips = [MODES[mode].label, opts.warm ? (warmedUp ? 'Warmed up ✓' : 'Quick warm-up') : 'No warm-up', opts.march ? 'March to run' : null, opts.small ? 'Small space' : null].filter(Boolean);
   $('menuChips').innerHTML = chips.map(c => `<span>${esc(c)}</span>`).join('');
-  renderBoard(); updateCameraUI();
+  boardMode = mode; renderBoard(); updateCameraUI();
   sendPhone({ type: 'mode', mode: 'lobby' });
 }
 $('mOptions').addEventListener('click', () => show('options'));
 $('mTutorial').addEventListener('click', () => show('tutorial'));
+$('mWarm').addEventListener('click', () => {
+  if (camStatus && camStatus !== 'ready') { show('camera'); flash('FIT INTO THE OUTLINE FIRST', '#ffd23f'); return; }
+  hideScenes(); startStretch('warm', () => { warmedUp = true; toLobby('menu'); flash('WARMED UP!', '#2fd99e'); });
+});
 $('mCamera').addEventListener('click', () => { if (me.controller === 'keyboard') me.controller = 'webcam'; show('camera'); });
 $('mSwitch').addEventListener('click', () => show('profiles'));
 
@@ -965,26 +1134,20 @@ function figureSVG(name) {
     </g><circle cx="${j.head[0]}" cy="${j.head[1]}" r="9" fill="#3a2416"/></svg>`;
 }
 const ROUTINE = {
-  warm: [
-    { fig: 'up', flag: 'reachUp', secs: 12, title: 'Reach up tall', text: 'Both arms straight up. Stretch toward the ceiling and breathe slowly.' },
-    { fig: 'leanL', flag: 'leanL', secs: 10, title: 'Side bend — your left', text: 'Arms up, gently bend your upper body to your left.' },
-    { fig: 'leanR', flag: 'leanR', secs: 10, title: 'Side bend — your right', text: 'Now gently bend over to your right.' },
-    { fig: 'tpose', flag: 'tpose', secs: 12, title: 'Arms out wide', text: 'Arms straight out to the sides at shoulder height. Make small circles.' },
-    { fig: 'crossL', flag: 'crossL', secs: 10, title: 'Left arm across', text: 'Bring your left arm across your chest and hug it in with your right hand.' },
-    { fig: 'crossR', flag: 'crossR', secs: 10, title: 'Right arm across', text: 'Now your right arm across your chest.' },
-    { fig: 'march', rep: 'stride', reps: 20, title: 'March in place', text: 'Lift your knees and swing your arms. 20 steps.' },
-    { fig: 'squat', rep: 'duck', reps: 5, title: 'Easy squats', text: 'Feet shoulder-width apart, sit back and stand up. 5 slow squats.' },
+  warm: [   // ~45 s
+    { fig: 'up', flag: 'reachUp', secs: 8, title: 'Reach up tall', text: 'Both arms straight up. Stretch toward the ceiling and breathe.' },
+    { fig: 'leanL', flag: 'leanL', secs: 6, title: 'Side bend — your left', text: 'Arms up, gently bend to your left.' },
+    { fig: 'leanR', flag: 'leanR', secs: 6, title: 'Side bend — your right', text: 'Now gently bend to your right.' },
+    { fig: 'march', rep: 'stride', reps: 12, title: 'March in place', text: 'Lift your knees and swing your arms. 12 steps.' },
   ],
-  cool: [
-    { fig: 'up', flag: 'reachUp', secs: 12, title: 'Reach up & breathe', text: 'Arms up, breathe in deeply… and slowly out. Let your heart rate settle.' },
-    { fig: 'leanL', flag: 'leanL', secs: 8, title: 'Side bend — your left', text: 'Slow and gentle, no bouncing.' },
-    { fig: 'leanR', flag: 'leanR', secs: 8, title: 'Side bend — your right', text: 'Slow and gentle.' },
-    { fig: 'crossL', flag: 'crossL', secs: 8, title: 'Left arm across', text: 'Relax your shoulders.' },
-    { fig: 'crossR', flag: 'crossR', secs: 8, title: 'Right arm across', text: 'Relax your shoulders.' },
-    { fig: 'shake', flag: 'inView', secs: 6, title: 'Shake it out', text: 'Loosen your arms and legs. Great work!' },
+  cool: [   // ~40 s
+    { fig: 'up', flag: 'reachUp', secs: 10, title: 'Reach up & breathe', text: 'Arms up, breathe in deeply… and slowly out.' },
+    { fig: 'leanL', flag: 'leanL', secs: 6, title: 'Side bend — your left', text: 'Slow and gentle, no bouncing.' },
+    { fig: 'leanR', flag: 'leanR', secs: 6, title: 'Side bend — your right', text: 'Slow and gentle.' },
+    { fig: 'shake', flag: 'inView', secs: 5, title: 'Shake it out', text: 'Loosen your arms and legs. Great work!' },
   ],
 };
-const AUTO_NEXT = 40, NUDGE_AT = 18;   // seconds: show the Skip nudge, then move on by itself
+const AUTO_NEXT = 25, NUDGE_AT = 10;   // seconds: show the Skip nudge, then move on by itself
 let st = null;
 
 function startStretch(phase, then) {
@@ -992,7 +1155,7 @@ function startStretch(phase, then) {
   state = 'stretch';
   $('stretch').hidden = false; $('hud').hidden = true; $('countWrap').hidden = true;
   $('stPhase').textContent = phase === 'warm' ? 'Warm-up' : 'Cool-down';
-  $('stSkipAll').textContent = phase === 'warm' ? 'Skip warm-up' : 'Skip cool-down';
+  $('stSkipAll').textContent = phase === 'warm' ? 'Skip warm-up ▸▸' : 'Skip cool-down ▸▸';
   dockPip();
   sendPhone({ type: 'mode', mode: 'stretch' });
   enterStretch();
@@ -1087,22 +1250,55 @@ function spawnRow(z) {
 }
 
 function breakCrate(o) {
-  o.done = true; o.broken = true; g.smashed++; sfx.smash(); flash('+25 SMASH!', '#ffd23f');
+  o.done = true; o.broken = true; g.smashed++; sfx.smash();
   const p = project(o.z, o.lane);
+  flash('+' + addPts(25) + ' SMASH!', '#ffd23f');
   for (let i = 0; i < 26; i++) parts.push({ x: p.x, y: p.y - p.u * 0.3, vx: (Math.random() - 0.5) * p.u * 4, vy: -Math.random() * p.u * 4, life: 0.9, c: i % 3 ? '#c98a46' : '#8a5a2b', s: p.u * (0.04 + Math.random() * 0.06) });
 }
 
 function hit(kind) {
   if (player.inv > 0) return;
-  player.inv = 1.6; sfx.hit(); shake = 0.35;
-  if (MODES[mode].secs) { g.hitPenalty += 40; flash('-40', '#ff4f73'); }
+  if (g.powers.shield > 0) {
+    g.powers.shield = 0; player.inv = 1.0; sfx.pop(); flash('SHIELD SAVED YOU!', '#4aa8ff');
+    burst(project(0, player.x, 0.5), '#4aa8ff', 24); return;
+  }
+  player.inv = 1.6; player.hitT = 0.5; g.hurt = 0.45; sfx.hit(); shake = 0.35;
+  if (MODES[mode].secs) { g.points -= 40; flash('-40', '#ff4f73'); }
   else { g.lives--; flash(kind === 'hurdle' ? 'JUMP!' : kind === 'bar' ? 'SQUAT!' : 'OUCH!', '#ff4f73'); if (g.lives <= 0) setTimeout(() => { if (state === 'play') endRun(); }, 600); }
+}
+
+function activatePower(t) {
+  const P = POWERS[t]; if (!P) return;
+  g.powers[t] = P.dur; g.powerN++; sfx.power();
+  flash(P.name.toUpperCase() + '!', P.color);
+  burst(project(0, player.x, 0.5), P.color, 30);
+}
+function burst(p, color, n = 16) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = p.u * (1 + Math.random() * 2.5); parts.push({ x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - p.u, life: 0.7, c: color, s: p.u * (0.03 + Math.random() * 0.04), round: true, g: 0.5 }); }
+}
+function dust(n) {
+  const p = project(0, player.x);
+  for (let i = 0; i < n; i++) parts.push({ x: p.x + (Math.random() - 0.5) * p.u * 0.4, y: p.y, vx: (Math.random() - 0.5) * p.u * 1.8, vy: -Math.random() * p.u * 0.9, life: 0.45, c: 'rgba(235,230,220,.9)', s: p.u * (0.03 + Math.random() * 0.04), round: true, g: 0.15 });
+}
+function confetti() {
+  const cols = ['#ffd23f', '#ff4f73', '#2fd99e', '#4aa8ff', '#ff9a1f'];
+  for (let i = 0; i < 160; i++) parts.push({ x: Math.random() * W, y: -Math.random() * H * 0.4, vx: (Math.random() - 0.5) * W * 0.08, vy: Math.random() * H * 0.2, life: 2.5 + Math.random() * 1.5, c: cols[i % 5], s: H * (0.008 + Math.random() * 0.01), g: 0.25 });
 }
 
 /* ---------------- update ---------------- */
 function physics(dt) {
   player.x += Math.sign(player.target - player.x) * Math.min(Math.abs(player.target - player.x), dt * 15);
-  if (player.jy > 0 || player.jv > 0) { player.jv -= 9.8 * dt; player.jy = Math.max(0, player.jy + player.jv * dt); if (player.jy === 0) player.jv = 0; }
+  player.lean += ((player.target - player.x) - player.lean) * Math.min(1, dt * 14);
+  if (player.jy > 0 || player.jv > 0) {
+    const grav = player.jv > 0 ? 9 : 12.5;               // floaty rise, snappier fall
+    const hang = Math.abs(player.jv) < 0.9 ? 0.55 : 1;    // a little hang-time at the top
+    player.jv -= grav * hang * dt;
+    player.jy = Math.max(0, player.jy + player.jv * dt);
+    if (player.jy === 0) { player.jv = 0; player.land = 1; dust(10); }
+  }
+  player.land = Math.max(0, player.land - dt * 6);
+  player.take = Math.max(0, player.take - dt * 8);
+  player.hitT = Math.max(0, player.hitT - dt);
   player.smash = Math.max(0, player.smash - dt);
   player.inv = Math.max(0, player.inv - dt);
 }
@@ -1115,10 +1311,19 @@ function dockPip() {
   pip.hidden = !(webcam || webcamErr) || (state === 'lobby' && !slotId);
 }
 let shake = 0;
-const speed = () => Math.min(21, 10.5 + g.travel * 0.006);
+const speed = () => (g ? g.speed : 8);
 const GRACE = 0.22;   // seconds a late jump/squat/lane change/smash still counts (covers camera delay)
 
+function updateEffects(dt) {
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += H * 1.6 * (p.g == null ? 1 : p.g) * dt; p.vx *= 0.99; p.life -= dt; }
+  parts = parts.filter(p => p.life > 0 && p.y < H * 1.1);
+  for (const f of floats) { f.y -= H * 0.12 * dt; f.life -= dt; }
+  floats = floats.filter(f => f.life > 0);
+  shake = Math.max(0, shake - dt);
+  if (g) g.hurt = Math.max(0, g.hurt - dt);
+}
 function update(dt) {
+  updateEffects(dt);
   const moving = state === 'play' && !paused;
   scroll += dt * (moving ? speed() * runFactor : state === 'stretch' ? 2 : 7);
   player.phase += dt * (moving ? speed() * 0.9 * Math.max(runFactor, 0.15) : state === 'stretch' ? 2 : 7);
@@ -1128,7 +1333,7 @@ function update(dt) {
     const n = Math.ceil(countT);
     if (n !== lastTick && n > 0) { lastTick = n; sfx.tick(); }
     $('count').textContent = n > 0 ? n : 'GO!';
-    if (countT <= -0.5) { state = 'play'; $('countWrap').hidden = true; sfx.go(); }
+    if (countT <= -0.5) { state = 'play'; $('countWrap').hidden = true; sfx.go(); g.speed = 4; }
     else if (countT <= 0 && lastTick !== 0) { lastTick = 0; }
     return;
   }
@@ -1150,9 +1355,20 @@ function update(dt) {
     $('paceBar').style.width = Math.round(Math.min(1, runFactor / 1.25) * 100) + '%';
     $('nudge').hidden = runFactor > 0.2;
   } else runFactor = 1;
-  const v = speed() * runFactor;
+  // smooth speed: ease toward the level's speed; slow-mo eases down and back up
+  g.speed += (levelSpeed(g.level) - g.speed) * Math.min(1, dt * 0.5);
+  g.slowF += ((g.powers.slow > 0 ? 0.55 : 1) - g.slowF) * Math.min(1, dt * 3);
+  for (const k in g.powers) g.powers[k] = Math.max(0, g.powers[k] - dt);
+  const v = speed() * runFactor * g.slowF;
   g.travel += v * dt;
   g.dist += v * dt * 0.6;
+  g.points += v * dt * 0.6 * mult();
+  if (g.travel >= g.level * LEVEL_DIST) {
+    g.level++; g.points += 50; sfx.level();
+    $('levelNum').textContent = 'LEVEL ' + g.level; $('levelSub').textContent = g.level >= 8 ? 'Top speed — hang on!' : 'Speeding up! +50';
+    const lw = $('levelWrap'); lw.hidden = true; void lw.offsetWidth; lw.hidden = false;
+    clearTimeout(lw._t); lw._t = setTimeout(() => { lw.hidden = true; }, 1800);
+  }
   if (MODES[mode].secs && g.t >= MODES[mode].secs) { endRun(); return; }
 
   physics(dt);
@@ -1161,14 +1377,20 @@ function update(dt) {
   g.nextRow -= v * dt;
   if (g.nextRow <= 0) {
     spawnRow(SPAWN_Z);
-    const gap = g.rowN <= TUTORIAL.length ? 2.8 : Math.max(1.3, 2.35 - g.travel * 0.0007);
-    g.nextRow = speed() * gap;
+    const gap = g.rowN <= TUTORIAL.length ? 2.8 : Math.max(1.25, 2.5 - (g.level - 1) * 0.17);
+    g.nextRow = levelSpeed(g.level) * gap;
+    if (g.rowN > TUTORIAL.length && g.t >= g.nextPower) {      // a power-up floats between two rows
+      const types = Object.keys(POWERS);
+      objs.push({ z: SPAWN_Z + g.nextRow * 0.5, lane: Math.floor(Math.random() * 3) - 1, kind: 'power', ptype: types[Math.floor(Math.random() * types.length)], done: false });
+      g.nextPower = g.t + 15 + Math.random() * 10;
+    }
   }
 
   // move world + collisions
   const cleared = (o) => o.kind === 'hurdle' ? player.jy > 0.05 : o.kind === 'bar' ? (player.duck || g.t - player.duckOff < 0.25) : player.smash > 0;
   for (const o of objs) {
     const prev = o.z; o.z -= v * dt;
+    if (g.powers.magnet > 0 && o.kind === 'coin' && !o.done && o.z < 18) o.lane += (player.x - o.lane) * Math.min(1, dt * 7);
     if (o.pending != null) {                       // late move still allowed for a moment
       if (Math.abs(o.lane - player.target) > 0.5) o.pending = null;
       else if (cleared(o)) { if (o.kind === 'crate') breakCrate(o); o.pending = null; }
@@ -1178,7 +1400,8 @@ function update(dt) {
     if (o.done || prev < 0.25 || o.z > 0.25) continue;
     if (Math.abs(o.lane - player.x) > 0.55) continue;
     o.done = true;
-    if (o.kind === 'coin') { g.coins++; o.taken = true; sfx.coin(); }
+    if (o.kind === 'coin') { g.coins++; o.taken = true; sfx.coin(); const cp = project(0.2, o.lane, 0.35); addPts(10, cp.x, cp.y); burst(cp, '#ffd84a', 8); }
+    else if (o.kind === 'power') { o.taken = true; activatePower(o.ptype); }
     else if (o.kind === 'hurdle') { if (player.jy < 0.22) o.pending = g.t; }
     else if (o.kind === 'bar') { if (!cleared(o)) o.pending = g.t; }
     else if (o.kind === 'crate') { if (player.smash > 0) breakCrate(o); else o.pending = g.t; }
@@ -1186,13 +1409,15 @@ function update(dt) {
   objs = objs.filter(o => o.z > -3 && !o.taken && !o.broken);
   for (const r of rows) r.z -= v * dt;
   rows = rows.filter(r => r.z > 2);
-  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += H * 1.6 * dt; p.life -= dt; }
-  parts = parts.filter(p => p.life > 0);
-  shake = Math.max(0, shake - dt);
+  if (player.duck && player.jy === 0 && Math.random() < 0.5) dust(1);
 
   // HUD
   $('hScore').textContent = scoreOf();
-  $('hCoins').textContent = '● ' + g.coins;
+  $('hCoins').textContent = '● ' + g.coins; $('hLevel').textContent = 'Level ' + g.level;
+  if ((g.hudT -= dt) <= 0) {
+    g.hudT = 0.1;
+    $('hPowers').innerHTML = Object.keys(POWERS).filter(k => g.powers[k] > 0).map(k => `<div class="pw" style="color:${POWERS[k].color}"><span>${POWERS[k].name}</span><i><u style="width:${Math.round(g.powers[k] / POWERS[k].dur * 100)}%"></u></i></div>`).join('');
+  }
   $('hTime').textContent = MODES[mode].secs ? fmtTime(Math.max(0, MODES[mode].secs - g.t)) : fmtTime(g.t);
   $('hLives').textContent = MODES[mode].secs ? '' : '♥'.repeat(Math.max(0, g.lives)) + '♡'.repeat(3 - Math.max(0, g.lives));
   $('hJumps').textContent = 'Jumps ' + g.jumps; $('hSquats').textContent = 'Squats ' + g.squats;
@@ -1291,11 +1516,37 @@ function drawObj(o) {
     ctx.fillStyle = '#c98a46'; ctx.fillRect(x, y, s, s);
     ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = s * 0.08; ctx.strokeRect(x + s * 0.04, y + s * 0.04, s * 0.92, s * 0.92);
     ctx.beginPath(); ctx.moveTo(x + s * 0.1, y + s * 0.1); ctx.lineTo(x + s * 0.9, y + s * 0.9); ctx.moveTo(x + s * 0.9, y + s * 0.1); ctx.lineTo(x + s * 0.1, y + s * 0.9); ctx.stroke();
+  } else if (o.kind === 'power') {
+    const P = POWERS[o.ptype], r = u * 0.2, cy = p.y - u * (0.5 + 0.06 * Math.sin(scroll * 0.5 + o.z));
+    const glow = ctx.createRadialGradient(p.x, cy, r * 0.2, p.x, cy, r * 1.8);
+    glow.addColorStop(0, P.color); glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(p.x, cy, r * 1.8, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, cy, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = P.color; ctx.lineWidth = r * 0.18; ctx.stroke();
+    drawPowerIcon(o.ptype, p.x, cy, r * 0.62, P.color);
+    if (o.z < 30 && o.z > 4) { ctx.font = `${Math.max(12, r * 0.7)}px 'Lilita One', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineWidth = r * 0.16; ctx.strokeStyle = 'rgba(16,35,58,.8)'; ctx.strokeText(P.name, p.x, cy - r * 1.25); ctx.fillStyle = '#fff'; ctx.fillText(P.name, p.x, cy - r * 1.25); }
   } else if (o.kind === 'coin') {
     const r = u * 0.13, spin = Math.abs(Math.cos(scroll * 0.4 + o.z)), cy = p.y - u * 0.35;
     ctx.fillStyle = '#e8a500'; ctx.beginPath(); ctx.ellipse(p.x, cy, r * Math.max(0.15, spin), r, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.ellipse(p.x, cy, r * 0.72 * Math.max(0.12, spin), r * 0.72, 0, 0, 7); ctx.fill();
   }
+}
+
+function drawPowerIcon(t, x, y, r, col) {
+  ctx.save(); ctx.translate(x, y); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (t === 'magnet') {
+    ctx.lineWidth = r * 0.5; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(0, -r * 0.1, r * 0.6, Math.PI, 0, false); ctx.stroke();
+    ctx.strokeStyle = '#9fb3c8'; ctx.beginPath(); ctx.moveTo(-r * 0.6, -r * 0.1); ctx.lineTo(-r * 0.6, r * 0.55); ctx.moveTo(r * 0.6, -r * 0.1); ctx.lineTo(r * 0.6, r * 0.55); ctx.stroke();
+  } else if (t === 'shield') {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, -r * 0.85); ctx.lineTo(r * 0.75, -r * 0.5); ctx.quadraticCurveTo(r * 0.7, r * 0.5, 0, r * 0.9); ctx.quadraticCurveTo(-r * 0.7, r * 0.5, -r * 0.75, -r * 0.5); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = r * 0.18; ctx.beginPath(); ctx.moveTo(-r * 0.3, 0); ctx.lineTo(-r * 0.05, r * 0.3); ctx.lineTo(r * 0.35, -r * 0.25); ctx.stroke();
+  } else if (t === 'double') {
+    ctx.fillStyle = '#d99a00'; ctx.font = `${r * 1.25}px 'Lilita One', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('x2', 0, r * 0.08);
+  } else if (t === 'slow') {
+    ctx.strokeStyle = '#2a8fb8'; ctx.lineWidth = r * 0.2; ctx.beginPath(); ctx.arc(0, 0, r * 0.8, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r * 0.55); ctx.moveTo(0, 0); ctx.lineTo(r * 0.4, r * 0.2); ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawLabel(r) {
@@ -1313,41 +1564,90 @@ function drawLabel(r) {
 function drawPlayer() {
   const p = project(0, player.x), u = p.u;
   const air = player.jy > 0.01, duck = player.duck && !air;
-  const yb = p.y - player.jy * u;
-  // shadow
-  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, u * 0.28 * (1 - player.jy * 0.4), u * 0.07, 0, 0, 7); ctx.fill();
-  if (player.inv > 0 && Math.floor(player.inv * 10) % 2) return;
+  const run = state === 'play' ? (paused ? 0 : Math.max(runFactor, 0.15)) : state === 'stretch' ? 0.25 : 1;
+  const ph = player.phase;
+  const bob = air || duck ? 0 : Math.abs(Math.sin(ph)) * 0.035 * u * Math.min(1, run);
+  const yb = p.y - player.jy * u - bob;
+  const col = (me && me.colour) || '#ff7a2e';
+  // shadow shrinks and fades as you rise
+  ctx.fillStyle = `rgba(0,0,0,${0.25 * (1 - Math.min(0.6, player.jy * 0.6))})`;
+  ctx.beginPath(); ctx.ellipse(p.x, p.y, u * 0.28 * (1 - Math.min(0.5, player.jy * 0.45)), u * 0.07, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(p.x, yb);
-  if (duck) ctx.scale(1.08, 0.56);
-  const sw = air ? 0.3 : Math.sin(player.phase);
-  const leg = (side, a) => {
-    ctx.save(); ctx.translate(side * u * 0.08, -u * 0.36); ctx.rotate(a);
-    ctx.fillStyle = '#28406b'; ctx.beginPath(); ctx.roundRect(-u * 0.055, 0, u * 0.11, u * 0.32, u * 0.05); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-u * 0.07, u * 0.29, u * 0.14, u * 0.08, u * 0.03); ctx.fill();
-    ctx.fillStyle = '#ff4f73'; ctx.fillRect(-u * 0.07, u * 0.33, u * 0.14, u * 0.03);
-    ctx.restore();
+  ctx.rotate(Math.max(-0.35, Math.min(0.35, player.lean * 0.3)) + (player.hitT > 0 ? Math.sin(player.hitT * 40) * 0.15 * player.hitT : 0));
+  // squash & stretch: crouch on take-off, stretch going up, squash on landing
+  let sx = 1, sy = 1;
+  if (duck) { sx = 1.1; sy = 0.55; }
+  else if (air) { const k = Math.max(-1, Math.min(1, player.jv / 3.7)); sy = 1 + 0.12 * k; sx = 1 - 0.07 * k; }
+  if (player.land > 0) { sy *= 1 - 0.22 * player.land; sx *= 1 + 0.15 * player.land; }
+  if (player.take > 0) { sy *= 1 - 0.14 * player.take; sx *= 1 + 0.09 * player.take; }
+  ctx.scale(sx, sy);
+  if (player.inv > 0 && Math.floor(player.inv * 10) % 2) ctx.globalAlpha = 0.35;
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
+  // legs (seen from behind: a lifted foot kicks up, the leg looks shorter and the sole shows)
+  const leg = (side, lift) => {
+    const hx = side * u * 0.085, hy = -u * 0.36, len = u * (0.33 - 0.13 * lift), fx = hx + side * u * 0.012 * lift;
+    ctx.fillStyle = '#28406b'; rr(hx - u * 0.055, hy, u * 0.11, len, u * 0.05);
+    const shoeY = hy + len - u * 0.035;
+    ctx.fillStyle = '#fff'; rr(fx - u * 0.07, shoeY, u * 0.14, u * 0.075, u * 0.03);
+    ctx.fillStyle = '#ff4f73'; ctx.fillRect(fx - u * 0.07, shoeY + u * (0.045 - 0.02 * lift), u * 0.14, u * (0.028 + 0.03 * lift));
   };
-  // legs: foreshortened swing (seen from behind) via vertical squash
-  ctx.save(); ctx.scale(1, 1 - Math.abs(sw) * 0.12); leg(-1, sw * 0.18); leg(1, -sw * 0.18); ctx.restore();
-  // arms
-  const arm = (side, a) => {
+  let lL, lR;
+  if (air) lL = lR = 0.6; else if (duck) lL = lR = 0.15;
+  else { lL = Math.max(0, Math.sin(ph)) * Math.min(1, run); lR = Math.max(0, -Math.sin(ph)) * Math.min(1, run); }
+  leg(-1, lL); leg(1, lR);
+  // arms: upper arm + forearm, swinging opposite to the legs
+  const arm = (side, a, bend) => {
     ctx.save(); ctx.translate(side * u * 0.17, -u * 0.68); ctx.rotate(a);
-    ctx.fillStyle = (me && me.colour) || '#ff7a2e'; ctx.beginPath(); ctx.roundRect(-u * 0.045, 0, u * 0.09, u * 0.26, u * 0.045); ctx.fill();
-    ctx.fillStyle = '#f2c39b'; ctx.beginPath(); ctx.arc(0, u * 0.27, u * 0.045, 0, 7); ctx.fill();
+    ctx.fillStyle = col; rr(-u * 0.045, 0, u * 0.09, u * 0.15, u * 0.045);
+    ctx.translate(0, u * 0.13); ctx.rotate(bend);
+    rr(-u * 0.04, 0, u * 0.08, u * 0.13, u * 0.04);
+    ctx.fillStyle = '#f2c39b'; ctx.beginPath(); ctx.arc(0, u * 0.14, u * 0.045, 0, 7); ctx.fill();
     ctx.restore();
   };
-  if (player.smash > 0) { arm(-1, Math.PI * 0.9); arm(1, -Math.PI * 0.9); }
-  else { arm(-1, 0.25 - sw * 0.3); arm(1, -0.25 - sw * 0.3); }
-  // torso (hoodie) + backpack
-  ctx.fillStyle = (me && me.colour) || '#ff7a2e'; ctx.beginPath(); ctx.roundRect(-u * 0.17, -u * 0.72, u * 0.34, u * 0.4, u * 0.1); ctx.fill();
-  ctx.fillStyle = '#18a9a0'; ctx.beginPath(); ctx.roundRect(-u * 0.12, -u * 0.66, u * 0.24, u * 0.24, u * 0.06); ctx.fill();
-  ctx.fillStyle = '#0e7d76'; ctx.fillRect(-u * 0.12, -u * 0.55, u * 0.24, u * 0.03);
-  // head (from behind: mostly hair)
+  if (player.smash > 0) { arm(-1, Math.PI * 0.88, 0.15); arm(1, -Math.PI * 0.88, -0.15); }
+  else if (air) { arm(-1, 2.1, 0.5); arm(1, -2.1, -0.5); }
+  else if (duck) { arm(-1, 1.2, -0.5); arm(1, -1.2, 0.5); }
+  else { const sw = Math.sin(ph) * 0.45 * Math.min(1, run); arm(-1, 0.22 + sw, -0.5 - sw * 0.6); arm(1, -0.22 + sw, 0.5 - sw * 0.6); }
+  // torso: hoodie with a shaded hem, bouncing backpack
+  ctx.fillStyle = col; rr(-u * 0.17, -u * 0.72, u * 0.34, u * 0.4, u * 0.1);
+  ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(-u * 0.17, -u * 0.38, u * 0.34, u * 0.05);
+  const bp = bob * 0.6;
+  ctx.fillStyle = '#18a9a0'; rr(-u * 0.12, -u * 0.66 + bp, u * 0.24, u * 0.24, u * 0.06);
+  ctx.fillStyle = '#0e7d76'; ctx.fillRect(-u * 0.12, -u * 0.55 + bp, u * 0.24, u * 0.03);
+  // head (from behind: mostly hair) with a bouncing ponytail
   ctx.fillStyle = '#f2c39b'; ctx.beginPath(); ctx.arc(-u * 0.12, -u * 0.83, u * 0.035, 0, 7); ctx.arc(u * 0.12, -u * 0.83, u * 0.035, 0, 7); ctx.fill();
   ctx.fillStyle = '#3a2416'; ctx.beginPath(); ctx.arc(0, -u * 0.85, u * 0.13, 0, 7); ctx.fill();
+  const tail = air ? -0.5 : Math.sin(ph * 2) * 0.25;
+  ctx.beginPath(); ctx.ellipse(u * 0.02 + tail * u * 0.04, -u * 0.74 + (air ? -u * 0.03 : 0), u * 0.05, u * 0.09, tail, 0, 7); ctx.fill();
   ctx.fillStyle = '#ffd23f'; ctx.fillRect(-u * 0.13, -u * 0.9, u * 0.26, u * 0.04);
   if (player.smash > 0) { ctx.strokeStyle = `rgba(255,210,63,${player.smash})`; ctx.lineWidth = u * 0.03; ctx.beginPath(); ctx.arc(0, -u * 0.6, u * 0.55 * (1.4 - player.smash * 0.4), 0, 7); ctx.stroke(); }
   ctx.restore();
+  // power-up auras
+  if (g && state === 'play') {
+    const cy = yb - u * 0.5;
+    if (g.powers.shield > 0) {
+      const a = g.powers.shield < 3 && Math.floor(g.powers.shield * 6) % 2 ? 0.05 : 0.16;
+      const gr = ctx.createRadialGradient(p.x, cy, u * 0.4, p.x, cy, u * 0.62);
+      gr.addColorStop(0, 'rgba(74,168,255,0)'); gr.addColorStop(1, `rgba(74,168,255,${a})`);
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, cy, u * 0.62, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(170,215,255,.85)'; ctx.lineWidth = u * 0.015; ctx.stroke();
+    }
+    if (g.powers.magnet > 0) { ctx.strokeStyle = 'rgba(255,92,124,.55)'; ctx.lineWidth = u * 0.015; ctx.setLineDash([u * 0.05, u * 0.05]); ctx.beginPath(); ctx.arc(p.x, cy, u * (0.7 + 0.05 * Math.sin(scroll)), 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    if (g.powers.double > 0 && Math.random() < 0.3) parts.push({ x: p.x + (Math.random() - 0.5) * u * 0.6, y: cy + (Math.random() - 0.5) * u * 0.6, vx: 0, vy: -u * 0.6, life: 0.5, c: '#ffd23f', s: u * 0.03, round: true, g: 0 });
+  }
+}
+
+function drawSpeedLines() {
+  if (!g || state !== 'play' || paused) return;
+  const k = Math.min(1, (speed() * runFactor * g.slowF - 12) / 8);
+  if (k <= 0) return;
+  ctx.strokeStyle = `rgba(255,255,255,${0.35 * k})`; ctx.lineWidth = Math.max(2, H * 0.003);
+  for (let i = 0; i < 14; i++) {
+    const side = i % 2 ? 1 : -1, seed = i * 97.13;
+    const y = H * (0.3 + ((seed * 7.7) % 1) * 0.6), t = ((scroll * 0.09 + seed) % 1);
+    const x0 = CX + side * W * (0.3 + t * 0.3), len = W * 0.06 * k * (0.5 + t);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + side * len, y + (y - HZ) * 0.06); ctx.stroke();
+  }
 }
 
 function render() {
@@ -1361,9 +1661,25 @@ function render() {
     .concat([{ z: 0.001, draw: drawPlayer }]);
   items.sort((a, b) => b.z - a.z).forEach(i => i.draw());
   for (const r of rows) drawLabel(r);
-  for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.s, p.s); }
+  drawSpeedLines();
+  for (const p of parts) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.5)); ctx.fillStyle = p.c;
+    if (p.round) { ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 7); ctx.fill(); } else ctx.fillRect(p.x, p.y, p.s, p.s);
+  }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const f of floats) {
+    ctx.globalAlpha = Math.min(1, f.life * 2); ctx.font = `${f.size}px 'Lilita One', sans-serif`;
+    ctx.lineWidth = f.size * 0.15; ctx.strokeStyle = 'rgba(16,35,58,.8)'; ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+  }
   ctx.globalAlpha = 1;
   ctx.restore();
+  if (g && g.hurt > 0) {           // red flash at the screen edges when hit
+    const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.9);
+    v.addColorStop(0, 'rgba(255,40,70,0)'); v.addColorStop(1, `rgba(255,40,70,${g.hurt})`);
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  }
+  if (g && state === 'play' && g.slowF < 0.95) { ctx.fillStyle = `rgba(139,224,255,${(1 - g.slowF) * 0.25})`; ctx.fillRect(0, 0, W, H); }
 }
 
 let last = performance.now();
@@ -1378,7 +1694,7 @@ requestAnimationFrame(frame);
 boot();
 
 // test hooks (used by the automated check; harmless in normal play)
-window.__sr = { input, show, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun };
+window.__sr = { input, show, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun };
 }
 </script>
 </body>

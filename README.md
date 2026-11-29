@@ -9,10 +9,22 @@ The game runs in a browser on the laptop that's plugged into the TV. Your phone 
 | Squat | Slide under the yellow-and-black bars |
 | Raise both hands above your head | Smash crates. Also starts and restarts the game |
 
-**Options** (toggle in the menu; remembered on that computer):
-- **Warm-up & cool-down** (on by default): about 2 minutes of guided stretches before the game and about 1 minute after. The camera checks that you're holding each pose: the timer only runs while you're in position. If it can't see a pose, tap **Skip** (or press N); it also moves on by itself after 40 seconds. Without a camera, it simply counts along.
-- **March to run:** the runner only moves while you march or jog in place. Faster steps make it run faster; stop and it stops. If your knees are in view it counts knee lifts. If not (a laptop webcam usually sees head to waist), swinging your arms as you march works best; it also picks up the rocking of your shoulders.
+**Options** (per player, in Game settings):
+- **Quick warm-up** (on by default): four short stretches (about 45 seconds) before your **first game of the session** only. **Skip ▸▸** (or Esc) skips it any time, and **Warm up** on the main menu runs it whenever you like. A 40-second **cool-down** is an optional button on the results screen.
+- **March to run:** the runner only moves while you march or jog in place. Faster steps make it run faster; stop and it stops. If your knees are in view it counts knee lifts. If not (a laptop webcam usually sees head to waist), swinging your arms as you march works best.
 - **Small space:** for a desk corner or a small room. Lean your upper body left or right to change lanes instead of stepping.
+
+**In the game**
+- **Levels:** the run starts slowly and speeds up smoothly. Every ~30 seconds you reach a new level (+50 points), a little faster each time, up to level 8.
+- **Power-ups** float between obstacles; run into one to collect it:
+  - **Magnet** (8 s): pulls coins from every lane.
+  - **Shield** (20 s): absorbs one hit.
+  - **Double points** (10 s): everything scores ×2.
+  - **Slow-mo** (6 s): the world slows down.
+- **Pause:** the ❚❚ button, P or Esc. From there: **Resume** (or raise both hands), **Restart level** or **Main menu**.
+- **Results** appear right away. **Play again** (or hands up) restarts instantly, with no warm-up.
+
+**Leaderboards** (main menu): Endless, 2-min and 5-min boards, each for **Today**, **This week** and **All-time**. There's a podium for the top three, each player's best score and rank, and a "New personal best!" or "New family record!" celebration. Scores are kept in this browser.
 
 Modes: **Endless** (3 lives), **2-min workout** and **5-min workout**. In the workout modes you can't lose; each hit just costs points. A family leaderboard on the laptop keeps the best scores for each mode.
 
@@ -60,6 +72,29 @@ Raising both hands works as the Next or Play button on every screen once the cam
 - **The phone and TV won't connect** (rare, usually on strict office or school networks): put both on the same home Wi-Fi.
 - **Back camera:** tap **Switch camera** to use the phone's back camera, which usually has a wider view. You don't need to see the phone screen while playing.
 - The phone screen stays awake while the controller is open.
+
+## World leaderboard (optional, free)
+
+The 🌍 World tab shares scores between everyone who plays your link. It needs a small free database:
+
+1. Create a free project at https://supabase.com.
+2. In the project, open **SQL Editor**, paste this and click **Run**:
+   ```sql
+   create table scores (
+     id bigint generated always as identity primary key,
+     name text not null check (char_length(name) between 1 and 14),
+     score int not null check (score between 0 and 200000),
+     mode text not null check (mode in ('endless','w2','w5')),
+     level int default 1,
+     created_at timestamptz default now()
+   );
+   alter table scores enable row level security;
+   create policy "anyone can read" on scores for select using (true);
+   create policy "anyone can add" on scores for insert with check (true);
+   ```
+3. In **Project Settings → API**, copy the **Project URL** and the **anon public** key. In `src/index.html`, set `const ONLINE = { url: '…', key: '…' }`, then run `python3 build.py`.
+
+Nothing is posted automatically. A player taps **Post to world board** on the results screen, which publishes their name and score. Anyone can post to a public board like this, so treat it as a fun board rather than a cheat-proof one.
 
 ## How it works (for the curious)
 
