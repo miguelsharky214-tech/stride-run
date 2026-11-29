@@ -16,6 +16,8 @@
 - **Fairer tracks:** patterns are made from a seeded random generator, with no triple repeats, a recovery row after two hard rows, and an easy tutorial opening.
 - **Low-light hint:** if the room is too dark, the camera check suggests turning on a light.
 - A few subtle **iWarehouse** nods hidden in the barangay (a store sign, a jeepney sticker, a passing van), using the official logo.
+- **Runaway carabao chases:** every couple of minutes a carabao charges up behind you and the road clears for a straight sprint. **Pump your arms like a sprinter** (or press **J K J K** on the keyboard): about 3 arm swings a second pulls away, and slowing down lets it catch up. Survive the 18 seconds to get the *Nakatakas!* escape bonus. If it catches you, it bumps you, which costs one hit. You can turn chases off in Settings.
+- **Carabao sprint mode:** a 4-minute interval workout with five 20-second chases and 20-second breathers in between. Pick it in Game settings. It has its own family leaderboard.
 - **iWarehouse hidden gems & store coupon:** an orange gem hides in each of the first five sections. Some float above a hurdle row (be in that lane and jump), others are inside a crate (hands up). Each gem is worth +100. Finding **all 5 in one run** (+500) unlocks an iWarehouse coupon: **₱100 off a purchase of ₱10,000–₱19,999, ₱200 off ₱20,000 and up** (₱200 maximum). It's one per device per month, and the gems take about 3 minutes of running, so they need a 5-min or Endless game. See "iWarehouse coupons" below to switch it on.
 
 The previous version is kept unchanged on the `v1-baseline` branch. **Classic** in Settings brings back the original look.
@@ -82,7 +84,7 @@ Raising both hands works as the Next or Play button on every screen once the cam
 2. Wait a few seconds the first time while the body-tracking files download (you need internet).
 3. **Fit your body into the outline** on the camera preview (head to waist). Follow the hints ("Step back", "Move a little to your left"…) until it turns green, then hold still for a second. The game won't start until you fit.
 4. Try each move: the **Move check** chips under the preview light up when a move is detected, and the runner reacts even before you start a game.
-**Testing without moving:** use the keyboard: ← → for lanes, ↑ or Space to jump, hold ↓ to squat, H to smash, R for one march step, N to skip a stretch. P pauses, Esc goes back to the menu.
+**Testing without moving:** use the keyboard: ← → for lanes, ↑ or Space to jump, hold ↓ to squat, H to smash, J and K in turn to pump your arms (sprint), R for one march step, N to skip a stretch. P pauses, Esc goes back to the menu.
 
 ## Tips & troubleshooting
 
@@ -150,6 +152,7 @@ Good to know:
   - **Lane:** shoulders move 0.65 S sideways (0.32 S in small-space mode). Hysteresis keeps it from flickering at the edge.
   - **Hands up:** both wrists go above your head.
   - **March steps:** alternating knee lifts, or the shoulder bounce if your knees aren't visible.
+  - **Arm pumps (sprint):** the higher hand switches sides with a real swing (about a third of a shoulder width either way); elbows are used if your hands are out of view. Both hands moving together doesn't count.
   - **Stretch poses:** arm and hand positions relative to your shoulders and head (reach up, side bends, arms out wide, arm across the chest).
   - The baseline slowly follows you, so stepping a little closer or farther away doesn't break it.
 - Only tiny messages like `{type:"jump"}` go from the phone to the TV. They travel over a direct peer-to-peer WebRTC link set up through PeerJS's free public matchmaking server. **No video leaves the device.**

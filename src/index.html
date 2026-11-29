@@ -237,6 +237,18 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .menucam{display:flex;gap:1em;align-items:center;margin-top:1em}
 .menucam .pip.docked{max-width:220px;margin:0}
 @media (max-width:900px){.camgrid,.menugrid,.tutgrid{grid-template-columns:1fr}.panel{overflow:auto;place-items:start center}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* carabao chase */
+.chase{position:fixed;left:50%;top:16.5vh;transform:translateX(-50%);z-index:6;width:min(46vw,760px);background:rgba(20,24,30,.78);color:#fff;border-radius:1.1em;padding:.55em .9em .7em;text-align:center;font-weight:900;box-shadow:0 .4em 1.2em rgba(0,0,0,.25)}
+.chase .ctitle{font-family:'Lilita One',sans-serif;font-size:clamp(20px,2.3vw,48px);letter-spacing:.02em;color:#ffd23f;text-shadow:0 2px 0 #7a4a00}
+.chase .ctitle.ok{color:#2fd99e;text-shadow:0 2px 0 #0b5e40}.chase .ctitle.bad{color:#ff4f73;text-shadow:0 2px 0 #6b0f24}
+.chase .ctrack{position:relative;height:clamp(26px,2.4vw,50px);margin:.35em 0;background:rgba(255,255,255,.14);border-radius:999px}
+.chase .ctrack span{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:clamp(20px,2vw,42px);line-height:1;transition:left .15s linear}
+.chase .ctrack .crun{left:88%}
+.chase .ctrack i{position:absolute;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,rgba(255,79,115,.55),rgba(47,217,158,.55))}
+.chase .cpump{display:flex;align-items:center;gap:.6em;font-size:clamp(13px,1.1vw,24px)}
+.chase .cpump i{flex:1;height:.8em;background:rgba(255,255,255,.18);border-radius:999px;overflow:hidden}
+.chase .cpump u{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9a1f,#ffd23f,#2fd99e);border-radius:999px;transition:width .12s linear}
+.chase .cpump b{min-width:2.2em;text-align:right}
 /* iWarehouse hidden gems & coupon (brand colours: black / orange / white) */
 .hud .gems{color:#f57e24;font-weight:900;text-shadow:0 1px 0 #000}
 .hud .gems.all{color:#fff;background:#f57e24;border-radius:.6em;padding:0 .35em;text-shadow:none}
@@ -268,6 +280,11 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   <div class="nudge" id="nudge" hidden>March in place to run!</div>
   <div class="src" id="hSrc"><i class="dot"></i><span id="hSrcText"></span></div>
   <div hidden><span id="hLevel"></span><span id="hJumps"></span><span id="hSquats"></span><span id="hSteps"></span><span id="hHands"></span><span id="hStrides"></span></div>
+</div>
+<div class="chase" id="chaseHud" hidden>
+  <div class="ctitle" id="chaseTitle">PUMP YOUR ARMS!</div>
+  <div class="ctrack"><i id="chaseFill"></i><span class="cbull" id="chaseBull">🐃</span><span class="crun">🏃</span></div>
+  <div class="cpump"><span id="chaseHow">Arm pump</span><i><u id="chasePump"></u></i><b id="chaseTime">18</b></div>
 </div>
 <div class="toast" id="toast" hidden><small id="toastKicker"></small><b id="toastTitle"></b><span id="toastSub"></span></div>
 <div class="perf" id="perf" hidden></div>
@@ -354,7 +371,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       </div>
       <div>
         <div class="pipslot big" id="slotCamera"></div>
-        <div class="check" id="check"><b>Move check:</b><span data-k="left">◀ Left</span><span data-k="right">Right ▶</span><span data-k="jump">Jump</span><span data-k="duck">Squat</span><span data-k="hands">Hands up</span><span data-k="stride">March</span></div>
+        <div class="check" id="check"><b>Move check:</b><span data-k="left">◀ Left</span><span data-k="right">Right ▶</span><span data-k="jump">Jump</span><span data-k="duck">Squat</span><span data-k="hands">Hands up</span><span data-k="pump">Pump arms</span><span data-k="stride">March</span></div>
       </div>
     </div>
     <div class="row end"><button id="camBack">Back</button><span class="handsnote" id="camHands" hidden>or raise both hands</span><button class="big" id="camNext" disabled>Next</button></div>
@@ -400,6 +417,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       <button class="choice" data-m="endless"><b>Endless</b><span>3 lives. How far can you go?</span></button>
       <button class="choice" data-m="w2"><b>2-minute workout</b><span>Can't lose. Hits just cost points.</span></button>
       <button class="choice" data-m="w5"><b>5-minute workout</b><span>A proper movement break.</span></button>
+      <button class="choice" data-m="sprint"><b>Carabao sprint</b><span>4 minutes of sprint intervals: pump your arms to outrun a runaway carabao.</span></button>
     </div>
     <div class="toggles" id="toggles">
       <button class="tog" data-o="warm"><i></i><b>Quick warm-up</b><span>45 s of stretches before your first game of the session. Skip any time.</span></button>
@@ -420,6 +438,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       <div><label>Graphics</label><div class="seg2" id="setQuality"><button data-v="auto">Auto</button><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div></div>
       <div><label>Music</label><div class="seg2" id="setMusic"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
       <div><label>Sound effects</label><div class="seg2" id="setSfx"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+      <div><label>Carabao chases</label><div class="seg2" id="setChase"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="hint">Now and then a runaway carabao chases you: pump your arms to escape. (Always on in Carabao sprint.)</p></div>
       <div><label>Reduced motion</label><div class="seg2" id="setReduced"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="hint">Less camera shake, flashing and screen movement.</p></div>
       <div><label>Performance info</label><div class="seg2" id="setPerf"><button data-v="1">Show</button><button data-v="0">Hide</button></div><p class="hint">FPS, frame time and body-tracking speed (also F2).</p></div>
     </div>
@@ -450,7 +469,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
     <div class="card">
       <h2 id="boardTitle">Leaderboard</h2>
       <div class="tabs" id="boardMode" role="tablist" aria-label="Game mode">
-        <button data-bm="endless">Endless</button><button data-bm="w2">2-min</button><button data-bm="w5">5-min</button>
+        <button data-bm="endless">Endless</button><button data-bm="w2">2-min</button><button data-bm="w5">5-min</button><button data-bm="sprint">Sprint</button>
       </div>
       <div class="tabs small" id="boardPeriod" role="tablist" aria-label="Time period">
         <button data-bp="today">Today</button><button data-bp="week">This week</button><button data-bp="all">All-time</button><button data-bp="world">🌍 World</button>
@@ -525,7 +544,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
 };
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const MODES = { endless: { label: 'Endless', secs: 0 }, w2: { label: '2-min workout', secs: 120 }, w5: { label: '5-min workout', secs: 300 } };
+const MODES = { endless: { label: 'Endless', secs: 0 }, w2: { label: '2-min workout', secs: 120 }, w5: { label: '5-min workout', secs: 300 }, sprint: { label: 'Carabao sprint', secs: 245, sprint: true } };
 const COLOURS = ['#ff7a2e', '#ff4f73', '#18a9a0', '#3b82f6', '#8b5cf6', '#22a95b', '#e0a100'];
 const DEFAULT_OPTS = { warm: true, march: false, small: false };
 
@@ -653,11 +672,12 @@ const sfx = {
   discover: () => { [587, 740, 880, 1175].forEach((f, i) => setTimeout(() => beep(f, 0.22, 'sine', 0.08), i * 110)); },
   cheer: () => { beep(784, 0.1, 'triangle', 0.07); setTimeout(() => beep(1047, 0.16, 'triangle', 0.07), 80); },
   land: () => beep(140, 0.08, 'sine', 0.08, -40),
+  moo: () => { beep(150, 0.55, 'sawtooth', 0.11, -40); setTimeout(() => beep(115, 0.5, 'sawtooth', 0.1, -30), 380); },
   bird: () => { beep(2600, 0.06, 'sine', 0.018, 600); setTimeout(() => beep(3100, 0.05, 'sine', 0.015, -500), 90); },
 };
 
 /* ---------------- settings, graphics quality, performance ---------------- */
-const SETTINGS = Object.assign({ map: 'kanlaon', quality: 'auto', reduced: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), music: true, sfx: true, perf: false }, store.get('sr.settings', {}));
+const SETTINGS = Object.assign({ map: 'kanlaon', quality: 'auto', reduced: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), music: true, sfx: true, perf: false, chases: true }, store.get('sr.settings', {}));
 const QUALITY = { level: 'high', dpr: 1.5, density: 1, life: true, reduced: false, parts: 320, res: 220 };
 const QPRESET = {
   low: { dpr: 0.75, density: 0.55, life: false, parts: 90, res: 140 },
@@ -782,16 +802,18 @@ const POWERS = {
 };
 let poseFlags = {};                  // latest stretch-pose flags from the active camera
 let strideTimes = [], runFactor = 1; // march-to-run pace
+let pumpTimes = [];                  // arm pumps (sprinting from the carabao)
 
 function newRun() {
   const seed = window.__srSeed != null ? window.__srSeed : (Math.random() * 1e9) >>> 0;
   g = { t: 0, travel: 0, strides: 0, dist: 0, coins: 0, mangoes: 0, smashed: 0, lives: 3, points: 0, jumps: 0, squats: 0, steps: 0, hands: 0, nextRow: 14, rowN: 0, last: [],
     level: 1, speed: 4, slowF: 1, powers: { magnet: 0, shield: 0, double: 0, slow: 0 }, powerN: 0, nextPower: 14, hudT: 0, hurt: 0,
     combo: 0, comboBest: 0, clears: 0, dodges: 0, sec: -1, newMarks: [], seed, rand: seededRand(seed), shownScore: 0, moveT: 0,
-    gems: [false, false, false, false, false], gemSpawned: {}, gemOff: [], gemsAll: false };
+    gems: [false, false, false, false, false], gemSpawned: {}, gemOff: [], gemsAll: false,
+    chase: null, chaseF: 1, chases: 0, escapes: 0, pumps: 0, nextChase: MODES[mode].sprint ? 6 : mode === 'w2' ? 50 : 75 };
   for (let i = 0; i < GEM_COUNT; i++) g.gemOff.push(140 + Math.floor(g.rand() * 160));
   Object.assign(player, { x: 0, target: 0, jy: 0, jv: 0, duck: false, duckOff: -9, smash: 0, inv: 0, lean: 0, land: 0, take: 0, hitT: 0, prevLane: 0, laneT: -9 });
-  objs = []; rows = []; strideTimes = []; runFactor = opts.march ? 0 : 1;
+  objs = []; rows = []; strideTimes = []; pumpTimes = []; runFactor = opts.march ? 0 : 1; $('chaseHud').hidden = true;
   KANLAON.reset();
 }
 function seededRand(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -823,7 +845,7 @@ function beginCountdown() {
 let lastTick = 4;
 
 function endRun() {
-  state = 'over'; paused = false; $('pauseMenu').hidden = true; MUSIC.stop(); $('toast').hidden = true;
+  state = 'over'; paused = false; $('pauseMenu').hidden = true; MUSIC.stop(); $('toast').hidden = true; $('chaseHud').hidden = true;
   endedByLives = !MODES[mode].secs && g.lives <= 0;
   $('hud').hidden = true; showPause('');
   const name = me ? me.name : 'Player';
@@ -850,11 +872,11 @@ function endRun() {
   $('overScore').textContent = score;
   $('overRank').textContent = `#${rank} of ${ranked.length} on the ${MODES[mode].label} board · Your best: ${Math.max(prevBest, score)}`;
   const stat = (n, l) => `<div><b>${n}</b>${l}</div>`;
-  $('overStats').innerHTML = stat('Lv ' + g.level, 'reached') + stat(fmtTime(g.t), 'time') + stat((g.travel / 100).toFixed(1) + ' km', 'travelled') + stat(g.coins + g.mangoes, 'coins & mangoes') + stat(g.comboBest, 'best combo') + stat(g.powerN, 'power-ups') + stat(g.jumps, 'jumps') + stat(g.squats, 'squats') + stat(g.steps, opts.small ? 'leans' : 'side steps') + stat(g.hands, 'hands up') + (opts.march ? stat(g.strides, 'march steps') : '') + (g.newMarks.length ? stat(g.newMarks.length, 'new landmarks') : '');
+  $('overStats').innerHTML = stat('Lv ' + g.level, 'reached') + stat(fmtTime(g.t), 'time') + stat((g.travel / 100).toFixed(1) + ' km', 'travelled') + stat(g.coins + g.mangoes, 'coins & mangoes') + stat(g.comboBest, 'best combo') + stat(g.powerN, 'power-ups') + stat(g.jumps, 'jumps') + stat(g.squats, 'squats') + stat(g.steps, opts.small ? 'leans' : 'side steps') + stat(g.hands, 'hands up') + (opts.march ? stat(g.strides, 'march steps') : '') + (g.newMarks.length ? stat(g.newMarks.length, 'new landmarks') : '') + (g.chases ? stat(g.escapes + '/' + g.chases, 'carabao escapes') + stat(g.pumps, 'arm pumps') : '');
   if (g.newMarks.length && !record) { $('overRecord').hidden = false; $('overRecord').textContent = 'Discovered: ' + g.newMarks.join(', '); }
   $('coolBtn').hidden = false;
-  $('shareBtn').hidden = !onlineOn(); $('shareBtn').disabled = false; $('shareBtn').textContent = 'Post to world board';
-  $('shareNote').hidden = !onlineOn(); $('shareNote').textContent = 'Posting shares your name and score publicly on the world board.';
+  $('shareBtn').hidden = !onlineOn() || mode === 'sprint'; $('shareBtn').disabled = false; $('shareBtn').textContent = 'Post to world board';
+  $('shareNote').hidden = !onlineOn() || mode === 'sprint'; $('shareNote').textContent = 'Posting shares your name and score publicly on the world board.';
   renderBoard();
   showOver();
   if (g.gemsAll && SR_CONFIG.coupon.enabled) setTimeout(() => { if (state === 'over') openCoupon(true); }, 1200);
@@ -864,7 +886,7 @@ function showOver() {
   $('over').hidden = false; dockPip();
   sendPhone({ type: 'mode', mode: 'over' });
 }
-function toLobby(to) { $('couponPanel').hidden = true; MUSIC.stop(); $('toast').hidden = true; if (g) attractTravel = g.travel; state = 'lobby'; st = null; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true; $('stretch').hidden = true; $('countWrap').hidden = true; showPause(''); $('over').hidden = true; $('hud').hidden = true; show(to || (me ? 'menu' : 'profiles')); sendPhone({ type: 'mode', mode: 'lobby' }); }
+function toLobby(to) { $('couponPanel').hidden = true; $('chaseHud').hidden = true; MUSIC.stop(); $('toast').hidden = true; if (g) attractTravel = g.travel; state = 'lobby'; st = null; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true; $('stretch').hidden = true; $('countWrap').hidden = true; showPause(''); $('over').hidden = true; $('hud').hidden = true; show(to || (me ? 'menu' : 'profiles')); sendPhone({ type: 'mode', mode: 'lobby' }); }
 const scoreOf = () => Math.max(0, Math.floor(g.points));
 const mult = () => (g.powers.double > 0 ? 2 : 1);
 function addPts(n, x, y, color = '#ffd23f') {
@@ -884,7 +906,8 @@ function light(k) {
 function input(e) {
   if (e.type === 'lane') light(e.lane < 0 ? 'left' : e.lane > 0 ? 'right' : 'centre');
   else if (e.type === 'step') light(e.dir < 0 ? 'left' : 'right');
-  else if (e.type === 'jump' || e.type === 'hands' || e.type === 'stride' || (e.type === 'duck' && e.on)) light(e.type);
+  else if (e.type === 'jump' || e.type === 'hands' || e.type === 'stride' || e.type === 'pump' || (e.type === 'duck' && e.on)) light(e.type);
+  if (e.type === 'pump') { pumpTimes.push(clock); if (pumpTimes.length > 24) pumpTimes.shift(); }
   if (e.type === 'stride') { strideTimes.push(performance.now() / 1000); if (strideTimes.length > 12) strideTimes.shift(); }
   if (state === 'stretch') { stretchInput(e); return; }
   if (state === 'lobby') {
@@ -905,6 +928,7 @@ function input(e) {
       else if (!e.on && player.duck) { player.duck = false; player.duckOff = g.t; }
       break;
     case 'stride': if (counting) g.strides++; break;
+    case 'pump': if (counting) g.pumps++; break;
     case 'hands':
       player.smash = 1.0; if (counting) { g.hands++; moveFeedback('HANDS UP'); }
       for (const o of objs) if (o.kind === 'crate' && !o.done && o.z < 9 && o.z > -0.5) breakCrate(o);
@@ -926,6 +950,7 @@ addEventListener('keydown', (e) => {
   else if (k === 'ArrowDown' || k === 's') input({ type: 'duck', on: true });
   else if (k === 'h' || (k === 'Enter' && !(e.target.closest && e.target.closest('button')))) input({ type: 'hands' });
   else if (k === 'r') input({ type: 'stride' });
+  else if (k === 'j' || k === 'k') input({ type: 'pump' });
   else if (k === 'F2') { e.preventDefault(); SETTINGS.perf = !SETTINGS.perf; store.set('sr.settings', SETTINGS); }
   else if (k === 'n' && state === 'stretch') nextStretch();
   else if ((k === 'p' || k === 'Escape') && state === 'play') { paused ? resumeGame() : openPause(); }
@@ -1211,6 +1236,7 @@ const TUT = () => [
   { k: 'left', fig: opts.small ? 'leanL' : 'stepL', title: opts.small ? 'Lean to your left' : 'Step to your left', text: 'This moves your runner one lane to the left.', key: '<kbd>←</kbd>', need: 1 },
   { k: 'right', fig: opts.small ? 'leanR' : 'stepR', title: opts.small ? 'Lean to your right' : 'Step to your right', text: 'Go past the middle to the right side. This moves your runner right.', key: '<kbd>→</kbd>', need: 1 },
   { k: 'hands', fig: 'up', title: 'Hands up!', text: 'Both hands above your head. This smashes crates, and starts the game.', key: '<kbd>H</kbd>', need: 1 },
+  { k: 'pump', fig: 'pump', title: 'Pump your arms', text: 'Swing your arms fast, like a sprinter (elbows bent, hands up to your chin and back). When a carabao chases you, this makes you run faster.', key: 'press <kbd>J</kbd> and <kbd>K</kbd> in turn', need: 6 },
   { k: 'stride', fig: 'march', title: 'March in place', text: 'Lift your knees and swing your arms. Used by "March to run".', key: 'press <kbd>R</kbd> 6 times', need: 6 },
 ];
 let tut = null;
@@ -1293,9 +1319,9 @@ $('mSwitch').addEventListener('click', () => show('profiles'));
 $('mSettings').addEventListener('click', () => show('settings'));
 function renderSettings() {
   const on = (id, v) => document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
-  on('setMap', SETTINGS.map); on('setQuality', SETTINGS.quality); on('setMusic', SETTINGS.music ? 1 : 0); on('setSfx', SETTINGS.sfx ? 1 : 0); on('setReduced', SETTINGS.reduced ? 1 : 0); on('setPerf', SETTINGS.perf ? 1 : 0);
+  on('setMap', SETTINGS.map); on('setQuality', SETTINGS.quality); on('setMusic', SETTINGS.music ? 1 : 0); on('setSfx', SETTINGS.sfx ? 1 : 0); on('setReduced', SETTINGS.reduced ? 1 : 0); on('setPerf', SETTINGS.perf ? 1 : 0); on('setChase', SETTINGS.chases ? 1 : 0);
 }
-for (const [id, key, conv] of [['setMap', 'map', String], ['setQuality', 'quality', String], ['setMusic', 'music', (v) => v === '1'], ['setSfx', 'sfx', (v) => v === '1'], ['setReduced', 'reduced', (v) => v === '1'], ['setPerf', 'perf', (v) => v === '1']]) {
+for (const [id, key, conv] of [['setMap', 'map', String], ['setQuality', 'quality', String], ['setMusic', 'music', (v) => v === '1'], ['setSfx', 'sfx', (v) => v === '1'], ['setReduced', 'reduced', (v) => v === '1'], ['setPerf', 'perf', (v) => v === '1'], ['setChase', 'chases', (v) => v === '1']]) {
   document.querySelectorAll('#' + id + ' button').forEach(b => b.addEventListener('click', () => {
     SETTINGS[key] = conv(b.dataset.v); store.set('sr.settings', SETTINGS); renderSettings();
     if (key === 'quality' || key === 'reduced') { if (key === 'quality' && SETTINGS.quality === 'auto') autoLevel = 'high'; applyQuality(); }
@@ -1329,6 +1355,7 @@ const POSES = {
   tpose: { eL: [32, 34], hL: [14, 34], eR: [68, 34], hR: [86, 34] },
   crossL: { eL: [57, 44], hL: [68, 39], eR: [64, 46], hR: [58, 40] },
   crossR: { eL: [36, 46], hL: [42, 40], eR: [43, 44], hR: [32, 39] },
+  pump: { eL: [36, 46], hL: [44, 30], eR: [62, 58], hR: [68, 70], kL: [40, 90], fL: [42, 112] },
   march: { kL: [38, 82], fL: [40, 102], eL: [40, 46], hL: [46, 36], eR: [61, 54], hR: [60, 66] },
   squat: { head: [50, 38], neck: [50, 50], hip: [50, 86], eL: [38, 58], hL: [30, 60], eR: [62, 58], hR: [70, 60], kL: [36, 96], fL: [40, 118], kR: [64, 96], fR: [60, 118] },
   shake: { eL: [36, 52], hL: [28, 68], eR: [64, 52], hR: [72, 68] },
@@ -1595,6 +1622,115 @@ $('couponDone').onclick = () => { $('couponPanel').hidden = true; updateCouponBt
 $('couponRetry').onclick = () => openCoupon(true);
 $('mCoupon').onclick = () => openCoupon(false);
 
+/* ---------------- runaway carabao chase ----------------
+   Every couple of minutes (or in rounds, in Carabao sprint) a carabao charges up from behind.
+   Your ARM PUMP RATE sets your speed: ~3 pumps a second (both arms swinging like a sprinter) pulls away,
+   under ~1.8 a second it gains on you. Survive the chase = escape bonus; if it catches you, it bumps you (one hit). */
+const CHASE = { warn: 2.6, gapStart: 9, gapMax: 14, full: 3.2, beastF: 0.9 };
+const pumpRate = () => pumpTimes.filter(t => clock - t < 1.5).length / 1.5;   // game clock, so pausing doesn't count
+function chaseDue() {
+  if (g.chase || g.t < g.nextChase) return false;
+  if (MODES[mode].sprint) return MODES[mode].secs - g.t > 22;            // a full round still fits
+  return SETTINGS.chases && g.rowN > TUTORIAL.length && (!MODES[mode].secs || MODES[mode].secs - g.t > 25);
+}
+function startChase() {
+  g.chase = { ph: 'warn', t: 0, dur: MODES[mode].sprint ? 20 : 18, gap: CHASE.gapMax, pf: 0, x: player.x, won: false, endT: 0 };
+  g.chases++;
+  objs = objs.filter(o => o.z < 16 || o.kind === 'coin');                // clear the road ahead: this stretch is a straight sprint
+  rows = rows.filter(r => r.z < 16);
+  bannerBusy = performance.now() + (CHASE.warn + g.chase.dur + 2) * 1000; $('toast').hidden = true;
+  sfx.moo(); flash('HALA!', '#ffd23f');
+  $('chaseHud').hidden = false; setChaseTitle('HALA! A runaway carabao!', '');
+  $('chaseHow').textContent = camStatus ? 'Arm pump' : 'Press J K J K';
+}
+function setChaseTitle(text, cls) { const el = $('chaseTitle'); el.textContent = text; el.className = 'ctitle' + (cls ? ' ' + cls : ''); }
+function endChase(won) {
+  const c = g.chase; c.ph = 'end'; c.t = 0; c.won = won;
+  if (won) {
+    g.escapes++;
+    const pts = addPts(150 + Math.round(Math.max(0, c.gap) * 15));
+    setChaseTitle(`NAKATAKAS! You escaped! +${pts}`, 'ok'); flash('NAKATAKAS!', '#2fd99e'); sfx.discover(); clearMove('escape');
+  } else {
+    setChaseTitle('Huli ka! The carabao caught up', 'bad');
+    hit('carabao');
+  }
+}
+function updateChase(dt) {
+  if (!g.chase) {
+    g.chaseF += (1 - g.chaseF) * Math.min(1, dt * 2);
+    if (chaseDue()) startChase();
+    return;
+  }
+  const c = g.chase; c.t += dt;
+  const rate = pumpRate();
+  c.pf += (Math.min(1.25, rate / CHASE.full) - c.pf) * Math.min(1, dt * 3);
+  if (c.ph === 'warn') {                                   // it charges into view
+    c.gap = CHASE.gapMax - (CHASE.gapMax - CHASE.gapStart) * Math.min(1, c.t / CHASE.warn);
+    g.chaseF += (0.85 + 0.4 * c.pf - g.chaseF) * Math.min(1, dt * 1.5);
+    if (c.t >= CHASE.warn) { c.ph = 'run'; c.t = 0; setChaseTitle('PUMP YOUR ARMS!', ''); sfx.go(); }
+  } else if (c.ph === 'run') {
+    g.chaseF += (0.6 + 0.55 * c.pf - g.chaseF) * Math.min(1, dt * 1.5);
+    const base = speed() * g.slowF;
+    c.gap = Math.min(CHASE.gapMax, c.gap + (base * g.chaseF - base * CHASE.beastF) * dt);
+    if (c.gap <= 0) { c.gap = 0; endChase(false); }
+    else if (c.t >= c.dur) endChase(true);
+    else if (c.gap < 3 && $('chaseTitle').textContent !== 'FASTER!') { setChaseTitle('FASTER!', 'bad'); }
+    else if (c.gap >= 3 && $('chaseTitle').textContent === 'FASTER!') setChaseTitle('PUMP YOUR ARMS!', '');
+  } else {                                                 // it gives up (or trots off after its bump)
+    c.gap += dt * (c.won ? 7 : 4);
+    g.chaseF += (1 - g.chaseF) * Math.min(1, dt * 2);
+    if (c.t > 2.6) {
+      g.chase = null; $('chaseHud').hidden = true; bannerBusy = 0;
+      g.nextChase = g.t + (MODES[mode].sprint ? 20 : 110 + rnd() * 40);
+      if (MODES[mode].sprint) toast('Carabao sprint', 'Catch your breath', 'Next chase in 20 seconds');
+    }
+  }
+  if (!$('chaseHud').hidden) {
+    const gap = Math.max(0, Math.min(CHASE.gapMax, c.gap)), pos = 8 + (1 - gap / CHASE.gapMax) * 76;   // 🐃 slides toward 🏃 at 88%
+    $('chaseBull').style.left = pos + '%';
+    $('chaseFill').style.left = pos + '%'; $('chaseFill').style.right = '12%';
+    $('chasePump').style.width = Math.round(Math.min(1, c.pf / 1.25) * 100) + '%';
+    $('chaseTime').textContent = c.ph === 'run' ? Math.ceil(c.dur - c.t) + 's' : '';
+  }
+  c.x += (player.x - c.x) * Math.min(1, dt * 2.2);          // it follows your lane, a little late
+}
+function spawnChaseRow(z) { g.rowN++; const lane = Math.floor(rnd() * 3) - 1; for (let i = 0; i < 5; i++) objs.push({ z: z - 3 - i * 1.6, lane, kind: 'coin', done: false }); }
+
+// the carabao, seen from behind as it gallops after you (between the camera and the runner)
+function drawChaser() {
+  const c = g && g.chase; if (!c || state !== 'play') return;
+  const gap = Math.max(0, Math.min(CHASE.gapMax, c.gap));
+  const z = -0.42 - Math.pow(gap / CHASE.gapMax, 0.7) * 2.9;   // far behind = low and mostly off the bottom of the screen
+  const side = player.x > 0.3 ? -0.55 : 0.55;                 // slightly off to one side so the runner stays visible
+  const p = project(z, c.x + side), u = p.u * 0.72, t = clock * (6 + 6 * (c.ph === 'run' ? c.pf : 0.6));
+  if (p.y - u * 1.3 > H) return;
+  const run = c.ph === 'end' ? 0.4 : 1, bob = Math.abs(Math.sin(t)) * u * 0.05 * run;
+  ctx.save(); ctx.translate(p.x, p.y - bob);
+  const dark = '#3f444c', mid = '#50565f', hi = '#666d77', hoof = '#22252a';
+  // dust kicked up
+  if (!QUALITY.reduced) for (let i = 0; i < 4; i++) { const a = (clock * 1.7 + i * 0.25) % 1; ctx.fillStyle = `rgba(200,180,140,${0.35 * (1 - a)})`; ctx.beginPath(); ctx.arc((i % 2 ? 1 : -1) * u * (0.18 + a * 0.3), bob - u * 0.02 - a * u * 0.15, u * (0.06 + a * 0.12), 0, 7); ctx.fill(); }
+  // legs: hind pair big and close, front pair narrower further away
+  const leg = (x, len, w, ph, col) => { const lift = Math.max(0, Math.sin(t + ph)) * u * 0.12 * run; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x - w / 2, -len - lift * 0.2, w, len - lift, w * 0.4); ctx.fill(); ctx.fillStyle = hoof; ctx.beginPath(); ctx.roundRect(x - w * 0.55, -lift - u * 0.06, w * 1.1, u * 0.07, u * 0.02); ctx.fill(); };
+  leg(-u * 0.1, u * 0.42, u * 0.075, Math.PI, mid); leg(u * 0.1, u * 0.42, u * 0.075, 0, mid);
+  leg(-u * 0.19, u * 0.5, u * 0.11, 0, dark); leg(u * 0.19, u * 0.5, u * 0.11, Math.PI, dark);
+  // body: back and shoulders beyond, round rump in front
+  ctx.fillStyle = mid; ctx.beginPath(); ctx.ellipse(0, -u * 0.78, u * 0.27, u * 0.2, 0, 0, 7); ctx.fill();
+  const rg = ctx.createRadialGradient(-u * 0.08, -u * 0.72, u * 0.05, 0, -u * 0.6, u * 0.36); rg.addColorStop(0, hi); rg.addColorStop(1, dark);
+  ctx.fillStyle = rg; ctx.beginPath(); ctx.ellipse(0, -u * 0.6, u * 0.3, u * 0.28, 0, 0, 7); ctx.fill();
+  // head and the wide curved horns peeking over the back
+  ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(0, -u * 0.98, u * 0.11, u * 0.09, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = mid; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * u * 0.13, -u * 0.97, u * 0.06, u * 0.03, sx * 0.4, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = '#d8ccb4'; ctx.lineCap = 'round';
+  for (const sx of [-1, 1]) { ctx.lineWidth = u * 0.05; ctx.beginPath(); ctx.moveTo(sx * u * 0.06, -u * 1.02); ctx.quadraticCurveTo(sx * u * 0.36, -u * 1.0, sx * u * 0.34, -u * 1.22); ctx.stroke(); ctx.lineWidth = u * 0.025; ctx.beginPath(); ctx.moveTo(sx * u * 0.3, -u * 1.12); ctx.lineTo(sx * u * 0.34, -u * 1.22); ctx.stroke(); }
+  // snorting puffs
+  if (!QUALITY.reduced && c.ph !== 'end') { const a = (clock * 1.2) % 1; ctx.fillStyle = `rgba(255,255,255,${0.5 * (1 - a)})`; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * u * (0.16 + a * 0.12), -u * (0.95 + a * 0.05), u * (0.03 + a * 0.05), 0, 7); ctx.fill(); } }
+  // swishing tail
+  const sw = Math.sin(clock * 9) * u * 0.08;
+  ctx.strokeStyle = dark; ctx.lineWidth = u * 0.025; ctx.beginPath(); ctx.moveTo(0, -u * 0.82); ctx.quadraticCurveTo(sw, -u * 0.6, sw * 1.4, -u * 0.42); ctx.stroke();
+  ctx.fillStyle = '#2a2d33'; ctx.beginPath(); ctx.ellipse(sw * 1.4, -u * 0.38, u * 0.025, u * 0.06, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
 function spawnRow(z) {
   const p = pickPattern(); g.last.push(p); if (g.last.length > 10) g.last.shift(); g.rowN++;
   const at = g.travel + z, vseed = g.rowN;
@@ -1650,7 +1786,7 @@ function hit(kind) {
   player.inv = 1.6; player.hitT = 0.5; g.hurt = 0.45; sfx.hit(); shake = QUALITY.reduced ? 0 : 0.35;
   if (g.combo >= 5) moveFeedback('COMBO LOST'); g.combo = 0;
   if (MODES[mode].secs) { g.points -= 40; flash('-40', '#ff4f73'); }
-  else { g.lives--; flash(kind === 'hurdle' ? 'JUMP!' : kind === 'bar' ? 'SQUAT!' : kind === 'block' ? 'MOVE!' : 'HALA!', '#ff4f73'); if (g.lives <= 0) setTimeout(() => { if (state === 'play') endRun(); }, 600); }
+  else { g.lives--; flash(kind === 'hurdle' ? 'JUMP!' : kind === 'bar' ? 'SQUAT!' : kind === 'block' ? 'MOVE!' : kind === 'carabao' ? 'CAUGHT!' : 'HALA!', '#ff4f73'); if (g.lives <= 0) setTimeout(() => { if (state === 'play') endRun(); }, 600); }
 }
 
 function activatePower(t) {
@@ -1758,7 +1894,9 @@ function updateGame(dt) {
   g.speed += (levelSpeed(g.level) - g.speed) * Math.min(1, dt * 0.5);
   g.slowF += ((g.powers.slow > 0 ? 0.55 : 1) - g.slowF) * Math.min(1, dt * 3);
   for (const k in g.powers) g.powers[k] = Math.max(0, g.powers[k] - dt);
-  const v = speed() * runFactor * g.slowF;
+  updateChase(dt);
+  const chasing = g.chase && g.chase.ph === 'run';
+  const v = speed() * (chasing ? 1 : runFactor) * g.slowF * g.chaseF;   // during a chase your arms set the pace, not marching
   g.travel += v * dt;
   g.dist += v * dt * 0.6;
   g.points += v * dt * 0.6 * mult();
@@ -1787,11 +1925,12 @@ function updateGame(dt) {
   // spawn
   g.nextRow -= v * dt;
   if (g.nextRow <= 0) {
-    const gk = gemDue(SPAWN_Z);
-    if (gk >= 0) spawnGemRow(SPAWN_Z, gk); else spawnRow(SPAWN_Z);
+    const gk = g.chase ? -1 : gemDue(SPAWN_Z);
+    if (g.chase && g.chase.ph !== 'end') spawnChaseRow(SPAWN_Z);
+    else if (gk >= 0) spawnGemRow(SPAWN_Z, gk); else spawnRow(SPAWN_Z);
     const gap = g.rowN <= TUTORIAL.length ? 2.8 : Math.max(1.25, 2.5 - (g.level - 1) * 0.17);
     g.nextRow = levelSpeed(g.level) * gap;
-    if (g.rowN > TUTORIAL.length && g.t >= g.nextPower) {      // a power-up floats between two rows
+    if (g.rowN > TUTORIAL.length && g.t >= g.nextPower && !g.chase) {      // a power-up floats between two rows
       const types = Object.keys(POWERS);
       objs.push({ z: SPAWN_Z + g.nextRow * 0.5, lane: Math.floor(Math.random() * 3) - 1, kind: 'power', ptype: types[Math.floor(Math.random() * types.length)], done: false });
       g.nextPower = g.t + 15 + Math.random() * 10;
@@ -1883,7 +2022,7 @@ function drawRunnerNow() {
   const p = project(0, player.x);
   const running = state === 'lobby' || (state === 'play' && worldV > 0.3);
   RUNNER.draw(ctx, p.x, p.y, p.u, {
-    dt: lastDt, time: clock, phase: player.phase, speed: worldV, lean: player.lean,
+    dt: lastDt, time: clock, phase: player.phase, speed: worldV + (g && g.chase && g.chase.ph === 'run' ? 8 * g.chase.pf : 0), lean: player.lean,
     jy: player.jy, jv: player.jv, land: player.land, take: player.take, hitT: player.hitT,
     air: player.jy > 0.01, duck: player.duck, smash: player.smash > 0,
     mode: state === 'count' ? 'count' : running ? 'run' : 'idle', run: state === 'lobby' ? 0.75 : Math.min(1.3, worldV / 10),
@@ -2164,6 +2303,7 @@ function render() {
     for (const it of items) { ctx.globalAlpha = it.z > 28 ? Math.max(0.5, 1 - (it.z - 28) / 70) : 1; it.draw(); }
     ctx.globalAlpha = 1;
   }
+  drawChaser();
   // one move label at a time (the nearest), fading in, so two rows never stack their labels
   { const vis = rows.filter(r => r.z >= 5 && r.z <= 34).sort((a, b) => a.z - b.z);
     for (const r of rows) { const on = r === vis[0]; r.a = Math.max(0, Math.min(1, (r.a || 0) + (on ? 5 : -8) * lastDt)); if (r.a > 0.01 && r.z >= 5 && r.z <= 34) drawLabel(r); } }
@@ -2204,7 +2344,7 @@ requestAnimationFrame(frame);
 boot();
 
 // test hooks (used by the automated check; harmless in normal play)
-window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG };
+window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; } };
 }
 </script>
 </body>
