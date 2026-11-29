@@ -9,7 +9,7 @@ root = pathlib.Path(__file__).parent
 src = root / 'src'
 out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root
 out.mkdir(parents=True, exist_ok=True)
-parts = {name: (src / f).read_text() for name, f in [('MOTION', 'motion.js'), ('WORLD', 'world.js'), ('RUNNER', 'runner.js'), ('CONFIG', 'config.js'), ('COUPONCARD', 'couponcard.js')] if (src / f).exists()}
+parts = {name: (src / f).read_text() for name, f in [('MOTION', 'motion.js'), ('WORLD', 'world.js'), ('RUNNER', 'runner.js'), ('CONFIG', 'config.js'), ('COUPONCARD', 'couponcard.js'), ('NEGROS', 'negros.js')] if (src / f).exists()}
 for code in parts.values():
     assert '</script' not in code
 def asset(m):
@@ -23,4 +23,8 @@ for name in pages:
     html = re.sub(r'@@ASSET:([\w.\-]+)@@', asset, html)
     assert '@@' not in html.replace('@@MOTION@@', ''), 'unreplaced placeholder in ' + name
     (out / name).write_text(html)
-print('built', ', '.join(pages), '->', out)
+    if name == 'index.html':   # the 60-second Negros route preview: the same game, started in preview mode
+        prev = html.replace('<head>', '<head>\n<script>window.SR_PREVIEW = "negros";</script>', 1)
+        prev = re.sub(r'<title>[^<]*</title>', '<title>Stride Run · Negros route preview</title>', prev, count=1)
+        (out / 'negros.html').write_text(prev)
+print('built', ', '.join(pages + ['negros.html']), '->', out)

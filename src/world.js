@@ -491,7 +491,8 @@ const KANLAON = (() => {
     { key: 'view', name: 'Mount Kanlaon viewpoint', sky: ['#4f7fd0', '#f2b88a', '#ffd59a'], sun: '#ffe0a0', haze: '#f3d6b8', ground: 'view', mtn: 1.42, tint: 'rgba(255,150,60,.08)',
       spawn: [['flowers', 5, 2.2, 3.5], ['coconut', 2, 3.2, 7], ['sign', 1.2, 2.3, 2.6], ['villager', 1, 2.4, 2.8], ['mango', 1, 3.4, 7]], fences: 0.8 },
   ];
-  const secIndex = (wz) => Math.floor(Math.max(0, wz) / SECTION_LEN) % SECTIONS.length;
+  let LOCK = -1;                          // preview pages pin the route to one section
+  const secIndex = (wz) => LOCK >= 0 ? LOCK : Math.floor(Math.max(0, wz) / SECTION_LEN) % SECTIONS.length;
   const secOf = (wz) => SECTIONS[secIndex(wz)];
 
   /* ---------- background (sky, Kanlaon, ridges, foothills) cached per section ---------- */
@@ -860,7 +861,7 @@ const KANLAON = (() => {
 
   return {
     SECTIONS, SECTION_LEN, secIndex, secOf, POWER_LOOK, VARIANTS,
-    reset, update, drawSky, drawGround, drawHaze, sceneryItems, drawOverlay, drawObstacle, drawPowerIcon, variantFor, setRes, prefill,
+    lock: (i) => { LOCK = i; bgKey = ''; }, reset, update, drawSky, drawGround, drawHaze, sceneryItems, drawOverlay, drawObstacle, drawPowerIcon, variantFor, setRes, prefill,
     get logoReady() { return logoReady; }, logo, scenCount: () => scen.length, _spr: SPR,
     _place(type, z, x, v = 0) { scen.push({ z, x, type, v, s: 1, flip: x > 0 && (type === 'iwvan' || type === 'jeep'), ph: 0 }); },   // test hook
   };
