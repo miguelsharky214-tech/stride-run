@@ -34,8 +34,8 @@ const NEGROS = (() => {
      Sizes are in world units, so art never changes lanes, hit boxes or timing. */
   const ART = {};
   let artGen = 0;
-  const ART_HZ = { 'backdrop.jpg': 305 / 314, 'backdrop.png': 2 / 3 };   // where the horizon sits in each backdrop image
-  const ART_CX = { 'backdrop.jpg': 790 / 1456 };                         // the volcano's summit: narrow screens crop around it
+  // art.json (from tools/prep_negros_art.py): backdrop horizon + summit position, runner cell size in world units
+  const META = (typeof window !== 'undefined' && window.SR_NEGROS_META) || {};
   (function loadArt() {
     const list = (typeof window !== 'undefined' && window.SR_NEGROS_ART) || [];
     for (const f of list) {
@@ -141,11 +141,17 @@ const NEGROS = (() => {
   }
   // the painted image, scaled to cover the screen with its horizon exactly on the game's horizon
   function artBackdrop(w, h, hz) {
-    const img = ART.backdrop, iw = img.naturalWidth, ih = img.naturalHeight, ihz = ih * (ART_HZ[img.file] || 2 / 3);
-    const s = Math.max(w / iw, hz / ihz), cv = document.createElement('canvas'); cv.width = w; cv.height = Math.ceil(hz + h * 0.02);
+    const img = ART.backdrop, bm = META.backdrop || {}, iw = img.naturalWidth, ih = img.naturalHeight, ihz = ih * (bm.hz || 2 / 3);
+    // cover the width, unless that would push the volcano's summit off the top: then keep the summit in view
+    // (15% below the top) and continue the picture sideways with mirrored copies
+    const fit = bm.peak != null ? hz * 0.85 / (ihz - ih * bm.peak) : Infinity;
+    const s = Math.max(hz / ihz, Math.min(w / iw, fit)), cv = document.createElement('canvas'); cv.width = w; cv.height = Math.ceil(hz + h * 0.02);
     const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high';
-    const cx = ART_CX[img.file] || 0.5, x0 = Math.min(0, Math.max(w - iw * s, w / 2 - iw * s * cx));
-    c.drawImage(img, x0, hz - ihz * s, iw * s, ih * s);
+    const cx = bm.cx || 0.5, sw = iw * s, y0 = hz - ihz * s;
+    const x0 = sw >= w ? Math.min(0, Math.max(w - sw, w / 2 - sw * cx)) : w / 2 - sw * cx;
+    c.drawImage(img, x0, y0, sw, ih * s);
+    for (let x = x0; x > 0; x -= 2 * sw) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(img, 0, y0, sw, ih * s); c.restore(); if (x - sw > 0) c.drawImage(img, x - 2 * sw, y0, sw, ih * s); }
+    for (let x = x0 + sw; x < w; x += 2 * sw) { c.save(); c.translate(x + sw, 0); c.scale(-1, 1); c.drawImage(img, 0, y0, sw, ih * s); c.restore(); if (x + sw < w) c.drawImage(img, x + sw, y0, sw, ih * s); }
     return cv;
   }
   function drawSky() {
@@ -234,7 +240,8 @@ const NEGROS = (() => {
       // draw back-to-front inside the row isn't needed (same depth); outer clumps first so inner ones overlap them
       for (let ci = ROW_COLS.length - 1; ci >= 0; ci--) {
         const x = ROW_COLS[ci] - ROW_X + (R() - 0.5) * 0.25, sc = (0.62 + R() * 0.14) * (ci === 0 ? 0.9 : 1), k = Math.floor(R() * 4);
-        const clump = (art && artSprite(k % 2 && ART.cane_b || !ART.cane_a ? 'cane_b' : 'cane_a', 1.75)) || caneClump(k);
+        const ck = k % 2 && ART.cane_b || !ART.cane_a ? 'cane_b' : 'cane_a';
+        const clump = (art && artSprite(ck, ck === 'cane_a' ? 1.85 : 1.45)) || caneClump(k);
         c.drawImage(clump.cv, x - clump.wU * sc / 2, -clump.hU * sc, clump.wU * sc, clump.hU * sc);
       }
     });
@@ -257,9 +264,16 @@ const NEGROS = (() => {
       }
     });
   }
+  // the rail image shrunk once to a small strip: it's drawn ~180 times a frame, so a small source keeps that cheap
+  let railCv = null;
+  function railImage() {
+    const img = ART.fence_rail; if (!img) return null;
+    if (!railCv) { railCv = document.createElement('canvas'); railCv.width = 256; railCv.height = Math.max(4, Math.round(256 * img.naturalHeight / img.naturalWidth)); const c = railCv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(img, 0, 0, railCv.width, railCv.height); railCv.naturalWidth = railCv.width; railCv.naturalHeight = railCv.height; }
+    return railCv;
+  }
   // scenery as world-anchored instances: fences hug the road, cane rows fill the fields, an occasional shade tree
   function sceneryItems(travel) {
-    const items = [], post = artSprite('fence_post', 0.62) || fencePost(), rail = ART.fence_rail, STEP = 1.25;
+    const items = [], post = artSprite('fence_post', 0.62) || fencePost(), rail = railImage(), STEP = 1.25;
     for (let wz = Math.ceil((travel - 2) / STEP) * STEP; wz < travel + 58; wz += STEP) {
       const z = wz - travel;
       for (const side of [-1, 1]) {
@@ -290,8 +304,8 @@ const NEGROS = (() => {
         items.push({ z: z + dz, draw: () => { const p = project(z + dz, side * ROW_X), sp = caneRow(v); if (p.y < HZ - 2) return; blit(sp, p, 1, side > 0); } });
       }
     }
-    for (let wz = Math.ceil((travel - 3) / 37) * 37; wz < travel + 62; wz += 37) {
-      if (hash(wz * 0.31) < 0.35) continue;
+    for (let wz = Math.ceil((travel - 3) / 25) * 25; wz < travel + 62; wz += 25) {   // a shade tree about every 35 m
+      if (hash(wz * 0.31) < 0.3) continue;
       const z = wz - travel, side = hash(wz) < 0.6 ? -1 : 1, x = side * 3.0;
       items.push({ z, draw: () => blit(artSprite('shade_tree', 3.6) || shadeTree(), project(z, x), 1, side > 0) });
     }
@@ -305,10 +319,10 @@ const NEGROS = (() => {
         items.push({ z, draw: () => blit(artSprite(k, k === 'broadleaf' ? 0.34 : 0.24), project(z, x), 0.8 + hh * 0.4, hh > 0.7) });
       }
     }
-    if (ART.carabao) for (let wz = Math.ceil((travel - 3) / 43) * 43; wz < travel + 62; wz += 43) {
+    if (ART.carabao) for (let wz = Math.ceil((travel - 3) / 29) * 29; wz < travel + 62; wz += 29) {   // a carabao about every 40 m
       if (hash(wz * 0.77) < 0.3) continue;
       const z = wz - travel + 0.6, side = hash(wz * 1.9) < 0.5 ? -1 : 1, x = side * (7.8 + hash(wz) * 1.5);
-      items.push({ z, draw: () => blit(artSprite('carabao', 1.05), project(z, x), 1, side < 0) });
+      items.push({ z, draw: () => blit(artSprite('carabao', 1.2), project(z, x), 1, side < 0) });
     }
     return items;
   }
@@ -330,7 +344,7 @@ const NEGROS = (() => {
     if (o.z < -2.5) return false;
     if (o.kind === 'hurdle') {
       ctx.fillStyle = 'rgba(20,15,10,.3)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, u * 0.45, u * 0.06, 0, 0, 7); ctx.fill();
-      blit(artSprite('barricade', 0.6) || barricade(), p); return true;
+      blit(artSprite('barricade', 0.7) || barricade(), p); return true;
     }
     if (o.kind === 'coin' && !o.mango) {   // amber gem pickups
       const h = o.h || 0.35, cy = p.y - u * (h + Math.sin(time * 4 + o.z) * 0.03), r = u * 0.1, spin = Math.cos(time * 4 + o.z);
@@ -359,20 +373,21 @@ const NEGROS = (() => {
       c.fillStyle = col; c.beginPath(); c.moveTo(x0 + nx * w0, y0 + ny * w0); c.lineTo(x1 + nx * w1, y1 + ny * w1); c.lineTo(x1 - nx * w1, y1 - ny * w1); c.lineTo(x0 - nx * w0, y0 - ny * w0); c.fill();
       c.beginPath(); c.arc(x0, y0, w0, 0, 7); c.fill(); c.beginPath(); c.arc(x1, y1, w1, 0, 7); c.fill();
     }
-    // painted sprite sheet (runner_sheet.png): 4×2 cells — run 1-4 (mirrored for the other leg), jump, duck, slide, idle
-    const SHEET = { h: 0.92 };   // a cell's height in world units
+    // painted sprite sheet: 4×2 cells — run 1-4 (mirrored for the other leg), jump, duck, slide/fall, idle.
+    // tools/prep_negros_art.py puts every frame on one ground line; art.json gives a cell's height in world units.
     function drawSheet(c, px, gy, u, S, img) {
-      const cw = img.naturalWidth / 4, ch = img.naturalHeight / 2;
+      const R = META.runner || { cols: 4, rows: 2, h: 1.05, foot: 0 }, cw = img.naturalWidth / R.cols, ch = img.naturalHeight / R.rows;
       let f, flip = false;
-      if (S.air || S.smash) f = 4;
-      else if (S.duck) f = S.mode === 'run' && S.run > 0.6 ? 6 : 5;
+      if (S.lose || S.hitT > 0.25) f = 6;                 // stumble on a hit / game over
+      else if (S.air || S.smash) f = 4;
+      else if (S.duck) f = 5;
       else if (S.mode !== 'run' || S.run < 0.05) f = 7;
       else { const t = ((S.phase * 1.15) / (Math.PI * 2)) % 1, k = Math.floor(((t + 1) % 1) * 8); f = k % 4; flip = k >= 4; }
-      const hU = SHEET.h * u, wU = hU * cw / ch, lift = S.jy * u;
+      const hU = R.h * u, wU = hU * cw / ch, lift = S.jy * u;
       c.fillStyle = `rgba(20,15,10,${0.3 * (1 - Math.min(0.6, S.jy * 0.6))})`; c.beginPath(); c.ellipse(px, gy, u * 0.24 * (1 - Math.min(0.5, S.jy * 0.4)), u * 0.06, 0, 0, 7); c.fill();
       c.save(); c.translate(px, gy - lift); if (S.blink) c.globalAlpha = 0.45;
       c.rotate(Math.max(-0.3, Math.min(0.3, S.lean * 0.25))); if (flip) c.scale(-1, 1);
-      c.drawImage(img, (f % 4) * cw, Math.floor(f / 4) * ch, cw, ch, -wU / 2, -hU, wU, hU);
+      c.drawImage(img, (f % R.cols) * cw, Math.floor(f / R.cols) * ch, cw, ch, -wU / 2, -hU * (1 - (R.foot || 0)), wU, hU);
       c.restore();
     }
     function draw(c, px, gy, u, S) {

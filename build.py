@@ -28,10 +28,11 @@ for name in pages:
         # painted art for the preview lives next to it in negros-assets/ (loaded only by negros.html)
         art_src, art_out = src / 'assets' / 'negros', out / 'negros-assets'
         files = sorted(f.name for f in art_src.iterdir() if f.suffix in ('.png', '.jpg', '.webp')) if art_src.exists() else []
-        if 'backdrop.png' in files and 'backdrop.jpg' in files: files.remove('backdrop.jpg')   # a regenerated backdrop wins
-        art_out.mkdir(exist_ok=True)
+        if art_out.exists(): shutil.rmtree(art_out)
+        art_out.mkdir()
         for f in files: shutil.copyfile(art_src / f, art_out / f)
-        prev = html.replace('<head>', '<head>\n<script>window.SR_PREVIEW = "negros"; window.SR_NEGROS_ART = %s;</script>' % json.dumps(files), 1)
+        meta = json.loads((art_src / 'art.json').read_text()) if (art_src / 'art.json').exists() else {}
+        prev = html.replace('<head>', '<head>\n<script>window.SR_PREVIEW = "negros"; window.SR_NEGROS_ART = %s; window.SR_NEGROS_META = %s;</script>' % (json.dumps(files), json.dumps(meta)), 1)
         prev = re.sub(r'<title>[^<]*</title>', '<title>Stride Run · Negros route preview</title>', prev, count=1)
         (out / 'negros.html').write_text(prev)
 print('built', ', '.join(pages + ['negros.html']), '->', out)
