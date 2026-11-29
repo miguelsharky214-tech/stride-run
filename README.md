@@ -186,3 +186,8 @@ Good to know:
 
 #### Painted art for the Negros preview
 `negros.html` loads painted images from `negros-assets/` (source: `src/assets/negros/`). Each image replaces its code-drawn piece, and anything missing keeps the code art. Gameplay never reads pixels. The current set was made with the prompts in `docs/ART_PROMPTS.md`. To swap in new art, put the 12 PNGs in a folder and run `python3 tools/prep_negros_art.py <folder>`, then rebuild. The prep script trims and resizes each image to WebP, aligns the runner frames on one ground line, and finds the backdrop's horizon and summit (`art.json`). The painted runner shows in the normal view. The phone close-up keeps the code-drawn kid, because it mirrors your arms and head live.
+
+#### Automatic lag rescue and move sensitivity
+- **Body tracking rate adapts.** When a body check takes over 14 ms (slow graphics chip), the game checks you 20 times a second instead of every camera frame. Over 30 ms (processor fallback), it checks 15 times a second. Lanes, hops, ducks and arm pumps were tested at both rates.
+- **Rescue scale.** On Auto graphics, if Low quality still runs under 40 fps, the game lowers its render resolution step by step (down to 60%) and caps body tracking at 20 Hz. Both come back when it runs smoothly again. F2 shows `scale` and `(max N)` while this is active.
+- **Move sensitivity per player.** The camera setup screen and Settings offer *Big moves only / Normal / Small moves count*. It is also sent to the phone camera.

@@ -311,8 +311,9 @@ const NEGROS = (() => {
     }
     // only with painted art: roadside grass and broad-leaf plants on the verges, carabao grazing beyond the cane
     const tufts = ['grass_tuft', 'broadleaf'].filter((k) => ART[k]);
-    if (tufts.length) for (let wz = Math.ceil((travel - 2) / 0.9) * 0.9; wz < travel + 30; wz += 0.9) {
-      const i = Math.round(wz / 0.9);
+    const TS = QUALITY.level === 'low' ? 1.5 : 0.9, TR = QUALITY.level === 'low' ? 18 : 30;   // fewer roadside plants on Low
+    if (tufts.length) for (let wz = Math.ceil((travel - 2) / TS) * TS; wz < travel + TR; wz += TS) {
+      const i = Math.round(wz / TS);
       for (const side of [-1, 1]) {
         const hh = hash(i * 5.3 + side * 17); if (hh < 0.35) continue;
         const k = tufts[Math.floor(hh * 97) % tufts.length], z = wz - travel + hh * 0.4, x = side * (1.72 + hash(i + side) * 0.18);

@@ -38,6 +38,16 @@
     }
     recalibrate() { this.reset(); this.status('nobody'); this.setFlags({ inView: false }); }
     setSensitivity(s) { if (SENS[s]) this.sens = s; }
+    // Body-tracking rate. Each check costs main-thread time, so on slow machines checking 15-20 times a second
+    // (instead of every camera frame) frees time for drawing; moves stay well inside that rate.
+    // maxHz: a cap the game sets when it is struggling (0 = no cap).
+    setMaxHz(hz) { this.maxHz = hz > 0 ? hz : 0; }
+    poseHz() {
+      const ms = this.perf ? this.perf.ms : 0;
+      let hz = ms > 30 ? 15 : ms > 14 ? 20 : 60;
+      if (this.maxHz) hz = Math.min(hz, this.maxHz);
+      return hz;
+    }
     setSmallSpace(on) { this.small = !!on; }
     setDuckMode(m) { this.duckMode = m === 'head' ? 'head' : 'squat'; }
     // Seat mode: sitting down, camera sees head to chest/waist. Lanes = lean head & shoulders, duck = head dip,
@@ -86,10 +96,11 @@
     loop() {
       if (!this.running) return;
       const v = this.video;
-      if (v.readyState >= 2 && v.currentTime !== this.lastTime) {
-        this.lastTime = v.currentTime;
+      const t0 = performance.now();
+      if (v.readyState >= 2 && v.currentTime !== this.lastTime && t0 - (this.lastDetect || 0) >= 1000 / this.poseHz() - 4) {
+        this.lastTime = v.currentTime; this.lastDetect = t0;
         try {
-          const now = performance.now();
+          const now = t0;
           const res = this.landmarker.detectForVideo(v, now);
           const took = performance.now() - now;
           // measurements for the performance readout (inference time and rate)

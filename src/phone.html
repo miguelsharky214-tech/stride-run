@@ -114,7 +114,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
     conn.on('open', () => { setConn('Connected to TV', 'ok'); send({ type: 'hello' }); send({ type: 'status', state: tracker.state }); send({ type: 'pose', flags: tracker.flags }); });
     conn.on('data', (m) => {
       if (!m) return;
-      if (m.type === 'settings') { tracker.setSmallSpace(!!m.small); if (m.duck) tracker.setDuckMode(m.duck); if ('seated' in m) { tracker.setSeated(!!m.seated); if (m.seated && tracker.guide === 'full') { tracker.setGuide('upper'); tracker.recalibrate(); $('guideBtn').textContent = 'Outline: head to waist'; } } $('spaceNote').textContent = m.small ? 'Small-space mode: lean left/right to change lanes.' : ''; }
+      if (m.type === 'settings') { tracker.setSmallSpace(!!m.small); if (m.sens) tracker.setSensitivity(m.sens); if (m.duck) tracker.setDuckMode(m.duck); if ('seated' in m) { tracker.setSeated(!!m.seated); if (m.seated && tracker.guide === 'full') { tracker.setGuide('upper'); tracker.recalibrate(); $('guideBtn').textContent = 'Outline: head to waist'; } } $('spaceNote').textContent = m.small ? 'Small-space mode: lean left/right to change lanes.' : ''; }
     });
     conn.on('close', () => { setConn('Disconnected — retrying', 'bad'); retry = setTimeout(connect, 2000); });
   }
