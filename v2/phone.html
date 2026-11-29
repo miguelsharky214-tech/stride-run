@@ -87,13 +87,14 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 // Stride Run — body motion tracker (built into each page so a single file works anywhere)
 // MediaPipe Pose Landmarker runs fully on-device; only tiny move messages ever leave it.
 // Needs only HEAD + SHOULDERS in view. Knees (if visible) improve march-in-place detection.
-// Events:  lane{lane:-1|0|1} · jump · duck{on} · hands · stride · calibrated
+// Events:  lane{lane:-1|0|1} · jump · duck{on} · hands · stride · pump · calibrated
+//          (pump = one arm-swing half-cycle: left hand up → right hand up, used for sprinting)
 // Pose flags (for stretches, sent on change): inView reachUp leanL leanR tpose crossL crossR
 (function () {
   const MP_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
   const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
-  const NOSE = 0, LSH = 11, RSH = 12, LWR = 15, RWR = 16, LKN = 25, RKN = 26;
+  const NOSE = 0, LSH = 11, RSH = 12, LEL = 13, REL = 14, LWR = 15, RWR = 16, LKN = 25, RKN = 26;
   const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 
   // Thresholds in SHOULDER WIDTHS (S = distance between the shoulder points)
@@ -265,6 +266,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 
       // March / jog in place → stride events
       this.detectStride(lm, vis, raw, now, ls, rs, lw, rw);
+      this.detectPump(lm, vis, now, lw, rw, nose);
 
       // Stretch pose flags (person-relative: MediaPipe "left" = the person's own left)
       const shY = s.y, S = b.S;
@@ -360,6 +362,23 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
       if (best && best.flip && bestScore > 0.6 && now - this.lastStride > 230) {
         this.lastStride = now; this.onEvent({ type: 'stride' });
       }
+    }
+
+    // ---- Sprint arm pumps ----
+    // Pumping arms = the hands go up and down in turn. Each time the higher hand switches sides = one pump.
+    // Wrists are used when visible, otherwise elbows (smaller movement, lower threshold).
+    // Needs a real swing (about a third of a shoulder width either way), so small fidgets don't count.
+    detectPump(lm, vis, now, lw, rw, nose) {
+      const S = this.base.S, Hh = this.video.videoHeight, o = this.pumpOsc || (this.pumpOsc = { mean: null, side: 0, src: '' });
+      let val, T, src;
+      if (vis(LWR, 0.5) && vis(RWR, 0.5) && !(lw.y < nose.y && rw.y < nose.y)) { val = (lw.y - rw.y) / S; T = 0.3; src = 'w'; }
+      else if (vis(LEL, 0.5) && vis(REL, 0.5)) { val = (lm[LEL].y - lm[REL].y) * Hh / S; T = 0.15; src = 'e'; }
+      else { o.mean = null; o.side = 0; return; }
+      if (src !== o.src) { o.src = src; o.mean = null; o.side = 0; }
+      o.mean = o.mean == null ? val : o.mean + (val - o.mean) * 0.05;
+      const v = val - o.mean;
+      if (v > T && o.side !== 1) { if (o.side === -1 && now - (this.lastPump || 0) > 120) { this.lastPump = now; this.onEvent({ type: 'pump' }); } o.side = 1; }
+      else if (v < -T && o.side !== -1) { if (o.side === 1 && now - (this.lastPump || 0) > 120) { this.lastPump = now; this.onEvent({ type: 'pump' }); } o.side = -1; }
     }
 
     // Average brightness of a tiny copy of the frame; dark rooms make tracking slow and jumpy.
