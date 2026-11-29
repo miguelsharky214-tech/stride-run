@@ -201,6 +201,7 @@ const NEGROS = (() => {
     for (const [zf, zn] of strips) {
       const a = project(zf, 0), b = project(zn, 0), far = zn > 60, Z = R ? R.zoneAt(travel + (zf + zn) / 2) : null;
       if (Z && Z.walk) { quad(-3.4, -1.75, a, b, far ? '#d9d2c2' : '#d2cab8'); quad(1.75, 3.4, a, b, far ? '#d9d2c2' : '#d2cab8'); quad(-1.86, -1.75, a, b, '#b8b0a0'); quad(1.75, 1.86, a, b, '#b8b0a0'); }
+      else if (Z && Z.walkL) { quad(-3.4, -1.75, a, b, far ? '#d9d2c2' : '#d2cab8'); quad(-1.86, -1.75, a, b, '#b8b0a0'); quad(1.75, 2.2, a, b, VERGE); }
       else { quad(-2.2, -1.75, a, b, VERGE); quad(1.75, 2.2, a, b, VERGE); }
       if (Z && Z.canal) { quad(-2.5, -2.22, a, b, '#4f9fc4'); quad(2.22, 2.5, a, b, '#4f9fc4'); }
       if (Z && Z.waterL) quad(-12, -3.5, a, b, far ? '#6fb2d2' : '#4b98c2');
@@ -335,7 +336,8 @@ const NEGROS = (() => {
       for (const side of [-1, 1]) {
         if (Z && Z.gap === side) continue;                   // a break in the cane: the lawn in front of a landmark
         const v = Math.floor(hash(row * 7 + (side > 0 ? 101 : 0)) * 6), dz = hash(row * 3 + side) * 0.3;
-        items.push({ z: z + dz, draw: () => { const p = project(z + dz, side * ROW_X), sp = caneRow(v); if (p.y < HZ - 2) return; blit(sp, p, sc, side > 0); } });
+        const rx = ROW_X + (Z && Z.caneShift || 0);           // e.g. cane behind the market stalls
+        items.push({ z: z + dz, draw: () => { const p = project(z + dz, side * rx), sp = caneRow(v); if (p.y < HZ - 2) return; blit(sp, p, sc, side > 0); } });
       }
     }
     const RZ = typeof ROUTE !== 'undefined' && ROUTE.on() ? ROUTE : null;

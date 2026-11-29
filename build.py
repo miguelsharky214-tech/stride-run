@@ -39,7 +39,7 @@ for name in pages:
     (out / name).write_text(html)
     if name == 'index.html':   # the 90-second Negros route preview: the same game, started in preview mode
         prev = html.replace('<head>', '<head>\n<script>window.SR_PREVIEW = "negros";</script>', 1)
-        prev = re.sub(r'<title>[^<]*</title>', '<title>Stride Run · Negros route preview</title>', prev, count=1)
+        prev = re.sub(r'<title>[^<]*</title>', '<title>Stride Run V4 route preview</title>', prev, count=1)
         (out / 'negros.html').write_text(prev)
         # the 3D renderer prototype: the same game with a 2D/3D switch; Three.js (trimmed bundle) sits next to it
         p3d = html.replace('<head>', '<head>\n<script>window.SR_PREVIEW = "3d";</script>', 1)
@@ -55,7 +55,7 @@ for name in pages:
     html = (out / name).read_text()
     if name == 'index.html':
         html = html.replace('<head>', '<head>\n<script>window.SR_EDITION = "v4";</script>', 1)
-        html = re.sub(r'<title>[^<]*</title>', '<title>Stride Run · Negros</title>', html, count=1)
+        html = re.sub(r'<title>[^<]*</title>', '<title>Stride Run V4</title>', html, count=1)
     (v4 / name).write_text(html)
 shutil.copytree(art_out, v4 / 'negros-assets')
 print('built', ', '.join(pages + ['negros.html', '3d.html']), '->', out, '| v4 edition ->', v4)

@@ -86,6 +86,7 @@ h2{font:1.5em/1.1 'Lilita One',sans-serif;margin:0 0 .3em}
 .pipmsg{position:absolute;left:0;right:0;bottom:0;padding:.35em .6em;overflow-wrap:anywhere;background:rgba(16,35,58,.78);color:#fff;font-weight:900;font-size:.85em;text-align:center}
 .pipmsg.ok{background:rgba(20,150,100,.85)}
 body:not(.v4) .v4only{display:none!important}
+.v4tag{display:inline-block;font-size:.4em;vertical-align:super;background:#f57e24;color:#fff;padding:.1em .45em;border-radius:.4em;letter-spacing:0}
 .lvlnote{font-size:.8em;color:#5a6b80;font-weight:700}
 .mission{display:inline-block;margin-top:.25em;padding:.15em .6em;border-radius:99px;background:rgba(255,210,63,.95);color:#3a2600;font-weight:900;font-size:.78em}
 .mission.done{background:#2fd99e;color:#04281b}
@@ -1049,11 +1050,11 @@ function endRun() {
   if (MODES[mode].route) {             // the virtual route's arrival: every stop passed, shown together
     const done = g.t >= MODES[mode].secs - 0.05, stops = ROUTE.stops;
     if (done) $('overTitle').textContent = `Welcome to Canlaon City, ${name}!`;
-    if (!record) { $('overRecord').hidden = false; $('overRecord').textContent = done ? 'Virtual route complete · all 7 stops' : `Virtual route · ${stops.length} of 7 stops`; }
+    if (!record) { $('overRecord').hidden = false; $('overRecord').textContent = done ? `Virtual route complete · all ${ROUTE.STOPS.length} stops` : `Virtual route · ${stops.length} of ${ROUTE.STOPS.length} stops`; }
     $('overStats').innerHTML = stat(fmtTime(g.t), 'active time') + stat((g.travel * M_PER_UNIT / 1000).toFixed(2) + ' km', 'virtual route') + stat(g.coins + g.mangoes, 'coins & mangoes') + stat(g.steps, opts.small || opts.seated ? 'side leans' : 'side steps') + stat(g.jumps + g.hands, opts.seated ? 'hands up' : 'jumps & hands up') + stat(g.squats, duckMode() === 'head' ? 'ducks' : 'squats') + (opts.march ? stat(opts.seated ? g.pumps : g.strides, opts.seated ? 'arm pumps' : 'running steps') : '');
     const stars = ROUTE.finish();
     $('overStats').innerHTML += `<div class="stops">${ROUTE.STOPS.map((n) => `<span class="${stops.includes(n) ? 'on' : ''}">${stops.includes(n) ? '✓ ' : ''}${n}${stars ? `<b class="st">${'★'.repeat(stars[n] || 0)}${'☆'.repeat(3 - (stars[n] || 0))}</b>` : ''}</span>`).join('<i>›</i>')}</div>`;
-    if (stars) { const tot = Object.values(stars).reduce((a, b) => a + b, 0); $('overStats').innerHTML += `<div class="stops"><span class="on">★ ${tot} / 21 stars · ${ROUTE.missionsDone()} of 7 missions · ${{ easy: 'Easy', normal: 'Normal', hard: 'Hard' }[opts.intensity || 'normal']}</span></div>`; }
+    if (stars) { const tot = Object.values(stars).reduce((a, b) => a + b, 0); $('overStats').innerHTML += `<div class="stops"><span class="on">★ ${tot} / ${ROUTE.STOPS.length * 3} stars · ${ROUTE.missionsDone()} of ${ROUTE.missionCount()} missions · ${{ easy: 'Easy', normal: 'Normal', hard: 'Hard' }[opts.intensity || 'normal']}</span></div>`; }
   }
   $('coolBtn').hidden = false;
   $('shareBtn').hidden = !onlineOn() || !['endless', 'w2', 'w5'].includes(mode); $('shareBtn').disabled = false; $('shareBtn').textContent = 'Post to world board';
@@ -1844,7 +1845,9 @@ function chaseDue() {
   if (MODES[mode].sprint) return MODES[mode].secs - g.t > 22;            // a full round still fits
   return SETTINGS.chases && g.rowN > TUTORIAL.length && (!MODES[mode].secs || MODES[mode].secs - g.t > 25);
 }
+let chaseSpriteSheet;                // V4 four-frame rear-view gallop (habol/chase.patch); the drawn buffalo covers loading or a missing file
 function startChase() {
+  if (!chaseSpriteSheet) { chaseSpriteSheet = new Image(); chaseSpriteSheet.src = 'negros-assets/carabao_chase.webp'; }
   g.chase = { ph: 'warn', t: 0, dur: MODES[mode].sprint ? 20 : 18, gap: CHASE.gapMax, pf: 0, x: player.x, won: false, endT: 0 };
   g.chases++;
   objs = objs.filter(o => o.z < 16 || o.kind === 'coin');                // clear the road ahead: this stretch is a straight sprint
@@ -1894,7 +1897,7 @@ function updateChase(dt) {
     if (c.t > 2.6) {
       g.chase = null; $('chaseHud').hidden = true; bannerBusy = 0;
       if (!opts.march && !MODES[mode].race && !MODES[mode].sprint) { $('pace').hidden = true; $('paceKmh').textContent = ''; }   // the speed meter was only for the chase
-      g.nextChase = g.t + (MODES[mode].sprint ? 20 : 110 + rnd() * 40);
+      g.nextChase = MODES[mode].route ? Infinity : g.t + (MODES[mode].sprint ? 20 : 110 + rnd() * 40);   // the route schedules its own chases
       if (MODES[mode].sprint) toast('Carabao sprint', 'Catch your breath', 'Next chase in 20 seconds');
     }
   }
@@ -1922,6 +1925,11 @@ function drawChaser() {
   const dark = '#3f444c', mid = '#50565f', hi = '#666d77', hoof = '#22252a';
   // dust kicked up
   if (!QUALITY.reduced) for (let i = 0; i < 4; i++) { const a = (clock * 1.7 + i * 0.25) % 1; ctx.fillStyle = `rgba(200,180,140,${0.35 * (1 - a)})`; ctx.beginPath(); ctx.arc((i % 2 ? 1 : -1) * u * (0.18 + a * 0.3), bob - u * 0.02 - a * u * 0.15, u * (0.06 + a * 0.12), 0, 7); ctx.fill(); }
+  if (chaseSpriteSheet && chaseSpriteSheet.naturalWidth === 1024 && chaseSpriteSheet.naturalHeight === 256) {   // the supplied rear-view gallop
+    const frame = Math.floor(t * 0.75) % 4, size = u * 1.28;
+    ctx.drawImage(chaseSpriteSheet, frame * 256, 0, 256, 256, -size / 2, -size, size, size);
+    ctx.restore(); return;
+  }
   // legs: hind pair big and close, front pair narrower further away
   const leg = (x, len, w, ph, col) => { const lift = Math.max(0, Math.sin(t + ph)) * u * 0.12 * run; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x - w / 2, -len - lift * 0.2, w, len - lift, w * 0.4); ctx.fill(); ctx.fillStyle = hoof; ctx.beginPath(); ctx.roundRect(x - w * 0.55, -lift - u * 0.06, w * 1.1, u * 0.07, u * 0.02); ctx.fill(); };
   leg(-u * 0.1, u * 0.42, u * 0.075, Math.PI, mid); leg(u * 0.1, u * 0.42, u * 0.075, 0, mid);
@@ -2089,7 +2097,7 @@ function liveRig() {
 function spawnRow(z, forced) {
   const p = forced || pickPattern(); g.last.push(p); if (g.last.length > 10) g.last.shift(); g.rowN++;
   const at = g.travel + z, vseed = g.rowN;
-  const add = (lane, kind, dz = 0, extra) => objs.push(Object.assign({ z: z + dz, lane, kind, done: false, v: kind in { hurdle: 1, bar: 1, crate: 1, block: 1 } ? KANLAON.variantFor(kind, at, vseed) : undefined }, extra));
+  const add = (lane, kind, dz = 0, extra) => objs.push(Object.assign({ z: z + dz, lane, kind, done: false, v: kind in { hurdle: 1, bar: 1, crate: 1, block: 1 } ? KANLAON.variantFor(kind, at, vseed) : undefined, art: V4 && kind === 'block' ? 'canecart' : undefined }, extra));
   const coins = (lane, n = 4, mango = false) => { for (let i = 0; i < n; i++) add(lane, 'coin', -3 - i * 1.6, mango ? { mango: true } : undefined); };
   let label = null;
   switch (p) {
@@ -2269,7 +2277,8 @@ function updateGame(dt) {
   updateChase(dt);
   const chasing = g.chase && g.chase.ph === 'run';
   const sprintMode = !!MODES[mode].sprint;
-  const v = g.race ? raceSpeed(dt) : speed() * (chasing || sprintMode ? 1 : runFactor) * g.slowF * (sprintMode ? sprintFactor(dt) : g.chaseF);   // arms set the pace in chases and sprint mode
+  // (on the route the chase is won or lost on the gap; the world keeps the route's pace so places stay on time)
+  const v = g.race ? raceSpeed(dt) : speed() * (chasing || sprintMode ? 1 : runFactor) * g.slowF * (sprintMode ? sprintFactor(dt) : MODES[mode].route ? 1 : g.chaseF);   // arms set the pace in chases and sprint mode
   // how hard you're sprinting (0..1): drives speed lines, camera rush, sprint pose and the speed meter
   const boostT = g.race ? Math.max(0, (g.race.v / RACE.vmax - 0.65) / 0.5) : Math.max(0, ((sprintMode ? g.sprintF : chasing ? g.chaseF : 1) - 1) / 0.6);
   boost += (Math.min(1, boostT) - boost) * Math.min(1, dt * 3);
@@ -2473,7 +2482,7 @@ function drawAuras(p, u, yb) {
   if (g.powers.double > 0 && Math.random() < 0.3) parts.push({ x: p.x + (Math.random() - 0.5) * u * 0.6, y: cy + (Math.random() - 0.5) * u * 0.6, vx: 0, vy: -u * 0.6, life: 0.5, c: '#ffd23f', s: u * 0.03, round: true, g: 0 });
 }
 function drawObjNegros(o) {
-  if (o.art && ROUTE.on() && ROUTE.drawObstacle(o)) return;
+  if (o.art && (ROUTE.on() || o.art === 'canecart') && ROUTE.drawObstacle(o)) return;   // V4: lane blocks are sugarcane carts in every mode
   if (o.kind !== 'gem' && o.gemK == null && o.kind !== 'power' && NEGROS.drawObstacle(o, clock)) return;
   drawObjKanlaon(o);
 }
@@ -2616,7 +2625,7 @@ function drawLabel(r) {
   if (r.z < 5) return;
   const p = project(r.z, 0, 1.35), size = Math.min(H * (r.big ? 0.065 : 0.05), Math.max(14, p.u * (r.big ? 0.3 : 0.22)));
   const KEYS = { 'HANDS UP FOR MANGOES': 'HANDS UP FOR MANGOES  (H)', 'JUMP': 'JUMP  ↑', 'SQUAT': 'SQUAT  ↓', 'DUCK': 'DUCK  ↓', 'MOVE': 'MOVE  ← →', 'HANDS UP!': 'HANDS UP!  (H)', 'JUMP FOR MANGOES': 'JUMP FOR MANGOES  ↑', 'JUMP OR MOVE': 'JUMP ↑  OR  MOVE ← →', 'HOP OR MOVE': 'HOP ↑  OR  MOVE ← →', 'DUCK OR MOVE': 'DUCK ↓  OR  MOVE ← →', 'SMASH OR MOVE': 'HANDS UP (H)  OR  MOVE ← →' };
-  const SEAT = { 'JUMP': 'HANDS UP!', 'JUMP FOR MANGOES': 'HANDS UP FOR MANGOES', 'JUMP OR MOVE': 'LEAN TO MOVE', 'HOP OR MOVE': 'LEAN TO MOVE', 'DUCK OR MOVE': 'DUCK OR LEAN', 'MOVE ← →': 'LEAN ← →', 'MOVE →': 'LEAN →', 'MOVE ←': 'LEAN ←', 'SMASH OR MOVE': 'HANDS UP OR LEAN' };
+  const SEAT = { 'JUMP': 'HANDS UP!', 'JUMP FOR MANGOES': 'HANDS UP FOR MANGOES', 'JUMP OR MOVE': 'LEAN TO MOVE', 'HOP OR MOVE': 'LEAN TO MOVE', 'DUCK OR MOVE': 'DUCK OR LEAN', 'MOVE ← →': 'LEAN ← →', 'MOVE →': 'LEAN →', 'MOVE ←': 'LEAN ←', 'SMASH OR MOVE': 'HANDS UP OR LEAN', 'WEAVE ← →': 'LEAN ← →' };
   const base = r.text === 'SQUAT' && duckMode() === 'head' ? 'DUCK' : opts.seated && SEAT[r.text] ? SEAT[r.text] : r.text;
   const text = !camStatus && KEYS[base] ? KEYS[base] : base;   // keyboard players see which key to press
   ctx.font = `${size}px 'Lilita One', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -2806,7 +2815,8 @@ function frame(now) {
 }
 applyQuality();
 if (V4) {
-  document.body.classList.add('v4'); document.title = 'Stride Run · Negros';
+  document.body.classList.add('v4'); document.title = 'Stride Run V4';
+  document.querySelectorAll('h1.title').forEach(h => h.insertAdjacentHTML('beforeend', ' <span class="v4tag">V4</span>'));
   NEGROS.load(NEGROS.BASE); ROUTE.preload(0);
   const cards = $('modeCards'), first = cards.querySelector('[data-m=route]');
   if (first) { cards.prepend(first); first.querySelector('span').textContent = 'Silay at sunrise to Canlaon City the next morning: seven stops, a mission at each, carabao chases, jumps, ducks and crate smashes.'; first.insertAdjacentHTML('afterend', '<button class="choice" data-m="negros"><b>Quick Negros route · 90 s</b><span>The whole route, sunrise to sunrise, in a minute and a half.</span></button>'); }

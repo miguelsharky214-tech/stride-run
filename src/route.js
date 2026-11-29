@@ -14,9 +14,10 @@ const ROUTE = (() => {
   const LEN = 360, ZS = 64;                              // route seconds · spawn distance
   let VREF = 8.5;                                         // route pace (units/s): 8.5, or by intensity on /v4/
   const intensity = () => (typeof V4 !== 'undefined' && V4 ? (opts.intensity || 'normal') : 'calm');
-  const vref = () => ({ calm: 8.5, easy: 8.5, normal: 9.5, hard: 10.8 })[intensity()];
+  const ED4 = typeof V4 !== 'undefined' && V4;           // Stride Run V4: the expanded route, a speed build-up, challenge rows
+  const vref = () => (ED4 ? { easy: 8.0, normal: 8.8, hard: 9.6 } : { calm: 8.5, easy: 8.5, normal: 9.5, hard: 10.8 })[intensity()] || 8.5;
   const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-  const STAGES = [
+  let STAGES = [
     { key: 'silay', name: 'Silay', light: 'Sunrise', sub: 'Heritage houses and San Diego Pro-Cathedral', t0: 0 },
     { key: 'talisay', name: 'Talisay', light: 'Morning', sub: 'The Ruins across the cane', t0: 40 },
     { key: 'bacolod', name: 'Bacolod', light: 'Midday', sub: 'Plaza, inasal and the MassKara block', t0: 80 },
@@ -27,25 +28,25 @@ const ROUTE = (() => {
     { key: 'canlaon', name: 'Canlaon City', light: 'Next morning', sub: 'Produce stands and the finish', t0: 345 },
   ];
   STAGES.forEach((s, i) => { s.t1 = i + 1 < STAGES.length ? STAGES[i + 1].t0 : LEN; });
-  const STOPS = STAGES.filter(s => !s.notStop).map(s => s.name);
-  const ASSETS = {
+  let STOPS = STAGES.filter(s => !s.notStop).map(s => s.name);
+  let ASSETS = {
     silay: ['silay_house', 'banderitas', 'cathedral_silay', 'pothole'], talisay: ['talisay_ruins', 'cut_cane'],
     bacolod: ['bacolod_bandstand', 'church_bacolod', 'inasal_stall', 'masskara_dancer', 'capitol_lagoon', 'banderitas'],
     bago: ['maao_rice_paddy', 'bridge_intact', 'bridge_gap'], lacarlota: ['locomotive', 'la_carlota_plaza', 'pothole', 'banderitas', 'maao_rice_paddy'],
     lacastellana: [], foothills: ['firefly', 'bridge_intact', 'bridge_gap'], canlaon: ['produce_stall', 'banderitas'],
   };
   // stretches with nothing to dodge (recovery, views, the finish)
-  const CLEAR = [[0, 9], [30, 41], [108, 156], [242, 256], [280, 305], [344, 360]];
+  let CLEAR = [[0, 9], [30, 41], [108, 156], [242, 256], [280, 305], [344, 360]];
   // obstacles (route second at which it reaches you · lane): all single-lane, so sidestepping always works
-  const OBST = [
+  let OBST = [
     { t: 20, ob: 'pothole', lane: 1 }, { t: 58, ob: 'cutcane', lane: 0 },
     { t: 92, ob: 'barricade', lane: -1 }, { t: 100, ob: 'barricade', lane: 1 },
     { t: 238, ob: 'pothole', lane: -1 }, { t: 262, ob: 'branch', lane: 1 },
   ];
   // fictional crossings: centre (route s), length (units), the damaged lane (art, warning cue and collision all use it)
-  const BRIDGES = [{ c: 185, len: 9, gap: 0, kind: 'farm' }, { c: 324, len: 11, gap: -1, kind: 'timber' }];
+  let BRIDGES = [{ c: 185, len: 9, gap: 0, kind: 'farm' }, { c: 324, len: 11, gap: -1, kind: 'timber' }];
   // landmarks (route second they reach you, side offset x in lanes, width in lanes)
-  const LANDS = [
+  let LANDS = [
     { t: 36, key: 'cathedral_silay', x: 6.6, w: 6.4 }, { t: 65, key: 'talisay_ruins', x: -7.4, w: 7.2 },
     { t: 106, key: 'bacolod_bandstand', x: 3.9, w: 3.5 }, { t: 111, key: 'church_bacolod', x: 8.4, w: 5.8 },
     { t: 119, key: 'inasal_stall', x: -3.1, w: 2.7 }, { t: 126, key: 'masskara_dancer', x: 2.55, w: 1.2 },
@@ -54,19 +55,19 @@ const ROUTE = (() => {
     { t: 348, key: 'produce_stall', x: 3.05, w: 2.5 }, { t: 351, key: 'produce_stall', x: -3.05, w: 2.5 },
     { t: 354, key: 'produce_stall', x: 3.05, w: 2.5 }, { t: 357, key: 'produce_stall', x: -3.05, w: 2.5 },
   ];
-  const FLAGS = [14, 116, 124, 132, 247, 358];            // banderitas strands across the road
+  let FLAGS = [14, 116, 124, 132, 247, 358];            // banderitas strands across the road
   // /v4/ challenge layer: a mission at every stop (stars), carabao chases, the five hidden iWarehouse gems
-  const MISSIONS = {
+  let MISSIONS = {
     silay: { text: 'Collect 20 coins', stat: 'coins', n: 20 }, talisay: { text: 'Make 4 clean moves', stat: 'clears', n: 4 },
     bacolod: { text: 'Collect 8 golden mangoes', stat: 'mangoes', n: 8 }, bago: { text: 'Cross Ma-ao with no hits', stat: 'nohit' },
     lacarlota: { text: 'Outrun the runaway carabao', stat: 'escapes', n: 1 }, lacastellana: { text: 'Smash 3 cane crates', stat: 'smashed', n: 3 },
     foothills: { text: 'Cross the night bridge with no hits', stat: 'nohit', starTo: 'Canlaon City' },
   };
-  const CHASE_T = { easy: [214], normal: [214, 66], hard: [214, 66, 168] };   // runaway carabaos (arm pumps), route seconds
-  const GEM_T = [26, 71, 197, 236, 333];
+  let CHASE_T = { easy: [214], normal: [214, 66], hard: [214, 66, 168] };   // runaway carabaos (arm pumps), route seconds
+  let GEM_T = [26, 71, 197, 236, 333];
   // light: multiply colours for the sky (top / horizon) and the world, a warm glow at the horizon,
   // stars, fireflies and the predawn gold strip — interpolated smoothly on route time
-  const LIGHT = [
+  let LIGHT = [
     { t: 0, top: [0.86, 0.78, 0.9], hz: [1, 0.78, 0.62], world: [1, 0.85, 0.74], glow: [255, 168, 112, 0.5], stars: 0, fire: 0, gold: 0 },
     { t: 22, top: [0.96, 0.93, 0.97], hz: [1, 0.9, 0.8], world: [1, 0.94, 0.87], glow: [255, 190, 140, 0.25], stars: 0, fire: 0, gold: 0 },
     { t: 45, top: [1, 1, 1], hz: [1, 0.98, 0.95], world: [1, 0.99, 0.96], glow: [255, 230, 190, 0.06], stars: 0, fire: 0, gold: 0 },
@@ -81,6 +82,75 @@ const ROUTE = (() => {
     { t: 346, top: [0.9, 0.88, 0.95], hz: [1, 0.86, 0.68], world: [1, 0.92, 0.8], glow: [255, 200, 140, 0.32], stars: 0, fire: 0, gold: 0.25 },
     { t: 360, top: [0.97, 0.96, 0.99], hz: [1, 0.94, 0.85], world: [1, 0.97, 0.92], glow: [255, 220, 170, 0.12], stars: 0, fire: 0, gold: 0 },
   ];
+
+  /* ---------------- Stride Run V4: the expanded six-minute route (Update_Stride_Run_V4.md) ---------------- */
+  // virtual km: a compressed virtual route, shown on the road signs (workout distance comes from the game)
+  const STAGES4 = [
+    { key: 'silay', name: 'Silay', light: 'Sunrise', sub: 'Heritage houses and San Diego Pro-Cathedral', t0: 0, km: 0 },
+    { key: 'talisay', name: 'Talisay', light: 'Morning', sub: 'The Ruins across the tubo', t0: 26, km: 6 },
+    { key: 'bacolod', name: 'Bacolod', light: 'Midday', sub: 'Plaza, inasal, MassKara and the Capitol Lagoon', t0: 48, km: 14 },
+    { key: 'murcia', name: 'Murcia', light: 'Midday', sub: 'Market street and green foothills', t0: 91, km: 29 },
+    { key: 'maao', name: 'Ma-ao', light: 'Afternoon', sub: 'Rice paddies of Bago City', t0: 115, km: 41 },
+    { key: 'bago', name: 'Bago City', light: 'Afternoon', sub: 'The town, then the long Bago bridge', t0: 141, km: 49 },
+    { key: 'valladolid', name: 'Valladolid', light: 'Afternoon', sub: 'The boulevard by the sea · Guimaras on the right', t0: 166, km: 57 },
+    { key: 'lacarlota', name: 'La Carlota', light: 'Late afternoon', sub: 'Cane country and the plaza', t0: 214, km: 70 },
+    { key: 'lacastellana', name: 'La Castellana', light: 'Sunset', sub: 'Market, Mandayao Falls, the giant cross, Mt. Kanlaon', t0: 244, km: 92 },
+    { key: 'foothills', name: 'Kanlaon foothills', light: 'Starlit night', sub: 'Fireflies and a timber crossing', t0: 305, km: 104, notStop: true },
+    { key: 'canlaon', name: 'Canlaon City', light: 'Dawn', sub: 'Produce stalls and the finish', t0: 345, km: 118 },
+  ];
+  const ASSETS4 = {
+    silay: ['silay_house', 'banderitas', 'cathedral_silay', 'pothole', 'cut_cane', 'carabao_chase'], talisay: ['talisay_ruins', 'cut_cane'],
+    bacolod: ['bacolod_bandstand', 'church_bacolod', 'inasal_stall', 'masskara_dancer', 'capitol_lagoon', 'banderitas'], murcia: ['produce_stall'],
+    maao: ['bridge_intact', 'bridge_gap', 'carabao_roadside', 'carabao_calf'], bago: ['coastal_house'], valladolid: ['coastal_house', 'seawall_post'],
+    lacarlota: ['locomotive', 'la_carlota_plaza', 'pothole', 'banderitas'], lacastellana: ['produce_stall'], foothills: ['firefly', 'bridge_intact', 'bridge_gap'],
+    canlaon: ['produce_stall', 'banderitas'],
+  };
+  // stretches kept clear of obstacles: the start, the cathedral view, the parade and lagoon, Bago town + the long bridge
+  // + the coast (24 s+), the La Carlota square, Mandayao Falls + the cross + the Kanlaon reveal, the last 15 s
+  const CLEAR4 = [[0, 8], [19, 26], [64, 91], [145, 200], [236, 244], [258, 305], [344, 360]];
+  const OBST4 = [{ t: 13, ob: 'pothole', lane: 1 }, { t: 36, ob: 'cutcane', lane: 0 }, { t: 54, ob: 'barricade', lane: -1 }, { t: 59, ob: 'barricade', lane: 1 }, { t: 231, ob: 'pothole', lane: -1 }];
+  const BRIDGES4 = [{ c: 133, len: 9, gap: 0, kind: 'farm' }, { c: 325, len: 11, gap: -1, kind: 'timber' }];
+  const LANDS4 = [
+    { t: 22, key: 'cathedral_silay', x: 6.4, w: 6.4 }, { t: 42, key: 'talisay_ruins', x: -7.4, w: 7.2 },
+    { t: 58, key: 'bacolod_bandstand', x: 3.9, w: 3.5 }, { t: 61, key: 'church_bacolod', x: 8.4, w: 5.8 },
+    { t: 67, key: 'inasal_stall', x: -3.1, w: 2.7 }, { t: 72, key: 'masskara_dancer', x: 2.6, w: 1.2 }, { t: 77, key: 'masskara_dancer', x: -2.7, w: 1.15, flip: true },
+    { t: 87, key: 'capitol_lagoon', x: -9.2, w: 9.5 }, { t: 98, key: 'produce_stall', x: 3.0, w: 2.4 }, { t: 106, key: 'produce_stall', x: 3.0, w: 2.4 },
+    { t: 221, key: 'locomotive', x: -3.9, w: 4.4 }, { t: 240, key: 'la_carlota_plaza', x: 4.5, w: 4.6 }, { t: 252, key: 'produce_stall', x: 3.0, w: 2.4 },
+    { t: 348, key: 'produce_stall', x: 3.05, w: 2.5 }, { t: 351, key: 'produce_stall', x: -3.05, w: 2.5 }, { t: 354, key: 'produce_stall', x: 3.05, w: 2.5 },
+  ];
+  const FLAGS4 = [9, 68, 74, 80, 239, 358];
+  const MISSIONS4 = {
+    silay: { text: 'Collect 12 coins', stat: 'coins', n: 12 }, talisay: { text: 'Make 2 clean moves', stat: 'clears', n: 2 },
+    bacolod: { text: 'Collect 8 golden mangoes', stat: 'mangoes', n: 8 }, murcia: { text: 'Collect 12 coins at the market', stat: 'coins', n: 12 },
+    maao: { text: 'Cross the farm bridge with no hits', stat: 'nohit' }, bago: { text: 'Collect 16 coins on the long bridge', stat: 'coins', n: 16 },
+    valladolid: { text: 'Pump your arms 30 times by the sea', stat: 'pumps', n: 30 }, lacarlota: { text: 'Outrun the runaway carabao', stat: 'escapes', n: 1 },
+    lacastellana: { text: 'Smash 3 crates at the market', stat: 'smashed', n: 3 }, foothills: { text: 'Cross the night bridge with no hits', stat: 'nohit', starTo: 'Canlaon City' },
+  };
+  const CHASE_T4 = { easy: [216], normal: [216, 94], hard: [216, 94, 186] };
+  const GEM_T4 = [15, 40, 108, 202, 315];
+  const LIGHT4 = [
+    { t: 0, top: [0.86, 0.78, 0.9], hz: [1, 0.78, 0.62], world: [1, 0.85, 0.74], glow: [255, 168, 112, 0.5], stars: 0, fire: 0, gold: 0 },
+    { t: 16, top: [0.95, 0.92, 0.97], hz: [1, 0.9, 0.8], world: [1, 0.93, 0.86], glow: [255, 190, 140, 0.25], stars: 0, fire: 0, gold: 0 },
+    { t: 34, top: [1, 1, 1], hz: [1, 0.98, 0.95], world: [1, 0.99, 0.96], glow: [255, 230, 190, 0.06], stars: 0, fire: 0, gold: 0 },
+    { t: 110, top: [1, 1, 1], hz: [1, 1, 1], world: [1, 1, 1], glow: [255, 240, 200, 0], stars: 0, fire: 0, gold: 0 },
+    { t: 170, top: [1, 0.98, 0.96], hz: [1, 0.95, 0.88], world: [1, 0.97, 0.9], glow: [255, 215, 160, 0.1], stars: 0, fire: 0, gold: 0 },
+    { t: 225, top: [0.98, 0.9, 0.86], hz: [1, 0.82, 0.62], world: [1, 0.87, 0.7], glow: [255, 178, 108, 0.26], stars: 0, fire: 0, gold: 0 },
+    { t: 262, top: [0.92, 0.8, 0.82], hz: [1, 0.72, 0.55], world: [1, 0.8, 0.62], glow: [255, 150, 95, 0.36], stars: 0, fire: 0, gold: 0 },
+    { t: 288, top: [0.78, 0.6, 0.74], hz: [1, 0.58, 0.44], world: [1, 0.72, 0.54], glow: [255, 120, 80, 0.5], stars: 0, fire: 0, gold: 0 },
+    { t: 300, top: [0.42, 0.34, 0.62], hz: [0.88, 0.48, 0.46], world: [0.66, 0.54, 0.66], glow: [255, 110, 90, 0.24], stars: 0.35, fire: 0, gold: 0 },
+    { t: 307, top: [0.1, 0.12, 0.3], hz: [0.2, 0.22, 0.42], world: [0.4, 0.46, 0.74], glow: [120, 140, 255, 0], stars: 1, fire: 1, gold: 0 },
+    { t: 335, top: [0.1, 0.12, 0.3], hz: [0.22, 0.24, 0.44], world: [0.4, 0.46, 0.74], glow: [120, 140, 255, 0], stars: 1, fire: 1, gold: 0 },
+    { t: 341, top: [0.3, 0.3, 0.5], hz: [0.8, 0.64, 0.5], world: [0.56, 0.55, 0.7], glow: [255, 200, 120, 0.15], stars: 0.35, fire: 0.3, gold: 0.7 },
+    { t: 346, top: [0.9, 0.88, 0.95], hz: [1, 0.86, 0.68], world: [1, 0.92, 0.8], glow: [255, 200, 140, 0.32], stars: 0, fire: 0, gold: 0.25 },
+    { t: 360, top: [0.97, 0.96, 0.99], hz: [1, 0.94, 0.85], world: [1, 0.97, 0.92], glow: [255, 220, 170, 0.12], stars: 0, fire: 0, gold: 0 },
+  ];
+  // the build-up: pace multiplier over the route (gentle start, brisk by La Carlota, fastest in the foothills,
+  // easing for the long bridge, the coast and the finish) — about +45 % at its peak
+  const MULT4 = [[0, 1], [26, 1.05], [48, 1.1], [91, 1.2], [115, 1.25], [141, 1.3], [148, 1.14], [166, 1.14], [200, 1.18], [214, 1.32], [244, 1.36], [260, 1.25], [305, 1.38], [335, 1.45], [345, 1.2], [360, 1.0]];
+  if (ED4) { STAGES = STAGES4; ASSETS = ASSETS4; CLEAR = CLEAR4; OBST = OBST4; BRIDGES = BRIDGES4; LANDS = LANDS4; FLAGS = FLAGS4; MISSIONS = MISSIONS4; CHASE_T = CHASE_T4; GEM_T = GEM_T4; LIGHT = LIGHT4; }
+  STAGES.forEach((s, i) => { s.t1 = i + 1 < STAGES.length ? STAGES[i + 1].t0 : LEN; });
+  STOPS = STAGES.filter(s => !s.notStop).map(s => s.name);
+  const RIVER = ED4 ? [148, 166] : null;                  // the long, intact Bago bridge (route seconds)
   const mix = (a, b, f) => Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * f) : a + (b - a) * f;
   function lightAt(t) {
     let i = 0; while (i < LIGHT.length - 2 && LIGHT[i + 1].t <= t) i++;
@@ -94,13 +164,28 @@ const ROUTE = (() => {
   const k = () => LEN / ((MODES[mode] && MODES[mode].secs) || LEN);          // 1 for the full route, 4 for the preview
   const live = () => g && state !== 'lobby';
   const rt = () => (live() ? Math.min(LEN, g.t * k()) : 0);
-  const wzOf = (t) => t / k() * VREF;                                         // planned world position of a route time
-  const rtOf = (wz) => (state === 'lobby' ? 0 : wz * k() / VREF);
+  // the plan: world position of every route moment, integrating the pace (constant on v2, building up on V4)
+  const mult = (t) => { if (!ED4) return 1; let i = 0; while (i < MULT4.length - 2 && MULT4[i + 1][0] <= t) i++; const [a, x] = MULT4[i], [b, y] = MULT4[i + 1]; return x + (y - x) * Math.max(0, Math.min(1, (t - a) / (b - a))); };
+  const DT = 0.25; let CUM = null, CUMKEY = '';
+  function plan() {
+    const key = k() + ':' + VREF; if (CUM && CUMKEY === key) return CUM;
+    CUMKEY = key; CUM = new Float64Array(LEN / DT + 2); const K = k();
+    for (let i = 1; i < CUM.length; i++) CUM[i] = CUM[i - 1] + VREF * mult((i - 0.5) * DT) * DT / K;
+    return CUM;
+  }
+  function wzOf(t) { const C = plan(), f = Math.max(0, Math.min(LEN + DT, t)) / DT, i = Math.floor(f); return i + 1 < C.length ? C[i] + (C[i + 1] - C[i]) * (f - i) : C[C.length - 1] + (t - LEN) * VREF / k(); }
+  function rtOf(wz) {
+    if (state === 'lobby') return 0;
+    const C = plan(); if (wz <= 0) return 0; if (wz >= C[C.length - 1]) return LEN + (wz - C[C.length - 1]) * k() / VREF;
+    let lo = 0, hi = C.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (C[m] <= wz) lo = m; else hi = m; }
+    return (lo + (wz - C[lo]) / Math.max(1e-6, C[hi] - C[lo])) * DT;
+  }
+  const paceAt = (t) => VREF * mult(t);
   const stageIndex = (t) => { let i = 0; while (i + 1 < STAGES.length && STAGES[i + 1].t0 <= t) i++; return i; };
   let S = null;                                                               // per-run state
-  const snap = () => ({ coins: g.coins, mangoes: g.mangoes, clears: g.clears, smashed: g.smashed, escapes: g.escapes, hits: g.hitN || 0 });
+  const snap = () => ({ coins: g.coins, mangoes: g.mangoes, clears: g.clears, smashed: g.smashed, escapes: g.escapes, pumps: g.pumps, hits: g.hitN || 0 });
   function reset() {
-    VREF = vref();
+    VREF = vref(); plan();
     S = { spawned: new Set(), stage: -1, finishToast: false, stops: [], flies: [], gen: 3 * VREF, powerT: 18, snap: null, mission: null, done: {}, stars: {}, results: [] };
     if (intensity() !== 'calm') g.rowN = TUTORIAL.length;    // the route has its own warm start; skip the tutorial rows
     // collectible trails every ~4 real seconds, away from obstacles, bridges and the clear stretches
@@ -118,6 +203,7 @@ const ROUTE = (() => {
   // what grows beside the road at a world position
   function zoneAt(wz) {
     const t = rtOf(wz);
+    if (ED4) return zone4(t);
     if (t < 26) return { veg: 'town', walk: true, houses: true, lamps: true };
     if (t < 40) return { veg: 'plaza', walk: true, lamps: true };
     if (t < 80) return { veg: 'cane', cane: 1.25, gap: t > 57 && t < 72 ? -1 : 0, fence: true };
@@ -125,6 +211,25 @@ const ROUTE = (() => {
     if (t < 217) return { veg: 'paddy', canal: true, fence: true, carabao: true, tufts: true };
     if (t < 255) return { veg: 'cane', cane: 1.2, gap: t > 241 ? 1 : 0, fence: true };
     if (t < 305) { const f = Math.max(0, Math.min(1, (t - 258) / 24)); return { veg: 'cane', cane: 1.1 - 0.82 * f, fence: true, tufts: true }; }
+    if (t < 345) return { veg: 'forest', dense: t < 335 };
+    return { veg: 'town', walk: true, lamps: true };
+  }
+
+  function zone4(t) {
+    if (t < 17) return { veg: 'town', walk: true, houses: true, lamps: true };
+    if (t < 26) return { veg: 'plaza', walk: true, lamps: true };
+    if (t < 48) return { veg: 'cane', cane: 1.25, gap: t > 36 && t < 47 ? -1 : 0, fence: true };
+    if (t < 91) return { veg: 'city', walk: true, lamps: true, waterL: t > 80, crowd: t > 66 && t < 80 };
+    if (t < 115) return { veg: 'market', walk: true, lamps: true, cane: 1.1, caneShift: 2.8, market: true };
+    if (t < 141) return { veg: 'paddy', canal: true, fence: true, tufts: true };
+    if (t < RIVER[0]) return { veg: 'town', walk: true, lamps: true, coastal: true };
+    if (t < RIVER[1]) return { veg: 'river', river: true };
+    if (t < 172) return { veg: 'forest', dense: true, avenue: true };
+    if (t < 214) return { veg: 'coast', sea: true, walkL: true, coastal: true };
+    if (t < 244) return { veg: 'cane', cane: 1.2, gap: t > 235 ? 1 : 0, fence: true };
+    if (t < 260) return { veg: 'market', walk: true, lamps: true, cane: 1.0, caneShift: 2.8, market: true, castellana: true };
+    if (t < 280) return { veg: 'forest', dense: true, falls: true, gapR: t > 265 && t < 278 };
+    if (t < 305) { const f = Math.max(0, Math.min(1, (t - 286) / 12)); return { veg: 'cane', cane: 1.1 - 0.82 * f, fence: true, tufts: true }; }
     if (t < 345) return { veg: 'forest', dense: t < 335 };
     return { veg: 'town', walk: true, lamps: true };
   }
@@ -170,9 +275,9 @@ const ROUTE = (() => {
       preload(si + 1); preload(si + 2);
       if (!st.notStop) { S.stops.push(st.name); if (si > 0) { g.points += 100; sfx.discover(); } }
       const ms = intensity() !== 'calm' && MISSIONS[st.key];
-      toast(si === 0 ? 'Negros Heritage Run · virtual route' : st.light + (st.notStop ? '' : ' · stop ' + S.stops.length + ' of 7'), st.name, ms ? '🎯 ' + ms.text : st.sub);
+      toast(si === 0 ? 'Negros Heritage Run · virtual route' : st.light + (st.notStop ? '' : ' · stop ' + S.stops.length + ' of ' + STOPS.length), st.name, ms ? '🎯 ' + ms.text : st.sub);
     }
-    if (!S.finishToast && t >= 350) { S.finishToast = true; toast('Finish ahead · all seven stops', 'Canlaon City', STOPS.join(' · ')); }
+    if (!S.finishToast && t >= 350) { S.finishToast = true; toast('Finish ahead · all ' + STOPS.length + ' stops', 'Canlaon City', STOPS.join(' · ')); }
     const due = (key, wz) => wz - travel <= ZS && !S.spawned.has(key) && (S.spawned.add(key), true);
     for (const o of OBST) {
       const wz = wzOf(o.t);
@@ -202,8 +307,50 @@ const ROUTE = (() => {
     if (CLEAR.some(([a, b]) => tArr > a - 0.6 * K && tArr < b + 0.3 * K)) return true;
     if (OBST.some(o => Math.abs(tArr - o.t) < 1.7 * K)) return true;
     if (GEM_T.some(x => Math.abs(tArr - x) < 1.7 * K)) return true;
-    if (BRIDGES.some(B => Math.abs(tArr - B.c) < ((B.len / 2 + 24) / VREF) * K)) return true;   // the bridge approach is the challenge
+    if (BRIDGES.some(B => Math.abs(tArr - B.c) < ((B.len / 2 + 24) / paceAt(B.c)) * K)) return true;   // the bridge approach is the challenge
     return tArr > LEN - 16;
+  }
+  // V4 challenge rows. Every row keeps at least one open lane (a sidestep always works); jumping, ducking or
+  // smashing through the blocked lanes is the bonus route: coins and golden mangoes sit behind those obstacles.
+  function spawnRow4(z, pat) {
+    g.rowN++; g.last.push(pat); if (g.last.length > 10) g.last.shift();
+    const at = g.travel + z, vs = g.rowN, R = () => hash(g.rowN * 7.31 + (spawnRow4.n = (spawnRow4.n || 0) + 1) * 1.7);
+    const add = (lane, kind, dz = 0, extra) => objs.push(Object.assign({ z: z + dz, lane, kind, done: false, v: kind in { hurdle: 1, bar: 1, crate: 1, block: 1 } ? KANLAON.variantFor(kind, at, vs) : undefined, art: kind === 'block' ? 'canecart' : undefined }, extra));
+    const coins = (lane, n = 4, dz = -3, mango = false) => { for (let i = 0; i < n; i++) add(lane, 'coin', dz - i * 1.6, mango && i === n - 1 ? { mango: true } : undefined); };
+    const lanes = [-1, 0, 1].sort(() => R() - 0.5), [a, b, c] = lanes;
+    const kindOf = { hurdle2: 'hurdle', bar2: 'bar', crate2: 'crate' };
+    let label = null;
+    switch (pat) {
+      case 'hurdle1': case 'bar1': case 'crate1': { const kd = { hurdle1: 'hurdle', bar1: 'bar', crate1: 'crate' }[pat]; add(a, kd); coins(a, 2, -2, true); coins(b, 3); label = { hurdle: ['JUMP OR MOVE', '#ff9a1f'], bar: ['DUCK OR MOVE', '#18a9e0'], crate: ['SMASH OR MOVE', '#ff4f73'] }[kd]; break; }
+      case 'hurdle2': case 'bar2': case 'crate2': { const kd = kindOf[pat]; add(a, kd); add(b, kd); coins(a, 2, -2, true); coins(c, 4); label = { hurdle: ['JUMP OR MOVE', '#ff9a1f'], bar: ['DUCK OR MOVE', '#18a9e0'], crate: ['SMASH OR MOVE', '#ff4f73'] }[kd]; break; }
+      case 'mixed': add(a, 'hurdle'); add(b, 'bar'); coins(c, 4); coins(a, 1, -2, true); label = ['PICK A LANE', '#2fd99e']; break;
+      case 'cart1': add(a, 'block'); coins(b, 4); label = ['MOVE ← →', '#2fd99e']; break;
+      case 'cart2': add(a, 'block'); add(b, 'block'); coins(c, 5, -3, true); label = ['MOVE ← →', '#2fd99e']; break;
+      case 'slalom': { const seq = [a, b, a]; for (let i = 0; i < 3; i++) { add(seq[i], i % 2 ? 'crate' : 'hurdle', i * 8); coins(seq[(i + 1) % 3] === seq[i] ? c : seq[(i + 1) % 3], 2, i * 8 + 2); } label = ['WEAVE ← →', '#2fd99e']; break; }
+      case 'paceLine': coins(0, 6, -2); break;
+      case 'bonusLane': add(a, 'hurdle'); add(a, 'bar', 6); add(a, 'crate', 12); for (let i = 0; i < 3; i++) add(a, 'coin', 3 + i * 6, { mango: true }); coins(b, 3, 2); label = ['★ BONUS LANE', '#ffb020']; break;
+      case 'mangoArc': add(a, 'hurdle'); for (let i = 0; i < 3; i++) add(a, 'coin', 1.2 + i * 1.2, { mango: true, h: 0.55 + (i === 1 ? 0.12 : 0) }); coins(b, 3); label = ['JUMP FOR MANGOES', '#ffb020']; break;
+      case 'mangoTrail': for (let i = 0; i < 4; i++) add(a, 'coin', -2 - i * 1.6, { mango: true }); break;
+      case 'zigzag': { let l = a; for (let i = 0; i < 7; i++) { add(l, 'coin', -2 - i * 1.5, i === 6 ? { mango: true } : undefined); if (i % 2) l = Math.max(-1, Math.min(1, l + (R() < 0.5 ? -1 : 1))); } break; }
+      default: coins(a, 6, -3, true);
+    }
+    if (label) rows.push({ z, text: label[0], color: label[1] });
+  }
+  // pick the next row by where we are, how far into the route, the intensity, and a strain/recovery rhythm
+  function pickRow4(tArr) {
+    const st = STAGES[stageIndex(tArr)].key, I = intensity(), d = tArr / LEN, r = hash(g.rowN * 1.37 + tArr * 0.11);
+    if (st === 'lacastellana' && r < 0.7) return I === 'easy' ? 'crate1' : 'crate2';                 // the market crates (mission)
+    if (st === 'murcia' && r < 0.35) return 'zigzag';                                                 // market coins (mission)
+    const strain = g.last.slice(-2).filter(p => !['zigzag', 'coinTrail', 'mangoTrail', 'cart1'].includes(p)).length;
+    if (strain >= 2) return r < 0.5 ? 'zigzag' : 'cart1';                                             // breathe after two hard rows
+    const pools = {
+      easy: [['hurdle1', 3], ['bar1', 3], ['crate1', 2], ['cart1', 3], ['zigzag', 2], ['slalom', d > 0.4 ? 1 : 0]],
+      normal: [['hurdle1', d < 0.3 ? 3 : 1], ['bar1', d < 0.3 ? 3 : 1], ['crate1', 2], ['cart1', 2], ['hurdle2', 2 + 2 * d], ['bar2', 2 + 2 * d], ['crate2', 1 + 2 * d], ['mixed', 2 + 2 * d], ['cart2', 1 + d], ['slalom', 3 * d], ['mangoArc', 1.5], ['bonusLane', d > 0.35 ? 2 * d : 0], ['zigzag', 1.5]],
+      hard: [['hurdle2', 3], ['bar2', 3], ['crate2', 2], ['mixed', 3], ['cart2', 2], ['slalom', 2 + 3 * d], ['bonusLane', 1 + 2 * d], ['mangoArc', 1.5], ['zigzag', 1]],
+    }[I] || [['zigzag', 1]];
+    let tot = pools.reduce((s, [, w]) => s + w, 0), x = r * tot;
+    for (const [n, w] of pools) { if ((x -= w) <= 0) return n; }
+    return 'zigzag';
   }
   function pickRow(tArr) {
     const st = STAGES[stageIndex(tArr)].key, I = intensity(), r = hash(g.rowN * 1.37 + tArr);
@@ -224,7 +371,7 @@ const ROUTE = (() => {
       if (g.gems[kk] || S.spawned.has('g' + kk)) return;
       const wz = wzOf(gt); if (wz - travel > ZS) return;
       S.spawned.add('g' + kk);
-      if (intensity() === 'easy') {                        // Easy: one low hurdle with the gem above it; the other lanes stay open
+      if (ED4 || intensity() === 'easy') {                 // one low hurdle with the gem above it; the other lanes stay open
         const lane = Math.floor(hash(kk * 9.1 + 3) * 3) - 1, z = wz - travel;
         objs.push({ z, lane, kind: 'hurdle', done: false, v: 0 }, { z: z + 1.4, lane, kind: 'gem', gemK: kk, h: 0.62, done: false });
         rows.push({ z, text: 'JUMP OR MOVE', color: '#ff9a1f' });
@@ -233,10 +380,16 @@ const ROUTE = (() => {
     // the row generator: denser through the route, quiet in the recovery stretches
     S.gen -= v * dt;
     if (S.gen <= 0) {
-      const base = { easy: 3.3, normal: 2.35, hard: 1.8 }[I] || 2.6;
-      S.gen = base * (1 - 0.2 * t / LEN) * VREF;
+      const base = (ED4 ? { easy: 3.0, normal: 2.3, hard: 1.85 } : { easy: 3.3, normal: 2.35, hard: 1.8 })[I] || 2.6;
+      S.gen = base * (ED4 ? 1 : 1 - 0.2 * t / LEN) * (K > 1 ? 1.7 : 1) * (ED4 ? paceAt(t) : VREF);   // seconds between rows at the current pace (preview: fewer)
       const tArr = rtOf(travel + ZS);
       if (g.chase && g.chase.ph !== 'end') spawnChaseRow(ZS);
+      else if (ED4) {
+        if (tArr > 64 && tArr < 86) spawnRow4(ZS, 'mangoTrail');            // Bacolod parade: golden mangoes along the sidewalk side (mission)
+        else if (RIVER && tArr > RIVER[0] + 0.5 && tArr < RIVER[1] - 0.5) spawnRow4(ZS, 'paceLine');   // the long bridge: a coin pace line, no hazards
+        else if (!quiet(tArr) && tArr > 8) spawnRow4(ZS, pickRow4(tArr));
+        else if (tArr > 2 && tArr < 25) spawnRow4(ZS, 'paceLine');          // Silay's calm stretches still carry a coin line (the coin mission)
+      }
       else if (tArr > 108 && tArr < 152) spawnRow(ZS, 'mangoTrail');          // Bacolod festival: golden mangoes (the Bacolod mission)
       else if (!quiet(tArr) && tArr > 8) spawnRow(ZS, pickRow(tArr));
     }
@@ -338,9 +491,167 @@ const ROUTE = (() => {
     return { z0, z1, n, TL };
   }
 
+  /* ---------------- V4 scene pieces: original, lightweight canvas drawings ---------------- */
+  const qd = (x0, x1, za, zb, col, h0 = 0, h1 = 0) => { const a = project(za, x0, h0), b = project(za, x1, h1), c = project(zb, x1, h1), d = project(zb, x0, h0); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.fill(); };
+  const wall = (x, za, zb, h0, h1, col) => { const a = project(za, x, h0), b = project(za, x, h1), c = project(zb, x, h1), d = project(zb, x, h0); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.fill(); };
+  // continuous world ranges of a zone flag, as near/far z pairs (for rails, the seawall, water)
+  function ranges(travel, test, far = 130) {
+    const out = []; let cur = null;
+    for (let wz = Math.floor((travel - 2) / 1.5) * 1.5; wz < travel + far; wz += 1.5) {
+      const on = test(zoneAt(wz + 0.75));
+      if (on && !cur) cur = [wz - travel, wz + 1.5 - travel]; else if (on) cur[1] = wz + 1.5 - travel; else if (cur) { out.push(cur); cur = null; }
+    }
+    if (cur) out.push(cur);
+    return out.map(([a, b]) => [Math.max(-1.6, a), b]).filter(([a, b]) => b > a);
+  }
+  // a sugarcane cart: wooden bed on two big wheels, loaded with cut cane bundles (a lane block: move around it)
+  function cart(o) {
+    const p = project(o.z, o.lane), u = p.u, im = img('cut_cane');
+    ctx.fillStyle = 'rgba(20,15,10,.28)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, u * 0.55, u * 0.08, 0, 0, 7); ctx.fill();
+    const bw = u * 0.95, by = p.y - u * 0.42;
+    ctx.fillStyle = '#8a5a2e'; ctx.fillRect(p.x - bw / 2, by - u * 0.22, bw, u * 0.22);
+    ctx.fillStyle = '#a8743d'; for (let i = 0; i < 4; i++) ctx.fillRect(p.x - bw / 2, by - u * 0.22 + i * u * 0.055, bw, u * 0.03);
+    ctx.fillStyle = '#6b4423'; ctx.fillRect(p.x - bw / 2 - u * 0.03, by - u * 0.5, u * 0.06, u * 0.5); ctx.fillRect(p.x + bw / 2 - u * 0.03, by - u * 0.5, u * 0.06, u * 0.5);
+    if (im) { const w = bw * 1.08, h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, p.x - w / 2, by - u * 0.2 - h * 0.92, w, h); ctx.drawImage(im, p.x - w * 0.44, by - u * 0.2 - h * 1.62, w * 0.88, h * 0.88); }
+    for (const sx of [-1, 1]) {
+      const cx = p.x + sx * bw * 0.46, cy = p.y - u * 0.26, r = u * 0.26;
+      ctx.fillStyle = '#4a3020'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#c9965a'; ctx.lineWidth = u * 0.025; ctx.beginPath(); ctx.arc(cx, cy, r * 0.8, 0, 7); ctx.stroke();
+      for (let k2 = 0; k2 < 6; k2++) { const an = k2 * Math.PI / 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(an) * r * 0.8, cy + Math.sin(an) * r * 0.8); ctx.stroke(); }
+    }
+  }
+  // a market frontage: a two-storey shop with an awning and fruit on the counter
+  // a market shop: a facade alongside the road (seen in perspective, like the houses), awning, goods counter and sign
+  function shopfront(z, x, seed, sign) {
+    const z0 = z, z1 = z + 4.1, s = x < 0 ? 1 : -1, cols = ['#f3d9a4', '#bfe0d4', '#f2c1b0', '#e7d6f2', '#d8e8b0'], c = cols[Math.floor(hash(seed) * cols.length)];
+    if (z1 < 0.5) return;
+    const near = Math.max(z0, 0.5);
+    wall(x, near, z1, 0, 2.2, c); wall(x, near, z1, 2.05, 2.3, '#7b4a2a');                    // wall + roof edge
+    if (z0 > 0.5) { const a = project(z0, x, 0), b = project(z0, x, 2.3), d = project(z0, x - s * 1.6, 0), e = project(z0, x - s * 1.6, 2.3); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(e.x, e.y); ctx.lineTo(d.x, d.y); ctx.fill(); }
+    for (let k = 0; k < 2; k++) { const za = z0 + 0.5 + k * 1.8, zb = za + 1.1; if (zb > near) wall(x, Math.max(za, near), zb, 1.55, 1.95, '#5b6f86'); }
+    const aw = ['#e8473f', '#2f9e44', '#f2a900', '#3b82f6'][Math.floor(hash(seed * 3) * 4)];
+    for (let k = 0; k < 8; k++) { const za = z0 + k * z1 / 8 - z0 * k / 8, zb = za + (z1 - z0) / 8; if (zb < near) continue; qd(x, x + s * 0.7, Math.max(za, near), zb, k % 2 ? '#ffffff' : aw, 1.4, 1.15); }
+    qd(x, x + s * 0.55, near, z1, '#6b4423', 0.62, 0.62); wall(x + s * 0.55, near, z1, 0, 0.62, '#8a5a32');   // counter
+    const fruit = ['#ffcf3a', '#f39c12', '#7cc63c', '#e74c3c', '#ffe066'];
+    for (let k = 0; k < 10; k++) { const zz = z0 + 0.2 + k * 0.38; if (zz < 1) continue; const q = project(zz, x + s * (0.15 + (k % 2) * 0.2), 0.7); ctx.fillStyle = fruit[Math.floor(hash(seed + k) * fruit.length)]; ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1, q.u * 0.09), 0, 7); ctx.fill(); }
+    if (sign && z0 > 1) {                                  // a green sign board painted along the facade
+      const A = project(z0 + 0.2, x, 2.0), B = project(z1 - 0.2, x, 2.0), C = project(z0 + 0.2, x, 1.62), D = project(z1 - 0.2, x, 1.62);
+      ctx.fillStyle = '#1f7a3f'; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(D.x, D.y); ctx.lineTo(C.x, C.y); ctx.fill();
+      const tw = 400, th = 40; ctx.save(); ctx.transform((B.x - A.x) / tw, (B.y - A.y) / tw, (C.x - A.x) / th, (C.y - A.y) / th, A.x, A.y);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "26px 'Lilita One', sans-serif"; ctx.fillText(sign, tw / 2, th / 2 + 1, tw * 0.94); ctx.restore();
+    }
+  }
+
+  // a fruit stand on the sidewalk: table, umbrella, piles of mangoes, bananas and pineapples
+  function fruitStand(z, x, seed) {
+    const p = project(z, x), u = p.u; if (p.x + u * 2 < 0 || p.x - u * 2 > W) return;
+    const top = p.y - u * 1.35, um = ['#e8473f', '#f2a900', '#2f9e44'][Math.floor(hash(seed) * 3)];
+    ctx.strokeStyle = '#555'; ctx.lineWidth = u * 0.03; ctx.beginPath(); ctx.moveTo(p.x, p.y - u * 0.5); ctx.lineTo(p.x, top); ctx.stroke();
+    for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#fff' : um; ctx.beginPath(); ctx.moveTo(p.x, top - u * 0.18); ctx.lineTo(p.x - u * 0.7 + i * u * 0.233, top + u * 0.1); ctx.lineTo(p.x - u * 0.7 + (i + 1) * u * 0.233, top + u * 0.1); ctx.fill(); }
+    ctx.fillStyle = '#8a5a2e'; ctx.fillRect(p.x - u * 0.55, p.y - u * 0.5, u * 1.1, u * 0.08); ctx.fillRect(p.x - u * 0.5, p.y - u * 0.45, u * 0.06, u * 0.45); ctx.fillRect(p.x + u * 0.44, p.y - u * 0.45, u * 0.06, u * 0.45);
+    const fr = ['#ffcf3a', '#f5d547', '#f39c12', '#7cc63c', '#c0392b'];
+    for (let i = 0; i < 12; i++) { ctx.fillStyle = fr[Math.floor(hash(seed * 7 + i) * fr.length)]; ctx.beginPath(); ctx.ellipse(p.x - u * 0.45 + (i % 6) * u * 0.18, p.y - u * 0.56 - Math.floor(i / 6) * u * 0.08, u * 0.08, u * 0.06, 0, 0, 7); ctx.fill(); }
+  }
+  // a coconut palm (left side of the boulevard)
+  function palm(z, x, seed) {
+    const p = project(z, x), u = p.u, h = u * (2.6 + hash(seed) * 0.8), lean = (hash(seed * 3) - 0.3) * u * 0.6, tx = p.x + lean, ty = p.y - h;
+    ctx.strokeStyle = '#8b6b44'; ctx.lineWidth = u * 0.09; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.quadraticCurveTo(p.x + lean * 0.2, p.y - h * 0.5, tx, ty); ctx.stroke();
+    for (let i = 0; i < 8; i++) { const an = -Math.PI / 2 + (i - 3.5) * 0.42; ctx.strokeStyle = i % 2 ? '#3f9a3c' : '#5cb64a'; ctx.lineWidth = u * 0.07; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(tx + Math.cos(an) * u * 0.7, ty + Math.sin(an) * u * 0.5, tx + Math.cos(an) * u * 1.1, ty + Math.sin(an) * u * 0.2 + u * 0.35); ctx.stroke(); }
+    ctx.fillStyle = '#6b4a2a'; ctx.beginPath(); ctx.arc(tx, ty + u * 0.08, u * 0.08, 0, 7); ctx.fill();
+  }
+  // Mandayao Falls: dark cliff, a bright white fall that loops, a pool and spray, framed by dark foliage
+  function falls(z, x) {
+    const p = project(z, x), u = p.u, w = u * 5.2, h = u * 4.6; if (p.x + w < 0 || p.x - w > W) return;
+    ctx.fillStyle = '#1d3a24'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.ellipse(p.x + (hash(i) - 0.5) * w * 1.25, p.y - h * (0.55 + hash(i + 3) * 0.55), w * 0.24, h * 0.22, 0, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#34413a'; ctx.beginPath(); ctx.moveTo(p.x - w * 0.5, p.y); ctx.lineTo(p.x - w * 0.42, p.y - h * 0.8); ctx.lineTo(p.x - w * 0.12, p.y - h * 0.98); ctx.lineTo(p.x + w * 0.18, p.y - h); ctx.lineTo(p.x + w * 0.46, p.y - h * 0.76); ctx.lineTo(p.x + w * 0.5, p.y); ctx.fill();
+    ctx.fillStyle = '#4a5a50'; ctx.beginPath(); ctx.moveTo(p.x - w * 0.36, p.y); ctx.lineTo(p.x - w * 0.3, p.y - h * 0.7); ctx.lineTo(p.x - w * 0.12, p.y - h * 0.86); ctx.lineTo(p.x - w * 0.12, p.y); ctx.fill();
+    const fw = w * 0.2, fx = p.x - fw / 2 + w * 0.03, ft = p.y - h * 0.95;
+    const gr = ctx.createLinearGradient(0, ft, 0, p.y); gr.addColorStop(0, '#e8f6ff'); gr.addColorStop(1, '#ffffff'); ctx.fillStyle = gr; ctx.fillRect(fx, ft, fw, p.y - ft - u * 0.2);
+    const off = QUALITY.reduced ? 0 : (clock * 1.6) % 1;
+    ctx.fillStyle = 'rgba(150,200,230,.55)'; for (let i = 0; i < 6; i++) { const yy = ft + ((i / 6 + off) % 1) * (p.y - ft); ctx.fillRect(fx + fw * 0.15 * (i % 3), yy, fw * 0.12, (p.y - ft) * 0.08); }
+    ctx.fillStyle = '#7cc0e0'; ctx.beginPath(); ctx.ellipse(p.x + w * 0.03, p.y - u * 0.1, w * 0.34, u * 0.32, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.ellipse(p.x + w * 0.03, p.y - u * 0.25, w * 0.2, u * 0.25, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#244a2c'; for (let i = 0; i < 6; i++) { const sx = i < 3 ? -1 : 1; ctx.beginPath(); ctx.ellipse(p.x + sx * w * (0.48 + hash(i * 5) * 0.1), p.y - h * (0.2 + (i % 3) * 0.28), w * 0.16, h * 0.16, 0, 0, 7); ctx.fill(); }
+    if (u > 6) { ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${Math.max(8, u * 0.24)}px 'Lilita One', sans-serif`;
+      ctx.lineWidth = Math.max(2, u * 0.05); ctx.strokeStyle = 'rgba(20,40,25,.85)'; ctx.strokeText('MANDAYAO FALLS', p.x, p.y + u * 0.3); ctx.fillText('MANDAYAO FALLS', p.x, p.y + u * 0.3); }
+  }
+
+  // Mandayao Panorama Park: a green hilltop with the giant white cross
+  function cross(z, x) {
+    const p = project(z, x), u = p.u, w = u * 9, h = u * 2.4; if (p.x + w < 0 || p.x - w > W) return;
+    ctx.fillStyle = '#4f8a3c'; ctx.beginPath(); ctx.moveTo(p.x - w / 2, p.y); ctx.quadraticCurveTo(p.x - w * 0.2, p.y - h * 1.2, p.x, p.y - h); ctx.quadraticCurveTo(p.x + w * 0.25, p.y - h * 0.9, p.x + w / 2, p.y); ctx.fill();
+    ctx.fillStyle = 'rgba(30,60,25,.25)'; ctx.beginPath(); ctx.moveTo(p.x, p.y - h); ctx.quadraticCurveTo(p.x + w * 0.25, p.y - h * 0.9, p.x + w / 2, p.y); ctx.lineTo(p.x, p.y); ctx.fill();
+    const cy = p.y - h * 0.98, ch = u * 5.6, cw = u * 0.5;
+    ctx.fillStyle = 'rgba(255,240,220,.18)'; ctx.beginPath(); ctx.ellipse(p.x, cy - ch * 0.6, u * 2.2, ch * 0.62, 0, 0, 7); ctx.fill();   // a soft glow in the sunset
+    ctx.fillStyle = '#d9d9d2'; ctx.fillRect(p.x - cw / 2 + u * 0.08, cy - ch, cw, ch); ctx.fillRect(p.x - u * 1.55 + u * 0.08, cy - ch * 0.76, u * 3.1, cw);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(p.x - cw / 2, cy - ch, cw, ch); ctx.fillRect(p.x - u * 1.55, cy - ch * 0.78, u * 3.1, cw);
+    ctx.fillStyle = '#c9c9c2'; ctx.fillRect(p.x - u * 0.8, cy - u * 0.3, u * 1.6, u * 0.3);
+    if (u > 3) { ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${Math.max(8, u * 0.3)}px 'Lilita One', sans-serif`; ctx.lineWidth = Math.max(2, u * 0.06); ctx.strokeStyle = 'rgba(30,50,25,.85)';
+      ctx.strokeText('MANDAYAO PANORAMA PARK', p.x, p.y - h * 0.35); ctx.fillText('MANDAYAO PANORAMA PARK', p.x, p.y - h * 0.35); }
+  }
+  // a plaza gate / welcome arch: two pillars and a lettered board (place names lettered by the game)
+  function arch(z, x, title, sub, col = '#1f6f8b') {
+    const p = project(z, x), u = p.u, w = u * 2.6, h = u * 2.2; if (p.x + w < 0 || p.x - w > W) return;
+    ctx.fillStyle = '#e9e2d0'; ctx.fillRect(p.x - w / 2, p.y - h, u * 0.22, h); ctx.fillRect(p.x + w / 2 - u * 0.22, p.y - h, u * 0.22, h);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(p.x - w / 2 - u * 0.1, p.y - h - u * 0.15, w + u * 0.2, u * 0.62, u * 0.08); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `${Math.max(6, u * 0.13)}px 'Lilita One', sans-serif`; if (sub) ctx.fillText(sub, p.x, p.y - h - u * 0.02);
+    ctx.font = `${Math.max(7, u * 0.24)}px 'Lilita One', sans-serif`; ctx.fillText(title, p.x, p.y - h + u * (sub ? 0.25 : 0.16));
+  }
+  // bridge lamp on the median: pole and an arm reaching over the carriageway
+  function bridgeLamp(z) {
+    const p = project(z, -1.86), top = project(z, -1.86, 2.4), arm = project(z, -1.2, 2.35), u = p.u;
+    ctx.strokeStyle = '#9aa3a8'; ctx.lineWidth = Math.max(1, u * 0.05); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(top.x, top.y); ctx.quadraticCurveTo(top.x + (arm.x - top.x) * 0.2, top.y - u * 0.12, arm.x, arm.y); ctx.stroke();
+    ctx.fillStyle = '#e8eef0'; ctx.beginPath(); ctx.ellipse(arm.x, arm.y + u * 0.03, u * 0.12, u * 0.04, 0, 0, 7); ctx.fill();
+  }
+  // the carabao and her calf at the paddy edge, hooves on the same ground line (decoration, not obstacles)
+  function carabaoPair(z, x) {
+    const a = img('carabao_roadside'), c = img('carabao_calf'); if (!a) return;
+    blitImg(a, project(z, x), 1.05 * a.naturalWidth / a.naturalHeight * 1.0, x > 0);
+    if (c) blitImg(c, project(z - 0.9, x + (x > 0 ? -0.95 : 0.95)), 0.63 * c.naturalWidth / c.naturalHeight, x > 0);
+  }
+  let coastVis = 0, haze = null, hazeKey = '';
+  function guimaras(alpha) {                              // a low, hazy island ridge on the far-right horizon: fixed in the distance
+    if (alpha < 0.01) return;
+    const x0 = W * 0.54, x1 = W * 1.02, hh = H * 0.045;
+    ctx.save(); ctx.globalAlpha = alpha;
+    // open the far-right horizon: the backdrop's far shore gives way to haze over the sea (feathered on the left and top)
+    const bh = Math.ceil(H * 0.085), key = W + 'x' + bh;
+    if (hazeKey !== key) {                                // cached: vertical haze, feathered on the left
+      hazeKey = key; haze = document.createElement('canvas'); haze.width = Math.ceil(W * 0.52); haze.height = bh + 2; const c = haze.getContext('2d');
+      const hg = c.createLinearGradient(0, 0, 0, bh + 2); hg.addColorStop(0, 'rgba(198,222,236,0)'); hg.addColorStop(0.45, 'rgba(198,222,236,.92)'); hg.addColorStop(1, '#c6dcea'); c.fillStyle = hg; c.fillRect(0, 0, haze.width, haze.height);
+      const xg = c.createLinearGradient(0, 0, W * 0.1, 0); xg.addColorStop(0, 'rgba(0,0,0,0)'); xg.addColorStop(1, '#000'); c.globalCompositeOperation = 'destination-in'; c.fillStyle = xg; c.fillRect(0, 0, haze.width, haze.height);
+    }
+    ctx.drawImage(haze, W * 0.49, HZ - bh);
+    const gr = ctx.createLinearGradient(0, HZ - hh, 0, HZ + 2); gr.addColorStop(0, '#8ea6b8'); gr.addColorStop(1, '#a9bccb'); ctx.fillStyle = gr;
+    ctx.beginPath(); ctx.moveTo(x0, HZ + 2);
+    for (let i = 0; i <= 40; i++) { const f = i / 40, x = x0 + (x1 - x0) * f, y = HZ - hh * (0.35 + 0.45 * Math.sin(f * 3.1) + 0.2 * Math.sin(f * 11 + 1) * Math.sin(f * 3.1)); ctx.lineTo(x, y); }
+    ctx.lineTo(x1, HZ + 2); ctx.fill(); ctx.restore();
+  }
+  // the long Bago bridge (deck, median, parapets, brown river) and the Valladolid sea + seawall, all ground-level strips
+  function fields4(travel) {
+    for (const [a, b] of ranges(travel, Z => Z.river)) {
+      qd(-60, -1.75, a, b + 0.05, '#86683f'); qd(1.75, 60, a, b + 0.05, '#86683f');                       // brown river, lighter with distance
+      qd(-60, -1.75, Math.max(a, 30), b + 0.05, '#a08458'); qd(1.75, 60, Math.max(a, 30), b + 0.05, '#a08458');
+      qd(-5.3, -2.05, a, b, '#55504c');                                   // the other carriageway, beyond the median
+      qd(-2.05, -1.62, a, b, '#d8d2c4', 0, 0); qd(-1.7, -1.62, a, b, '#f2c230');   // raised median + yellow edge
+      wall(-1.62, a, b, 0, 0.16, '#c9c2b2'); qd(-2.05, -1.62, a, b, '#e4ddcf', 0.16, 0.16);
+      for (const [x, s] of [[1.72, 1], [-5.35, -1]]) { wall(x, a, b, 0, 0.4, '#cfcabe'); wall(x, a, b, 0.3, 0.4, '#e8e3d6'); qd(x, x + s * 0.16, a, b, '#efe9dc', 0.4, 0.4); qd(x - s * 0.1, x, a, b, '#f2c230'); }
+      for (let wz = Math.ceil((travel + a) / 3.5) * 3.5; wz < travel + b; wz += 3.5) { const z = wz - travel; if (z < 1 || z > 70) continue; const h = hash(wz); for (const s of [-1, 1]) { const x0 = s > 0 ? 2.6 + h * 6 : -7 - h * 6; qd(x0, x0 + 1.6 + h * 2, z, z + 0.22, 'rgba(235,215,170,.35)'); } }   // current lines
+    }
+    for (const [a, b0] of ranges(travel, Z => Z.sea)) {
+      const b = b0 > 125 ? 3000 : b0;                     // open sea runs on to the horizon
+      qd(2.25, 900, a, b + 0.05, '#3f8fc8'); qd(2.25, 900, Math.max(a, 45), b + 0.05, '#79b6dc'); qd(2.25, 900, Math.max(a, 160), b + 0.05, '#a9cfe4');
+      for (let wz = Math.ceil((travel + a) / 4) * 4; wz < travel + b; wz += 4) { const z = wz - travel; if (z < 1 || z > 50) continue; const h = hash(wz); qd(3 + h * 8, 4 + h * 8, z, z + 0.18, 'rgba(255,255,255,.5)'); }
+      wall(2.05, a, b, 0, 0.42, '#5fb3b0'); wall(2.05, a, b, 0.32, 0.42, '#f4efe2'); qd(2.05, 2.25, a, b, '#e6e0cf', 0.42, 0.42);
+    }
+  }
+
   /* ---------------- world layers (called by the renderer) ---------------- */
   // flat rice paddies: flooded fields with rows of rice and low dikes, laid on the ground in perspective
   function drawFields(travel) {
+    if (ED4) fields4(travel);
     const quad = (x0, x1, za, zb, col) => { const a = project(za, x0), b = project(za, x1), c = project(zb, x1), d = project(zb, x0); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.fill(); };
     const step = 2;
     for (let wz = Math.floor((travel - 2) / step) * step; wz < travel + 120; wz += step) {
@@ -392,7 +703,7 @@ const ROUTE = (() => {
     // grid-based decor from the zone at each world position
     for (let wz = Math.ceil((travel - 3) / 8.5) * 8.5; wz < travel + 90; wz += 8.5) {
       const Z = zoneAt(wz), z = wz - travel, i = Math.round(wz / 8.5);
-      if (Z.houses && img('silay_house')) for (const s of [-1, 1]) { const zz = z + (s > 0 ? 4.2 : 0); push(zz, () => blitImg(img('silay_house'), project(zz, s * lat(3.15)), narrow() ? 2.6 : 3.2, s < 0)); }
+      if (Z.houses && img('silay_house')) for (const s of [-1, 1]) { if (ED4 && hash(i * 3.7 + s) < 0.22) continue; const zz = z + (s > 0 ? 4.2 : 0) + (ED4 ? (hash(i * 5.1 + s) - 0.5) * 3 : 0); push(zz, () => blitImg(img('silay_house'), project(zz, s * lat(3.15 + (ED4 ? hash(i + s) * 0.5 : 0))), narrow() ? 2.6 : 3.2, s < 0)); }
       if (Z.lamps) for (const s of [-1, 1]) { const zz = z + (s > 0 ? 2 : 6); if (!Z.houses || true) push(zz, () => lamp(zz, s * 2.3)); }
       if (Z.veg === 'paddy' && hash(i * 1.7) > 0.45) { const s = hash(i * 2.3) > 0.5 ? 1 : -1, zz = z + 5; push(zz, () => NEGROS.tree(project(zz, s * 3.2), 1.15, s > 0)); }
       if (Z.veg === 'city' && hash(i * 4.1) > 0.4) { const s = hash(i * 1.1) > 0.5 ? 1 : -1, zz = z + 3; push(zz, () => NEGROS.tree(project(zz, s * lat(3.6)), 0.9, s > 0)); }
@@ -400,7 +711,7 @@ const ROUTE = (() => {
     for (let wz = Math.ceil((travel - 3) / 2.4) * 2.4; wz < travel + 80; wz += 2.4) {   // foothill forest: tall trees close on both verges
       const Z = zoneAt(wz); if (Z.veg !== 'forest') continue;
       const i = Math.round(wz / 2.4), z = wz - travel;
-      for (const s of [-1, 1]) { const h = hash(i * 3.3 + s); if (!Z.dense && h < 0.55) continue; const zz = z + h * 1.2; push(zz, () => NEGROS.tree(project(zz, s * (2.55 + h * 1.4)), 1.05 + h * 0.5, s > 0)); }
+      for (const s of [-1, 1]) { const h = hash(i * 3.3 + s); if (!Z.dense && h < 0.55) continue; if (Z.gapR && s > 0) continue; const zz = z + h * 1.2; push(zz, () => NEGROS.tree(project(zz, s * (2.55 + h * 1.4)), 1.05 + h * 0.5, s > 0)); }
     }
     for (let wz = Math.ceil((travel - 2) / 1.9) * 1.9; wz < travel + 50; wz += 1.9) {   // festival spectators on the sidewalks
       const Z = zoneAt(wz); if (!Z.crowd) continue;
@@ -409,13 +720,15 @@ const ROUTE = (() => {
     }
     for (const L of LANDS) {
       const z = wzOf(L.t) - travel, im = img(L.key); if (!im) continue;
-      push(z, () => blitImg(im, project(z, lat(L.x)), L.w * (narrow() && Math.abs(L.x) > 5 ? 0.8 : 1)));
+      push(z, () => blitImg(im, project(z, lat(L.x)), L.w * (narrow() && Math.abs(L.x) > 5 ? 0.8 : 1), L.flip));
     }
     for (const f of FLAGS) { const z = wzOf(f) - travel; push(z, () => flags(z)); }
-    // signs: Ma-ao, and an advance warning before each damaged bridge lane
-    { const z = wzOf(160) - travel; push(z, () => roadSign(z, 2.5, [['MA-AO', 0.27], ['Bago City ▸', 0.15]], '#1f7a3f', '#ffffff', 1.4)); }
-    // the Ma-ao paddies as two distant vistas (the fields beside the road are drawn flat, on the ground)
-    for (const [tt, x] of [[166, -10.5], [188, 10.5], [209, -10.5]]) { const z = wzOf(tt) - travel, im = img('maao_rice_paddy'); if (im) push(z + 20, () => blitImg(im, project(z + 20, lat(x)), 11, x > 0)); }
+    if (!ED4) {
+      // signs: Ma-ao, and an advance warning before each damaged bridge lane
+      { const z = wzOf(160) - travel; push(z, () => roadSign(z, 2.5, [['MA-AO', 0.27], ['Bago City ▸', 0.15]], '#1f7a3f', '#ffffff', 1.4)); }
+      // the Ma-ao paddies as two distant vistas (the fields beside the road are drawn flat, on the ground)
+      for (const [tt, x] of [[166, -10.5], [188, 10.5], [209, -10.5]]) { const z = wzOf(tt) - travel, im = img('maao_rice_paddy'); if (im) push(z + 20, () => blitImg(im, project(z + 20, lat(x)), 11, x > 0)); }
+    } else items4(travel, push);
     for (const B of BRIDGES) {
       const z = wzOf(B.c) - B.len / 2 - 24 - travel, txt = B.gap === 0 ? 'MIDDLE LANE OUT' : B.gap < 0 ? 'LEFT LANE OUT' : 'RIGHT LANE OUT';
       push(z, () => roadSign(z, B.gap > 0 ? -2.5 : 2.5, [['⚠ BRIDGE', 0.22], [txt, 0.13]], '#ffcc1f', '#2a2100', 1.45));
@@ -423,11 +736,43 @@ const ROUTE = (() => {
     { const z = wzOf(LEN) - travel; push(z, () => drawFinish(z)); }
     return out;
   }
+  function items4(travel, push) {
+    // roadside decor by zone
+    for (let wz = Math.ceil((travel - 3) / 4.6) * 4.6; wz < travel + 90; wz += 4.6) {
+      const Z = zoneAt(wz), z = wz - travel, i = Math.round(wz / 4.6);
+      if (Z.market) {
+        push(z, () => shopfront(z, lat(-3.7), i, Z.castellana && i % 4 === 0 ? 'LA CASTELLANA PUBLIC MARKET' : i % 5 === 0 ? 'MURCIA PUBLIC MARKET' : ''));
+        if (hash(i * 2.3) > 0.35) push(z + 2.3, () => fruitStand(z + 2.3, 2.75, i));
+      }
+      if (Z.coastal && hash(i * 4.4) > (Z.sea ? 0.3 : 0.45) && img('coastal_house')) { const zz = z + hash(i) * 2.5; push(zz, () => blitImg(img('coastal_house'), project(zz, lat(-3.5 - hash(i * 7) * 0.8)), 3.0, hash(i * 9) > 0.5)); }
+      if (Z.coastal && !Z.sea && hash(i * 6.6) > 0.5 && img('coastal_house')) { const zz = z + 1.5; push(zz, () => blitImg(img('coastal_house'), project(zz, lat(3.6)), 3.0, true)); }
+      if (Z.sea && hash(i * 8.1) > 0.35) { const zz = z + 1.2 + hash(i) * 2; push(zz, () => palm(zz, lat(-2.55 - hash(i * 3) * 0.5), i)); }
+      if (Z.sea && i % 4 === 0 && img('seawall_post')) push(z, () => blitImg(img('seawall_post'), project(z, 2.2), 0.62));
+    }
+    for (let wz = Math.ceil((travel - 3) / 12) * 12; wz < travel + 90; wz += 12) { const Z = zoneAt(wz); if (Z.river) { const z = wz - travel; push(z, () => bridgeLamp(z)); } }
+    // the bridge ends: abutment blocks where the parapets stop
+    if (RIVER) for (const tt of RIVER) { const z = wzOf(tt) - travel; push(z, () => { for (const x of [1.72, -5.35]) { const p = project(z, x), q = project(z, x, 0.7), u = p.u; ctx.fillStyle = '#cfc8b8'; ctx.fillRect(p.x - u * 0.16, q.y, u * 0.32, p.y - q.y); } }); }
+    // landmarks drawn by the game
+    { const z = wzOf(124) - travel; push(z, () => carabaoPair(z, lat(-3.3))); }
+    { const z = wzOf(271) - travel; push(z, () => falls(z, lat(6.2))); }
+    { const z = wzOf(292) - travel; push(z, () => cross(z, lat(-7.5))); }
+    { const z = wzOf(143) - travel; push(z, () => arch(z, lat(3.8), 'BAGO CITY', 'PLAZA', '#2f6db0')); }
+    { const z = wzOf(349) - travel; push(z, () => arch(z, lat(-3.6), 'CANLAON CITY', 'WELCOME TO', '#1f7a3f')); }
+    // place-name signs and green distance signs (virtual km to the next stop and to Canlaon City)
+    STAGES.forEach((st, i) => {
+      if (i === 0) return;
+      const z0 = wzOf(st.t0 + 1) - travel;
+      if (!st.notStop && st.key !== 'canlaon') push(z0, () => roadSign(z0, 2.5, [[st.name.toUpperCase(), 0.22], [st.key === 'maao' ? 'Bago City' : 'Negros Occidental', 0.12]], '#ffffff', '#1d3557', 1.55));
+      const prev = STAGES[i - 1], zd = wzOf(prev.t0 + (st.t0 - prev.t0) * 0.45) - travel, fin = STAGES[STAGES.length - 1];
+      push(zd, () => roadSign(zd, -2.5, [[`${st.name}  ${Math.max(1, st.km - prev.km)} km`, 0.15], [`Canlaon City  ${fin.km - prev.km} km`, 0.13]], '#1f7a3f', '#ffffff', 1.9));
+    });
+  }
   // flat route obstacles (potholes) and props drawn from the object list
   function drawObstacle(o) {
     const p = project(o.z, o.lane), u = p.u;
     if (o.z < -2.5) return true;
     if (o.art === 'gap') return true;                    // drawn as part of the bridge deck
+    if (o.art === 'canecart') { cart(o); return true; }
     if (o.art === 'pothole') {
       const im = img('pothole'); if (!im) return false;
       const a = project(o.z + 0.55, o.lane), b = project(o.z - 0.55, o.lane), w = u * 0.95;
@@ -472,6 +817,12 @@ const ROUTE = (() => {
       ctx.save(); ctx.globalCompositeOperation = 'multiply';
       const gr = ctx.createLinearGradient(0, 0, 0, HZ + 2); gr.addColorStop(0, rgb(top)); gr.addColorStop(1, rgb(hz));
       ctx.fillStyle = gr; ctx.fillRect(0, 0, W, HZ + 2); ctx.restore();
+    }
+    if (ED4) {                                            // Guimaras: fades in while the sea is in view ahead
+      // how much open sea lies ahead (from the route position, so it is the same every frame rate)
+      let n = 0; if (live()) for (let d = 10; d <= 120; d += 10) if (zoneAt(g.travel + d).sea) n++;
+      coastVis = Math.min(1, n / 6);
+      guimaras(coastVis);
     }
     if (L.stars > 0.01) {
       const info = NEGROS.skyInfo(), sc = stars(info);
@@ -555,10 +906,11 @@ const ROUTE = (() => {
   // keep the runner on the planned route: after a chase (or slow-mo) the pace eases back until places
   // arrive on time again, so the light, the missions and the landmarks stay in step
   function paceTarget() {
-    if (!live() || g.chase) return VREF;
+    const v = paceAt(live() ? rt() : 0);
+    if (!live() || g.chase) return v;
     const err = wzOf(rt()) - g.travel;
-    return VREF * Math.max(0.8, Math.min(1.25, 1 + err / (VREF * 3)));
+    return v * Math.max(0.8, Math.min(1.25, 1 + err / (v * 3)));
   }
-  return { drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
+  return { drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
     STAGES, STOPS, OBST, BRIDGES, LANDS, CLEAR, wzOf, get stops() { return S ? S.stops : []; }, get flies() { return S ? S.flies : []; } };
 })();

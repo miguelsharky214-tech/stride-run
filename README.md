@@ -224,7 +224,37 @@ A scenic workout mode on `/v2/` (mode card **Negros Heritage Run · 6 min**). Th
 - **Art:** `src/assets/negros/` holds the kit's 14 WebP files plus four cut from the landmark atlas: `cathedral_silay`, `church_bacolod`, `locomotive` and `produce_stall`. The game loads the base set and the current and next stage's images on demand, from `negros-assets/` next to the page.
 - **Music:** "Talisay Fields Jog" (6:00, `negros-assets/talisay_fields_jog.mp3`) follows the active clock and pauses with the game. The preview plays the first 90 s and fades out. If a browser blocks autoplay, the built-in music plays instead.
 
-## v4 · Negros edition (`/v4/`)
+## Stride Run V4 (`/v4/`)
+`build.py` also writes `out/v4/`: the same game with `SR_EDITION = "v4"`, titled **Stride Run V4**. Version 1 (site root) and `/v2/` are not changed by it.
+
+**Launch:** open `https://miguelsharky214-tech.github.io/stride-run/v4/` (or, locally, `python3 build.py out && cd out && python3 -m http.server 8000`, then `http://localhost:8000/v4/`). Pick a player, then **Negros Heritage Run · 6 min** (the default) or **Quick Negros route · 90 s**. Keyboard: ←/→ change lane, ↑/Space jump, ↓ duck, H hands up (smash), J K J K pump arms, Esc pause. With a camera, the v1/v2 body moves are used: step, jump, squat, hands up, arm pump.
+
+**The route (active time, Silay → Canlaon City, 118 virtual km):**
+
+| Time | Stop | What you see and do |
+|---|---|---|
+| 0:00 | Silay · sunrise | ancestral houses spaced unevenly, banderitas, plaza and cathedral dome; one pothole once you have settled in; 12-coin mission |
+| 0:26 | Talisay | tall cane; a gap reveals The Ruins; one fallen cane bundle; 2 clean moves |
+| 0:48 | Bacolod · midday | bandstand, inasal, MassKara dancers, flags, Capitol Lagoon; the parade and lagoon stretch has golden mangoes only |
+| 1:31 | Murcia | public market street, fruit stands, foothills behind; carabao chase from Normal |
+| 1:55 | Ma-ao | flat rice paddies, canals, big trees, an adult carabao and calf at the paddy edge, farm bridge with a missing plank marked early |
+| 2:21 | Bago City | town, plaza gate, then the long Bago bridge (2:28): brown river both sides, low rails, yellow median, lamps, a coin pace line, no obstacles |
+| 2:46 | Valladolid | rails end, an avenue of trees, then the sea opens on the right: seawall, red-roof houses and palms on the left, Guimaras faint on the far-right horizon; no obstacles for 24 s+; arm-pump mission (carabao chase here on Hard) |
+| 3:34 | La Carlota | cane, cane carts to dodge, plaza; the runaway carabao (every intensity) |
+| 4:04 | La Castellana · sunset | public market (smash 3 crates), Mandayao Falls framed by dark foliage, the giant cross at Mandayao Panorama Park, cane drops away to show Kanlaon at a coral sunset; obstacle-free |
+| 5:05 | Kanlaon foothills · night | stars in the canopy, fireflies away from the lanes, timber bridge with a marked gap; fades toward dawn after 5:35 |
+| 5:45 | Canlaon City · dawn | produce stalls, Welcome to Canlaon City gate, finish under banderitas; the last 15 s are clear, then the summary |
+
+- **Road signs:** a white place-name sign at each town, and green distance signs before it ("Bago City 8 km · Canlaon City 69 km").
+- **Gradually faster:** the pace builds steadily by stage, up to +45% near the foothills, with an easier stretch on the bridge and the coast and a calm finish. A pace keeper keeps places on time, including through chases.
+- **Every row leaves a sidestep lane.** Jumps, ducks and smashes earn bonus points, but you can always step around. Warnings appear about 2.5 s ahead.
+- **Cane carts** (wooden carts loaded with cut sugarcane) are lane blocks: move around them. They can't be smashed.
+- **Missions and stars:** one mission per stop (Silay 12 coins · Talisay 2 clean moves · Bacolod 8 golden mangoes · Murcia 12 coins · Ma-ao no hits on the farm bridge · Bago 16 coins on the long bridge · Valladolid 30 arm pumps · La Carlota outrun the carabao · La Castellana smash 3 crates · night bridge no hits). Each stop scores up to 3 stars, 30 in all.
+- **Intensity:** Easy, Normal (the default) or Hard. Carabao chases: La Carlota on every intensity, Murcia from Normal, Valladolid on Hard.
+- **Quick Negros route (90 s):** the same route, light and landmarks, compressed, with fewer obstacles.
+- **Art:** `carabao_chase.webp` is a 4-frame rear-view gallop (1024×256) for the chase; `carabao_roadside`/`carabao_calf` stand in Ma-ao; `coastal_house` and `seawall_post` line Valladolid. Assets load per stage, and the next stage is preloaded.
+
+### Earlier v4 notes
 `build.py` also writes `out/v4/`: the same game with `SR_EDITION = "v4"`. Version 1 (site root) and `/v2/` are not changed by it.
 - **Painted Negros look in every mode:** the kid, cane, fences, barricades and sky.
 - **The six-minute Negros Heritage Run comes first.** Mode cards, in order: Negros Heritage Run · 6 min, Quick Negros route · 90 s, then the v1/v2 modes (Endless, 2- and 5-minute workouts, Race to Mt. Kanlaon, 400 m dash, Carabao sprint). Leaderboard tabs follow the same order.
