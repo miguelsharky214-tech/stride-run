@@ -273,6 +273,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .hud .rbar u{position:absolute;left:0;top:0;bottom:0;background:var(--mint);border-radius:99px}
 .hud .rbar s{position:absolute;top:-.25em;width:.3em;height:1.05em;margin-left:-.15em;background:rgba(255,255,255,.85);border-radius:.2em}
 .hud .pace b{min-width:4.2em;text-align:right;font-variant-numeric:tabular-nums}
+.spacerow{display:flex;align-items:center;gap:1em;flex-wrap:wrap;margin:.4em 0 .2em}.spacerow b{font-weight:900}
 </style>
 </head>
 <body>
@@ -390,11 +391,12 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   <div class="card sc-card wide">
     <div class="steps" data-at="2"></div>
     <div id="tutSpace">
-      <h2 class="h">How much room do you have?</h2>
-      <p class="lead">This sets how you change lanes in the game.</p>
+      <h2 class="h">How do you want to play?</h2>
+      <p class="lead">You can change this any time in Game settings.</p>
       <div class="bigchoices">
-        <button class="choice" data-space="normal"><b>Room to step sideways</b><span>Take a step left or right to switch lanes</span></button>
-        <button class="choice" data-space="small"><b>Small space</b><span>Next to a desk or in a small room: just lean left or right</span></button>
+        <button class="choice" data-space="seated"><b>🪑 Seated</b><span>Sit in front of the camera (head to chest). Lean to change lanes, hands up to hop, dip your head to duck, pump your arms to run.</span></button>
+        <button class="choice" data-space="small"><b>Small space</b><span>Standing next to a desk or in a small room: lean left or right to change lanes</span></button>
+        <button class="choice" data-space="normal"><b>Room to step sideways</b><span>Standing with space: step left or right, jump and duck with your whole body</span></button>
       </div>
     </div>
     <div id="tutMoves" hidden>
@@ -428,10 +430,10 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       <button class="choice" data-m="dash"><b>400 m dash</b><span>About a minute, all-out. Beat your ghost!</span></button>
       <button class="choice" data-m="sprint"><b>Carabao sprint</b><span>4 minutes of sprint intervals: pump your arms to outrun a runaway carabao.</span></button>
     </div>
+    <div class="spacerow"><b>How you play</b><div class="seg2" id="optSpace"><button data-space="seated">🪑 Seated</button><button data-space="small">Small space</button><button data-space="normal">Standing</button></div></div>
     <div class="toggles" id="toggles">
       <button class="tog" data-o="warm"><i></i><b>Quick warm-up</b><span>45 s of stretches before your first game of the session. Skip any time.</span></button>
       <button class="tog" data-o="march"><i></i><b>March to run</b><span>March or jog in place to make your runner go</span></button>
-      <button class="tog" data-o="small"><i></i><b>Small space</b><span>Lean instead of stepping to change lanes</span></button>
       <button class="tog" data-o="fullSquat"><i></i><b>Full squat to duck</b><span>Off: just dip your head and shoulders to duck. On: bend your knees and squat (more workout).</span></button>
     </div>
     <div class="row end"><button id="optBack">Back</button><span class="handsnote">or raise both hands</span><button class="big" id="optNext">Save &amp; continue</button></div>
@@ -448,6 +450,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       <div><label>Graphics</label><div class="seg2" id="setQuality"><button data-v="auto">Auto</button><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div></div>
       <div><label>Music</label><div class="seg2" id="setMusic"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
       <div><label>Sound effects</label><div class="seg2" id="setSfx"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+      <div><label>How you play <small id="setSpaceWho"></small></label><div class="seg2" id="setSpace"><button data-space="seated">🪑 Seated</button><button data-space="small">Small space</button><button data-space="normal">Standing</button></div><p class="hint">Seated: lean to change lanes, hands up to hop, dip your head to duck, pump your arms to run.</p></div>
       <div><label>Carabao chases</label><div class="seg2" id="setChase"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="hint">Now and then a runaway carabao chases you: pump your arms to escape. (Always on in Carabao sprint.)</p></div>
       <div><label>Reduced motion</label><div class="seg2" id="setReduced"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="hint">Less camera shake, flashing and screen movement.</p></div>
       <div class="wide"><label>Smoother on laptops</label>
@@ -577,7 +580,7 @@ const MODES = { endless: { label: 'Endless', secs: 0 }, w2: { label: '2-min work
   race: { label: 'Race to Mt. Kanlaon', secs: 0, race: 2000, m: 1200 }, dash: { label: '400 m dash', secs: 0, race: 667, m: 400 } };
 const M_PER_UNIT = 0.6;              // world units → metres shown to players
 const COLOURS = ['#ff7a2e', '#ff4f73', '#18a9a0', '#3b82f6', '#8b5cf6', '#22a95b', '#e0a100'];
-const DEFAULT_OPTS = { warm: true, march: false, small: false, fullSquat: false };   // fullSquat off = head duck
+const DEFAULT_OPTS = { warm: true, march: false, small: false, fullSquat: false, seated: false };   // fullSquat off = head duck; seated = Seat mode   // fullSquat off = head duck
 
 let profiles = store.get('sr.profiles', []);
 if (!Array.isArray(profiles)) profiles = [];
@@ -677,12 +680,21 @@ async function postScore(entry) {
 document.querySelectorAll('#boardMode button').forEach(b => b.addEventListener('click', () => { boardMode = b.dataset.bm; renderBoard(); }));
 document.querySelectorAll('#boardPeriod button').forEach(b => b.addEventListener('click', () => { boardPeriod = b.dataset.bp; renderBoard(); }));
 
+const spaceOf = () => opts.seated ? 'seated' : opts.small ? 'small' : 'normal';
+const duckMode = () => opts.seated || !opts.fullSquat ? 'head' : 'squat';
+function setSpace(sp) { opts.seated = sp === 'seated'; opts.small = sp === 'small'; applyOpts(); }
 function applyOpts() {
   document.querySelectorAll('#toggles .tog').forEach(b => { b.classList.toggle('on', !!opts[b.dataset.o]); b.setAttribute('aria-pressed', !!opts[b.dataset.o]); });
   document.querySelectorAll('#modeCards .choice').forEach(b => { b.classList.toggle('on', b.dataset.m === mode); b.setAttribute('aria-checked', b.dataset.m === mode); });
-  if (typeof webcam !== 'undefined' && webcam) { webcam.setSmallSpace(opts.small); webcam.setDuckMode(opts.fullSquat ? 'squat' : 'head'); }
-  if (typeof sendPhone === 'function') sendPhone({ type: 'settings', small: opts.small, duck: opts.fullSquat ? 'squat' : 'head' });
-  const dk = document.querySelector('#check [data-k=duck]'); if (dk) dk.textContent = opts.fullSquat ? 'Squat' : 'Duck';
+  if (typeof webcam !== 'undefined' && webcam) { webcam.setSmallSpace(opts.small); webcam.setSeated(opts.seated); webcam.setDuckMode(duckMode()); }
+  if (typeof sendPhone === 'function') sendPhone({ type: 'settings', small: opts.small, seated: !!opts.seated, duck: duckMode() });
+  const dk = document.querySelector('#check [data-k=duck]'); if (dk) dk.textContent = duckMode() === 'squat' ? 'Squat' : 'Duck';
+  const jk = document.querySelector('#check [data-k=jump]'); if (jk) jk.hidden = !!opts.seated;
+  const sk = document.querySelector('#check [data-k=stride]'); if (sk) sk.hidden = !!opts.seated;
+  document.querySelectorAll('[data-space]').forEach(b => b.classList.toggle('on', b.dataset.space === spaceOf()));
+  const fs = document.querySelector('#toggles .tog[data-o=fullSquat]'); if (fs) fs.hidden = !!opts.seated;
+  const mt = document.querySelector('#toggles .tog[data-o=march] b'); if (mt) mt.textContent = opts.seated ? 'Pump arms to run' : 'March to run';
+  const ms = document.querySelector('#toggles .tog[data-o=march] span'); if (ms) ms.textContent = opts.seated ? 'Pump your arms to make your runner go: faster arms, faster runner' : 'March or jog in place to make your runner go';
   if (me) saveProfiles();
 }
 
@@ -892,7 +904,7 @@ function beginCountdown() {
   hideScenes(); $('over').hidden = true; $('hud').hidden = false; $('countWrap').hidden = false; dockPip();
   $('pace').hidden = !opts.march && !MODES[mode].race && !MODES[mode].sprint; $('paceKmh').textContent = ''; $('pace').firstElementChild.textContent = MODES[mode].race ? 'Speed' : 'Pace'; $('hStrides').hidden = !opts.march; $('nudge').hidden = true; $('nudge').textContent = 'March in place to run!';
   sendPhone({ type: 'mode', mode: 'play' });
-  if (opts.march && !MODES[mode].sprint && !MODES[mode].race) flash('MARCH TO RUN!', '#2fd99e');
+  if (opts.march && !MODES[mode].sprint && !MODES[mode].race) flash(opts.seated ? 'PUMP ARMS TO RUN!' : 'MARCH TO RUN!', '#2fd99e');
   if (MODES[mode].sprint) setTimeout(() => { if (state === 'play') flash('PUMP YOUR ARMS TO RUN!', '#ffd23f'); }, 3600);
   lastTick = 4; lastRecord = false; endedByLives = false;
   MUSIC.start();
@@ -991,12 +1003,13 @@ function input(e) {
     case 'step': { const t = Math.max(-1, Math.min(1, player.target + e.dir)); if (t !== player.target) { player.prevLane = player.target; player.laneT = clock; player.target = t; if (counting) { g.steps++; moveFeedback(e.dir < 0 ? '◀ LEFT' : 'RIGHT ▶'); } } break; }
     case 'jump': if (player.jy <= 0.02 && !player.duck) { player.jv = 3.7; player.jy = 0.01; player.take = 1; dust(8); sfx.jump(); if (counting) { g.jumps++; moveFeedback('JUMP'); } } break;
     case 'duck':
-      if (e.on && !player.duck) { player.duck = true; player.jv = Math.min(player.jv, -4); sfx.duck(); if (counting) { g.squats++; moveFeedback(opts.fullSquat ? 'SQUAT' : 'DUCK'); } }
+      if (e.on && !player.duck) { player.duck = true; player.jv = Math.min(player.jv, -4); sfx.duck(); if (counting) { g.squats++; moveFeedback(duckMode() === 'squat' ? 'SQUAT' : 'DUCK'); } }
       else if (!e.on && player.duck) { player.duck = false; player.duckOff = g.t; }
       break;
     case 'stride': if (counting) g.strides++; break;
     case 'pump': if (counting) g.pumps++; break;
     case 'hands':
+      if (opts.seated && player.jy <= 0.02 && !player.duck) { player.jv = 3.7; player.jy = 0.01; player.take = 1; dust(8); sfx.jump(); if (counting) g.jumps++; }   // Seat mode: hands up also hops
       player.smash = 1.0; if (counting) { g.hands++; moveFeedback('HANDS UP'); }
       for (const o of objs) if (o.kind === 'crate' && !o.done && o.z < 9 && o.z > -0.5) breakCrate(o);
       break;
@@ -1070,7 +1083,7 @@ function makeRoom(keep) {
   peer.on('connection', (c) => {
     if (phone && phone !== c) try { phone.close(); } catch (e) {}
     phone = c;
-    c.on('open', () => { setPhoneStatus('Phone connected — calibrating…', 'ok'); if (webcam) stopWebcam(); camStatus = camStatus || 'nobody'; if (me) { me.controller = 'phone'; saveProfiles(); } updateCameraUI(); sendPhone({ type: 'mode', mode: state }); sendPhone({ type: 'settings', small: opts.small, duck: opts.fullSquat ? 'squat' : 'head' }); });
+    c.on('open', () => { setPhoneStatus('Phone connected — calibrating…', 'ok'); if (webcam) stopWebcam(); camStatus = camStatus || 'nobody'; if (me) { me.controller = 'phone'; saveProfiles(); } updateCameraUI(); sendPhone({ type: 'mode', mode: state }); sendPhone({ type: 'settings', small: opts.small, seated: !!opts.seated, duck: duckMode() }); });
     c.on('data', (m) => {
       if (!m || typeof m.type !== 'string') return;
       if (m.type === 'status') {
@@ -1106,7 +1119,7 @@ async function startWebcam() {
         updateCameraUI();
       },
     });
-    webcam.setSmallSpace(opts.small); webcam.setDuckMode(opts.fullSquat ? 'squat' : 'head');
+    webcam.setSmallSpace(opts.small); webcam.setSeated(opts.seated); webcam.setDuckMode(duckMode());
     webcam.setGuide('upper');   // laptop webcams usually see head to waist
     camStatus = 'loading'; camText = 'Starting the camera… (allow camera access if your browser asks)';
     msg.textContent = 'Starting…'; msg.className = 'pipmsg';
@@ -1161,7 +1174,7 @@ function show(name) {
   if (name === 'tutorial') enterTutorial();
   if (name === 'options') applyOpts();
   if (name === 'menu') enterMenu();
-  if (name === 'settings') renderSettings();
+  if (name === 'settings') { renderSettings(); $('setSpaceWho').textContent = me ? '(' + me.name + ')' : ''; applyOpts(); }
   const first = $('sc-' + name).querySelector('input, .big:not([hidden]):not(:disabled)');
   if (first && name !== 'boot') setTimeout(() => first.focus({ preventScroll: true }), 50);
 }
@@ -1228,7 +1241,7 @@ function pickPlayer(p) {
 }
 function newPlayer() {
   setupNew = true;
-  me = { id: 'p' + Date.now(), name: '', colour: COLOURS[profiles.length % COLOURS.length], mode: 'endless', opts: Object.assign({}, DEFAULT_OPTS), controller: 'webcam', tutorialDone: false, isNew: true };
+  me = { id: 'p' + Date.now(), name: '', colour: COLOURS[profiles.length % COLOURS.length], mode: 'endless', opts: Object.assign({}, DEFAULT_OPTS, { seated: true }), controller: 'webcam', tutorialDone: false, isNew: true };   // most people play sitting / half-body
   opts = me.opts; mode = 'endless';
   show('name');
 }
@@ -1297,7 +1310,13 @@ $('noCam').addEventListener('click', () => {
 });
 
 // --- 3. move tutorial ---
-const TUT = () => [
+const TUT = () => opts.seated ? [
+  { k: 'left', fig: 'leanL', title: 'Lean to your left', text: 'Sitting tall, lean your head and shoulders to the left. This moves your runner one lane left.', key: '<kbd>←</kbd>', need: 1 },
+  { k: 'right', fig: 'leanR', title: 'Lean to your right', text: 'Now lean past the middle to the right. This moves your runner right.', key: '<kbd>→</kbd>', need: 1 },
+  { k: 'duck', fig: 'duckHead', title: 'Duck!', text: 'Quickly dip your head and shoulders down, then sit back up. This gets you under the banderitas.', key: '<kbd>↓</kbd>', need: 1 },
+  { k: 'hands', fig: 'up', title: 'Hands up!', text: 'Raise both hands above your head. In Seat mode this hops over hurdles AND smashes crates. It also starts the game.', key: '<kbd>H</kbd>', need: 1 },
+  { k: 'pump', fig: 'pump', title: 'Pump your arms', text: 'Swing your arms like a sprinter. In Seat mode this is how you run faster (sprints, races, "Pump arms to run").', key: 'press <kbd>J</kbd> and <kbd>K</kbd> in turn', need: 6 },
+] : [
   { k: 'jump', fig: 'jump', title: 'Jump!', text: 'Hop up off the floor. This clears the red hurdles.', key: '<kbd>↑</kbd> or <kbd>Space</kbd>', need: 1 },
   opts.fullSquat ? { k: 'duck', fig: 'squat', title: 'Squat down', text: 'Bend your knees and sit back, then stand up. This slides under the banderitas.', key: '<kbd>↓</kbd>', need: 1 }
     : { k: 'duck', fig: 'duckHead', title: 'Duck!', text: 'Quickly dip your head and shoulders down (like ducking under a branch), then come back up. This gets you under the banderitas.', key: '<kbd>↓</kbd>', need: 1 },
@@ -1312,10 +1331,10 @@ function enterTutorial() {
   tut = { list: TUT(), i: -1, n: 0, done: false, busy: false };
   $('tutSpace').hidden = false; $('tutMoves').hidden = true; $('tutNext').hidden = true; $('tutHands').hidden = true;
   $('tutSkip').hidden = false;
-  document.querySelectorAll('#tutSpace .choice').forEach(b => b.classList.toggle('on', (b.dataset.space === 'small') === !!opts.small));
+  document.querySelectorAll('#tutSpace .choice').forEach(b => b.classList.toggle('on', b.dataset.space === spaceOf()));
 }
 document.querySelectorAll('#tutSpace .choice').forEach(b => b.addEventListener('click', () => {
-  opts.small = b.dataset.space === 'small'; applyOpts();
+  setSpace(b.dataset.space);
   tut.list = TUT(); tut.i = 0; tut.n = 0;
   $('tutSpace').hidden = true; $('tutMoves').hidden = false;
   dockPip(); renderTutStep();
@@ -1361,6 +1380,7 @@ $('tutSkip').addEventListener('click', tutorialNext);
 
 // --- 4. options ---
 document.querySelectorAll('#modeCards .choice').forEach(b => b.addEventListener('click', () => { mode = me.mode = b.dataset.m; applyOpts(); renderBoard(); }));
+document.querySelectorAll('#optSpace button, #setSpace button').forEach(b => b.addEventListener('click', () => { if (me) setSpace(b.dataset.space); }));
 document.querySelectorAll('#toggles .tog').forEach(b => b.addEventListener('click', () => { opts[b.dataset.o] = !opts[b.dataset.o]; applyOpts(); }));
 function optionsNext() { saveProfiles(); setupNew = false; show('menu'); }
 $('optNext').addEventListener('click', optionsNext);
@@ -1371,7 +1391,7 @@ function enterMenu() {
   state = 'lobby';
   $('menuAvatar').outerHTML = avatarHTML(me).replace('class="avatar"', 'class="avatar" id="menuAvatar"');
   $('menuHi').textContent = `Ready, ${me.name}?`;
-  const chips = [MODES[mode].label, opts.warm ? (warmedUp ? 'Warmed up ✓' : 'Quick warm-up') : 'No warm-up', opts.march ? 'March to run' : null, opts.small ? 'Small space' : null].filter(Boolean);
+  const chips = [MODES[mode].label, opts.warm ? (warmedUp ? 'Warmed up ✓' : 'Quick warm-up') : 'No warm-up', opts.march ? (opts.seated ? 'Pump arms to run' : 'March to run') : null, opts.seated ? '🪑 Seated' : opts.small ? 'Small space' : null].filter(Boolean);
   $('menuChips').innerHTML = chips.map(c => `<span>${esc(c)}</span>`).join('');
   boardMode = mode; renderBoard(); updateCameraUI();
   sendPhone({ type: 'mode', mode: 'lobby' });
@@ -1824,14 +1844,14 @@ function drawChaser() {
 const RACE = { vmax: 15, full: 6, sample: 0.25 };
 const rateOf = (arr) => arr.filter(t => clock - t < 1.5).length / 1.5;
 function raceSpeed(dt) {
-  const r = g.race, effort = pumpRate() + rateOf(stepTimes);
+  const r = g.race, effort = opts.seated ? pumpRate() * 2 : pumpRate() + rateOf(stepTimes);   // seated: arms do all the work
   const target = r.done ? 0 : RACE.vmax * Math.min(1.2, effort / RACE.full);
   r.v += (target - r.v) * Math.min(1, dt * (target > r.v ? 2.2 : 1.4));
   r.stun = Math.max(0, r.stun - dt); r.effort = effort;
   $('pace').hidden = false; $('pace').firstElementChild.textContent = 'Speed';
   $('paceBar').style.width = Math.round(Math.min(1, r.v / (RACE.vmax * 1.2)) * 100) + '%';
   $('nudge').hidden = r.done || r.v > 1.5 || g.t < 1.2;
-  if (!$('nudge').hidden) $('nudge').textContent = camStatus ? 'Pump your arms or run in place to go!' : 'Mash J / K (arms) and R (steps) to run!';
+  if (!$('nudge').hidden) $('nudge').textContent = camStatus ? (opts.seated ? 'Pump your arms to go!' : 'Pump your arms or run in place to go!') : 'Mash J / K (arms) and R (steps) to run!';
   return r.v * (r.stun > 0 ? 0.35 : 1);
 }
 function raceStep(dt) {
@@ -1960,7 +1980,7 @@ function hit(kind) {
   if (player.inv > 0) return;
   if (g.race) {
     player.inv = 1.0; player.hitT = 0.5; g.hurt = 0.3; sfx.hit(); shake = QUALITY.reduced ? 0 : 0.25;
-    g.race.stun = 1.1; g.race.hits++; flash(kind === 'hurdle' ? 'JUMP!' : kind === 'bar' ? (opts.fullSquat ? 'SQUAT!' : 'DUCK!') : 'OOF! SLOWED', '#ff4f73'); return;
+    g.race.stun = 1.1; g.race.hits++; flash(kind === 'hurdle' ? (opts.seated ? 'HANDS UP!' : 'JUMP!') : kind === 'bar' ? (duckMode() === 'squat' ? 'SQUAT!' : 'DUCK!') : 'OOF! SLOWED', '#ff4f73'); return;
   }
   if (g.powers.shield > 0) {
     g.powers.shield = 0; player.inv = 1.0; sfx.pop(); flash('SHIELD SAVED YOU!', '#4aa8ff');
@@ -1969,7 +1989,7 @@ function hit(kind) {
   player.inv = 1.6; player.hitT = 0.5; g.hurt = 0.45; sfx.hit(); shake = QUALITY.reduced ? 0 : 0.35;
   if (g.combo >= 5) moveFeedback('COMBO LOST'); g.combo = 0;
   if (MODES[mode].secs) { g.points -= 40; flash('-40', '#ff4f73'); }
-  else { g.lives--; flash(kind === 'hurdle' ? 'JUMP!' : kind === 'bar' ? 'SQUAT!' : kind === 'block' ? 'MOVE!' : kind === 'carabao' ? 'CAUGHT!' : 'HALA!', '#ff4f73'); if (g.lives <= 0) setTimeout(() => { if (state === 'play') endRun(); }, 600); }
+  else { g.lives--; flash(kind === 'hurdle' ? (opts.seated ? 'HANDS UP!' : 'JUMP!') : kind === 'bar' ? (duckMode() === 'squat' ? 'SQUAT!' : 'DUCK!') : kind === 'block' ? 'MOVE!' : kind === 'carabao' ? 'CAUGHT!' : 'HALA!', '#ff4f73'); if (g.lives <= 0) setTimeout(() => { if (state === 'play') endRun(); }, 600); }
 }
 
 function activatePower(t) {
@@ -2064,7 +2084,12 @@ function updateGame(dt) {
   if (!$('pauseWrap').hidden) showPause('');
 
   g.t += dt;
-  if (opts.march && !g.race) {
+  if (opts.march && !g.race && opts.seated) {      // Seat mode: "Pump arms to run"
+    const pr = pumpRate(), target = pr < 0.7 ? 0 : Math.min(1.25, pr / 2.2);
+    runFactor += (target - runFactor) * Math.min(1, dt * 4);
+    $('paceBar').style.width = Math.round(Math.min(1, runFactor / 1.25) * 100) + '%';
+    $('nudge').hidden = runFactor > 0.2; if (!$('nudge').hidden) $('nudge').textContent = 'Pump your arms to run!';
+  } else if (opts.march && !g.race) {
     const nowS = performance.now() / 1000;
     const recent = strideTimes.filter(t => nowS - t < 2);
     const idle = strideTimes.filter(t => nowS - t < 1.5).length < 2;      // need 2 steps in 1.5 s to move
@@ -2381,8 +2406,9 @@ function drawLabel(r) {
   if (r.z > 34) return;
   if (r.z < 5) return;
   const p = project(r.z, 0, 1.35), size = Math.min(H * (r.big ? 0.065 : 0.05), Math.max(14, p.u * (r.big ? 0.3 : 0.22)));
-  const KEYS = { 'JUMP': 'JUMP  ↑', 'SQUAT': 'SQUAT  ↓', 'DUCK': 'DUCK  ↓', 'MOVE': 'MOVE  ← →', 'HANDS UP!': 'HANDS UP!  (H)', 'JUMP FOR MANGOES': 'JUMP FOR MANGOES  ↑' };
-  const base = r.text === 'SQUAT' && !opts.fullSquat ? 'DUCK' : r.text;
+  const KEYS = { 'HANDS UP FOR MANGOES': 'HANDS UP FOR MANGOES  (H)', 'JUMP': 'JUMP  ↑', 'SQUAT': 'SQUAT  ↓', 'DUCK': 'DUCK  ↓', 'MOVE': 'MOVE  ← →', 'HANDS UP!': 'HANDS UP!  (H)', 'JUMP FOR MANGOES': 'JUMP FOR MANGOES  ↑' };
+  const SEAT = { 'JUMP': 'HANDS UP!', 'JUMP FOR MANGOES': 'HANDS UP FOR MANGOES' };
+  const base = r.text === 'SQUAT' && duckMode() === 'head' ? 'DUCK' : opts.seated && SEAT[r.text] ? SEAT[r.text] : r.text;
   const text = !camStatus && KEYS[base] ? KEYS[base] : base;   // keyboard players see which key to press
   ctx.font = `${size}px 'Lilita One', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const w = ctx.measureText(text).width + size;
