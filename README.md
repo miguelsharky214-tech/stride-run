@@ -200,3 +200,26 @@ The same game drawn in real 3D with Three.js, in a bright cartoon style: a road 
 - **Speed:** about 110k triangles and 140 draw calls at High. If Low quality at its lowest render scale still can't hold 40 fps, the game switches back to 2D by itself. If WebGL isn't available, it plays in 2D.
 - **Three.js:** a trimmed r187 bundle, `src/vendor/three-lite.mjs` (MIT licence, 545 KB, about 140 KB gzipped), rebuilt with `tools/build_three.sh`. It is loaded only by `3d.html`.
 - **Not yet in 3D:** the phone close-up view (3D always uses the behind-the-runner camera), the race ghost and finish line (still 2D overlays), and the other Kanlaon route sections.
+
+#### Negros Heritage Run (six-minute virtual route) and the 90-second preview
+A scenic workout mode on `/v2/` (mode card **Negros Heritage Run · 6 min**). The same route runs in `/v2/negros.html`, four times faster.
+
+| Active time | Stop | Light | What happens |
+|---|---|---|---|
+| 0:00–0:40 | Silay | sunrise | Heritage houses with a banderitas strand, a pothole in one lane, then the plaza opens on San Diego Pro-Cathedral |
+| 0:40–1:20 | Talisay | morning | Tall cane, one cut-cane bundle to sidestep, a break in the cane reveals The Ruins across a lawn |
+| 1:20–2:35 | Bacolod | midday | Two barricades on the approach, then the bandstand and San Sebastian Cathedral, an inasal stall, the MassKara dancer and spectators under three strands, and the Capitol lagoon across the water (all clear) |
+| 2:35–3:25 | Bago via Ma-ao | afternoon | A Ma-ao sign, rice paddies, irrigation canals and big shade trees; a farm bridge with the **middle** lane damaged |
+| 3:25–4:15 | La Carlota | late afternoon | Paddies turn to cane, the old cane locomotive, a pothole, and the plaza checkpoint under one strand (clear) |
+| 4:15–5:05 | La Castellana | sunset → dusk | A low branch to duck or sidestep; the cane drops away to show Mt. Kanlaon on a coral horizon; the sky cools to violet and stars appear |
+| 5:05–5:45 | Kanlaon foothills | starlit night → predawn | Fireflies between dark trunks, then a timber bridge with the **left** lane damaged (warning sign, chevrons and moonlit edges); stars fade and a gold strip widens |
+| 5:45–6:00 | Canlaon City | next morning | Produce stands, a finish strand and the finish line (clear); the summary shows all seven stops |
+
+**How it works**
+- **Active clock.** Everything is staged on the active workout time `g.t`, so pausing, or the camera losing you, freezes the journey and the music. Places sit at a planned world position (`rt / k × 8.5 units`), so scenery, landmarks, obstacles and bridges always line up.
+- **Distance, steps and moves** come from the game's existing measurement logic.
+- **Every obstacle fills a single lane,** so sidestepping (or leaning, seated) always gets past. A sidestep-only keyboard-style run finishes with 0 hits. Each obstacle spawns about 7 s ahead, giving more than 2.5 s of warning.
+- **Bridges:** the damaged lane value drives the gap tiles, the warning sign and chevrons, and the collision blocks. The deck tiles are un-warped once and laid per lane.
+- **Light:** sky, horizon and world tints are interpolated smoothly. Labels, the HUD, lane edges, bridge edges and warning chevrons are drawn on a separately lit layer that never paints over the runner. The star field is drawn once, masked to the sky. There are up to 12 fireflies, outside the lanes. Reduced motion keeps the flags and stars still and the fireflies steady.
+- **Art:** `src/assets/negros/` holds the kit's 14 WebP files plus four cut from the landmark atlas: `cathedral_silay`, `church_bacolod`, `locomotive` and `produce_stall`. The game loads the base set and the current and next stage's images on demand, from `negros-assets/` next to the page.
+- **Music:** "Talisay Fields Jog" (6:00, `negros-assets/talisay_fields_jog.mp3`) follows the active clock and pauses with the game. The preview plays the first 90 s and fades out. If a browser blocks autoplay, the built-in music plays instead.

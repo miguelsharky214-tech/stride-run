@@ -32,18 +32,25 @@ const NEGROS = (() => {
      negros.html lists the files in negros-assets/ (window.SR_NEGROS_ART, written by build.py).
      Each one replaces its code-drawn piece as soon as it loads; anything missing keeps the code art.
      Sizes are in world units, so art never changes lanes, hit boxes or timing. */
-  const ART = {};
+  const ART = {}, LOADING = {};
   let artGen = 0;
   // art.json (from tools/prep_negros_art.py): backdrop horizon + summit position, runner cell size in world units
   const META = (typeof window !== 'undefined' && window.SR_NEGROS_META) || {};
-  (function loadArt() {
-    const list = (typeof window !== 'undefined' && window.SR_NEGROS_ART) || [];
-    for (const f of list) {
-      const key = f.replace(/\.\w+$/, ''), img = new Image();
-      img.onload = () => { img.file = f; ART[key] = img; artGen++; bgKey = ''; };
+  // files load on demand (cached and decoded once, reused every frame): the preview asks for the base set at
+  // start, the Negros Heritage Run asks for the base set plus the current and next stage's landmarks
+  const MANIFEST = (typeof window !== 'undefined' && window.SR_NEGROS_ART) || [];
+  const BASE = ['backdrop', 'barricade', 'broadleaf', 'cane_a', 'cane_b', 'carabao', 'fence_post', 'fence_rail', 'gem', 'grass_tuft', 'runner_sheet', 'shade_tree'];
+  function load(keys) {
+    for (const key of keys) {
+      if (ART[key] || LOADING[key]) continue;
+      const f = MANIFEST.find((x) => x.replace(/\.\w+$/, '') === key); if (!f) continue;
+      LOADING[key] = true; const img = new Image();
+      img.onload = () => { img.file = f; ART[key] = img; artGen++; if (key === 'backdrop') bgKey = ''; };
+      img.onerror = () => { LOADING[key] = false; };
       img.src = 'negros-assets/' + f;
     }
-  })();
+  }
+  if (typeof window !== 'undefined' && window.SR_PREVIEW === 'negros') load(BASE);
   // an art image as a cached sprite: hU world units tall (width from the image's own shape), bottom-centre anchored
   function artSprite(key, hU) {
     const img = ART[key]; if (!img) return null;
@@ -154,10 +161,27 @@ const NEGROS = (() => {
     for (let x = x0 + sw; x < w; x += 2 * sw) { c.save(); c.translate(x + sw, 0); c.scale(-1, 1); c.drawImage(img, 0, y0, sw, ih * s); c.restore(); if (x + sw < w) c.drawImage(img, x + sw, y0, sw, ih * s); }
     return cv;
   }
+  let bgX = 0, mask = null, maskKey = '';
   function drawSky() {
     const key = `${W}x${H}x${Math.round(HZ)}`;
     if (key !== bgKey) { bgKey = key; bg = ART.backdrop ? artBackdrop(Math.ceil(W * 1.06), H, HZ) : paintBackdrop(Math.ceil(W * 1.06), H, HZ); }
-    ctx.drawImage(bg, -W * 0.03 - camX * W * 0.01, 0);
+    bgX = -W * 0.03 - camX * W * 0.01;
+    ctx.drawImage(bg, bgX, 0);
+  }
+  // which backdrop pixels are sky (blue or cloud-white): stars only show there, never over the mountain
+  function skyInfo() {
+    if (!bg) return null;
+    const key = bgKey + (ART.backdrop ? 'a' : 'p');
+    if (maskKey !== key) {
+      maskKey = key; mask = null;
+      try {
+        const c = document.createElement('canvas'); c.width = bg.width; c.height = bg.height; const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(bg, 0, 0); const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+        for (let i = 0; i < d.length; i += 4) { const r = d[i], gg = d[i + 1], b = d[i + 2], skyish = (b > r + 18 && b > gg - 6 && b > 120) || (r > 215 && gg > 215 && b > 215); d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = skyish ? 255 : 0; }
+        x.putImageData(im, 0, 0); mask = c;
+      } catch (e) { mask = null; }
+    }
+    return { bg, x: bgX, key: maskKey, mask };
   }
 
   /* ---------------- road and verges ---------------- */
@@ -173,9 +197,13 @@ const NEGROS = (() => {
     }
     // pass 2: verge, dirt shoulder, asphalt (one quad per strip; same colour per pass so no seams)
     const quad = (x0, x1, a, b, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(xl(x0, a), a.y); ctx.lineTo(xl(x1, a), a.y); ctx.lineTo(xl(x1, b), b.y + 1); ctx.lineTo(xl(x0, b), b.y + 1); ctx.fill(); };
+    const R = typeof ROUTE !== 'undefined' && ROUTE.on() ? ROUTE : null;
     for (const [zf, zn] of strips) {
-      const a = project(zf, 0), b = project(zn, 0), far = zn > 60;
-      quad(-2.2, -1.75, a, b, VERGE); quad(1.75, 2.2, a, b, VERGE);
+      const a = project(zf, 0), b = project(zn, 0), far = zn > 60, Z = R ? R.zoneAt(travel + (zf + zn) / 2) : null;
+      if (Z && Z.walk) { quad(-3.4, -1.75, a, b, far ? '#d9d2c2' : '#d2cab8'); quad(1.75, 3.4, a, b, far ? '#d9d2c2' : '#d2cab8'); quad(-1.86, -1.75, a, b, '#b8b0a0'); quad(1.75, 1.86, a, b, '#b8b0a0'); }
+      else { quad(-2.2, -1.75, a, b, VERGE); quad(1.75, 2.2, a, b, VERGE); }
+      if (Z && Z.canal) { quad(-2.5, -2.22, a, b, '#4f9fc4'); quad(2.22, 2.5, a, b, '#4f9fc4'); }
+      if (Z && Z.waterL) quad(-12, -3.5, a, b, far ? '#6fb2d2' : '#4b98c2');
       quad(-1.75, -1.6, a, b, DIRT); quad(1.6, 1.75, a, b, DIRT);
       quad(-1.6, 1.6, a, b, far ? ASPHALT_FAR : ASPHALT);
     }
@@ -276,6 +304,8 @@ const NEGROS = (() => {
     const items = [], post = artSprite('fence_post', 0.62) || fencePost(), rail = railImage(), STEP = 1.25;
     for (let wz = Math.ceil((travel - 2) / STEP) * STEP; wz < travel + 58; wz += STEP) {
       const z = wz - travel;
+      const R = typeof ROUTE !== 'undefined' && ROUTE.on() ? ROUTE : null;
+      if (R && !R.zoneAt(wz).fence) continue;
       for (const side of [-1, 1]) {
         const x = side * 1.98;
         items.push({ z, draw: () => {
@@ -299,13 +329,19 @@ const NEGROS = (() => {
     const DZ = QUALITY.level === 'low' ? 1.9 : 1.55, far = QUALITY.level === 'high' ? 62 : 48;
     for (let wz = Math.ceil((travel - 2) / DZ) * DZ; wz < travel + far; wz += DZ) {
       const z = wz - travel, row = Math.round(wz / DZ);
+      const Z = typeof ROUTE !== 'undefined' && ROUTE.on() ? ROUTE.zoneAt(wz) : null;
+      if (Z && !Z.cane) continue;
+      const sc = Z ? Z.cane : 1;
       for (const side of [-1, 1]) {
+        if (Z && Z.gap === side) continue;                   // a break in the cane: the lawn in front of a landmark
         const v = Math.floor(hash(row * 7 + (side > 0 ? 101 : 0)) * 6), dz = hash(row * 3 + side) * 0.3;
-        items.push({ z: z + dz, draw: () => { const p = project(z + dz, side * ROW_X), sp = caneRow(v); if (p.y < HZ - 2) return; blit(sp, p, 1, side > 0); } });
+        items.push({ z: z + dz, draw: () => { const p = project(z + dz, side * ROW_X), sp = caneRow(v); if (p.y < HZ - 2) return; blit(sp, p, sc, side > 0); } });
       }
     }
+    const RZ = typeof ROUTE !== 'undefined' && ROUTE.on() ? ROUTE : null;
     for (let wz = Math.ceil((travel - 3) / 25) * 25; wz < travel + 62; wz += 25) {   // a shade tree about every 35 m
       if (hash(wz * 0.31) < 0.3) continue;
+      if (RZ && (RZ.zoneAt(wz).veg !== 'cane' || RZ.zoneAt(wz).gap)) continue;   // keep the lawn in front of a landmark open
       const z = wz - travel, side = hash(wz) < 0.6 ? -1 : 1, x = side * 3.0;
       items.push({ z, draw: () => blit(artSprite('shade_tree', 3.6) || shadeTree(), project(z, x), 1, side > 0) });
     }
@@ -314,6 +350,7 @@ const NEGROS = (() => {
     const TS = QUALITY.level === 'low' ? 1.5 : 0.9, TR = QUALITY.level === 'low' ? 18 : 30;   // fewer roadside plants on Low
     if (tufts.length) for (let wz = Math.ceil((travel - 2) / TS) * TS; wz < travel + TR; wz += TS) {
       const i = Math.round(wz / TS);
+      if (RZ && !RZ.zoneAt(wz).tufts) continue;
       for (const side of [-1, 1]) {
         const hh = hash(i * 5.3 + side * 17); if (hh < 0.35) continue;
         const k = tufts[Math.floor(hh * 97) % tufts.length], z = wz - travel + hh * 0.4, x = side * (1.72 + hash(i + side) * 0.18);
@@ -322,6 +359,7 @@ const NEGROS = (() => {
     }
     if (ART.carabao) for (let wz = Math.ceil((travel - 3) / 29) * 29; wz < travel + 62; wz += 29) {   // a carabao about every 40 m
       if (hash(wz * 0.77) < 0.3) continue;
+      if (RZ && !RZ.zoneAt(wz).carabao) continue;
       const z = wz - travel + 0.6, side = hash(wz * 1.9) < 0.5 ? -1 : 1, x = side * (7.8 + hash(wz) * 1.5);
       items.push({ z, draw: () => blit(artSprite('carabao', 1.2), project(z, x), 1, side < 0) });
     }
@@ -472,5 +510,12 @@ const NEGROS = (() => {
     return { draw, pose: P };
   })();
 
-  return { drawSky, drawGround, sceneryItems, drawObstacle, KID, ART, _spr: SPR };
+  // helpers for the Negros Heritage Run: a shade tree anywhere, a leafy cluster (low branch), image lookup
+  const tree = (p, scale = 1, flip = false) => blit(artSprite('shade_tree', 3.6) || shadeTree(), p, scale, flip);
+  function leaves(p, wU) {
+    const im = ART.shade_tree, w = wU * p.u;
+    if (im) { const sh = im.naturalHeight * 0.5; ctx.drawImage(im, 0, 0, im.naturalWidth, sh, p.x - w / 2, p.y - w * sh / im.naturalWidth * 0.55, w, w * sh / im.naturalWidth); return; }
+    for (let i = 0; i < 7; i++) { ctx.fillStyle = i % 2 ? '#3f8a34' : '#5aa63f'; ctx.beginPath(); ctx.ellipse(p.x + (hash(i) - 0.5) * w * 0.8, p.y + (hash(i + 9) - 0.5) * w * 0.25, w * 0.22, w * 0.13, 0, 0, 7); ctx.fill(); }
+  }
+  return { drawSky, drawGround, sceneryItems, drawObstacle, KID, ART, _spr: SPR, load, BASE, img: (k) => ART[k] || null, tree, leaves, skyInfo };
 })();
