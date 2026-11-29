@@ -86,6 +86,8 @@ h2{font:1.5em/1.1 'Lilita One',sans-serif;margin:0 0 .3em}
 .pip.docked{position:relative;right:auto;bottom:auto;width:100%;max-width:420px;margin:0 auto;box-shadow:none;border-color:#e3eefb}
 .pipmsg{position:absolute;left:0;right:0;bottom:0;padding:.35em .6em;overflow-wrap:anywhere;background:rgba(16,35,58,.78);color:#fff;font-weight:900;font-size:.85em;text-align:center}
 .pipmsg.ok{background:rgba(20,150,100,.85)}
+.sensrow{display:flex;gap:.5em;align-items:center;flex-wrap:wrap;margin-top:.6em;font-size:.9em}
+.seg2.small button{font-size:.85em;padding:.35em .7em}
 .check{display:flex;gap:.4em;flex-wrap:wrap;margin-top:.6em;align-items:center}
 .check span{padding:.3em .7em;border-radius:99px;background:#e3eefb;font-weight:900;font-size:.85em;transition:background .5s,color .5s}
 .check span.lit{background:var(--mint);color:#04281b;transition:none}
@@ -409,6 +411,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       </div>
       <div>
         <div class="pipslot big" id="slotCamera"></div>
+        <div class="sensrow"><b>Moves not counting?</b><div class="seg2 small" id="camSens"><button data-sens="low">Big moves only</button><button data-sens="medium">Normal</button><button data-sens="high">Small moves count</button></div></div>
         <div class="check" id="check"><b>Move check:</b><span data-k="left">◀ Left</span><span data-k="right">Right ▶</span><span data-k="jump">Jump</span><span data-k="duck">Squat</span><span data-k="hands">Hands up</span><span data-k="pump">Pump arms</span><span data-k="stride">March</span></div>
       </div>
     </div>
@@ -482,6 +485,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       <div><label>Music</label><div class="seg2" id="setMusic"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
       <div><label>Sound effects</label><div class="seg2" id="setSfx"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
       <div><label>How you play <small id="setSpaceWho"></small></label><div class="seg2" id="setSpace"><button data-space="seated">🪑 Seated</button><button data-space="small">Small space</button><button data-space="normal">Standing</button></div><p class="hint">Seated: lean to change lanes, hands up to hop, dip your head to duck, pump your arms to run.</p></div>
+      <div><label>Move sensitivity <small id="setSensWho"></small></label><div class="seg2" id="setSens"><button data-sens="low">Big moves only</button><button data-sens="medium">Normal</button><button data-sens="high">Small moves count</button></div><p class="hint">If lane changes, hops or ducks don't register, choose "Small moves count". If moves fire by themselves, choose "Big moves only". Saved per player.</p></div>
       <div><label>Carabao chases</label><div class="seg2" id="setChase"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="hint">Now and then a runaway carabao chases you: pump your arms to escape. (Always on in Carabao sprint.)</p></div>
       <div><label>Reduced motion</label><div class="seg2" id="setReduced"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="hint">Less camera shake, flashing and screen movement.</p></div>
       <div class="wide"><label>Smoother on laptops</label>
@@ -626,6 +630,16 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
     }
     recalibrate() { this.reset(); this.status('nobody'); this.setFlags({ inView: false }); }
     setSensitivity(s) { if (SENS[s]) this.sens = s; }
+    // Body-tracking rate. Each check costs main-thread time, so on slow machines checking 15-20 times a second
+    // (instead of every camera frame) frees time for drawing; moves stay well inside that rate.
+    // maxHz: a cap the game sets when it is struggling (0 = no cap).
+    setMaxHz(hz) { this.maxHz = hz > 0 ? hz : 0; }
+    poseHz() {
+      const ms = this.perf ? this.perf.ms : 0;
+      let hz = ms > 30 ? 15 : ms > 14 ? 20 : 60;
+      if (this.maxHz) hz = Math.min(hz, this.maxHz);
+      return hz;
+    }
     setSmallSpace(on) { this.small = !!on; }
     setDuckMode(m) { this.duckMode = m === 'head' ? 'head' : 'squat'; }
     // Seat mode: sitting down, camera sees head to chest/waist. Lanes = lean head & shoulders, duck = head dip,
@@ -674,10 +688,11 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
     loop() {
       if (!this.running) return;
       const v = this.video;
-      if (v.readyState >= 2 && v.currentTime !== this.lastTime) {
-        this.lastTime = v.currentTime;
+      const t0 = performance.now();
+      if (v.readyState >= 2 && v.currentTime !== this.lastTime && t0 - (this.lastDetect || 0) >= 1000 / this.poseHz() - 4) {
+        this.lastTime = v.currentTime; this.lastDetect = t0;
         try {
-          const now = performance.now();
+          const now = t0;
           const res = this.landmarker.detectForVideo(v, now);
           const took = performance.now() - now;
           // measurements for the performance readout (inference time and rate)
@@ -971,13 +986,14 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <script type="module">
 {
 const $ = (id) => document.getElementById(id);
-const cvs = $('game'), ctx = cvs.getContext('2d');
+const cvs = $('game'), ctx = cvs.getContext('2d', { alpha: false });   // every frame paints the whole screen; opaque is cheaper to composite
 let W = 0, H = 0;
 function resize() {
   // render resolution: the quality level's pixel ratio, but never more pixels than its budget
   // (a 3K laptop screen at full sharpness is 3-4x the work of 1080p for an integrated GPU)
   let d = QUALITY.dpr; const px = innerWidth * innerHeight * d * d, max = QUALITY.maxPx || 2.4e6;
   if (px > max) d *= Math.sqrt(max / px);
+  d *= QUALITY.scale || 1;              // rescue scale: lowered step by step when even Low graphics can't keep up
   QUALITY.rdpr = d; W = cvs.width = Math.round(innerWidth * d); H = cvs.height = Math.round(innerHeight * d);
 }
 addEventListener('resize', () => resize());
@@ -994,7 +1010,7 @@ const PREVIEW = window.SR_PREVIEW === 'negros' ? 'negros' : null;   // negros.ht
 MODES.negros = { label: 'Negros preview', secs: 60 };
 const M_PER_UNIT = 0.6;              // world units → metres shown to players
 const COLOURS = ['#ff7a2e', '#ff4f73', '#18a9a0', '#3b82f6', '#8b5cf6', '#22a95b', '#e0a100'];
-const DEFAULT_OPTS = { warm: true, march: false, small: false, fullSquat: false, seated: false };   // fullSquat off = head duck; seated = Seat mode   // fullSquat off = head duck
+const DEFAULT_OPTS = { warm: true, march: false, small: false, fullSquat: false, seated: false, sens: 'medium' };   // fullSquat off = head duck; seated = Seat mode   // fullSquat off = head duck
 
 let profiles = store.get('sr.profiles', []);
 if (!Array.isArray(profiles)) profiles = [];
@@ -1168,8 +1184,9 @@ function setSpace(sp) { opts.seated = sp === 'seated'; opts.small = sp === 'smal
 function applyOpts() {
   document.querySelectorAll('#toggles .tog').forEach(b => { b.classList.toggle('on', !!opts[b.dataset.o]); b.setAttribute('aria-pressed', !!opts[b.dataset.o]); });
   document.querySelectorAll('#modeCards .choice').forEach(b => { b.classList.toggle('on', b.dataset.m === mode); b.setAttribute('aria-checked', b.dataset.m === mode); });
-  if (typeof webcam !== 'undefined' && webcam) { webcam.setSmallSpace(opts.small); webcam.setSeated(opts.seated); webcam.setDuckMode(duckMode()); }
-  if (typeof sendPhone === 'function') sendPhone({ type: 'settings', small: opts.small, seated: !!opts.seated, duck: duckMode() });
+  if (typeof webcam !== 'undefined' && webcam) { webcam.setSmallSpace(opts.small); webcam.setSeated(opts.seated); webcam.setDuckMode(duckMode()); webcam.setSensitivity(opts.sens || 'medium'); }
+  if (typeof sendPhone === 'function') sendPhone({ type: 'settings', small: opts.small, seated: !!opts.seated, duck: duckMode(), sens: opts.sens || 'medium' });
+  document.querySelectorAll('[data-sens]').forEach(b => b.classList.toggle('on', b.dataset.sens === (opts.sens || 'medium')));
   const dk = document.querySelector('#check [data-k=duck]'); if (dk) dk.textContent = duckMode() === 'squat' ? 'Squat' : 'Duck';
   const jk = document.querySelector('#check [data-k=jump]'); if (jk) jk.hidden = !!opts.seated;
   const sk = document.querySelector('#check [data-k=stride]'); if (sk) sk.hidden = !!opts.seated;
@@ -1230,6 +1247,7 @@ if (navigator.getBattery) navigator.getBattery().then(b => {
 function applyQuality() {
   const L = SETTINGS.quality === 'auto' ? autoLevel : SETTINGS.quality;
   Object.assign(QUALITY, QPRESET[L], { level: L, reduced: !!SETTINGS.reduced });
+  if (L !== 'low') { QUALITY.scale = 1; if (typeof webcam !== 'undefined' && webcam && webcam.setMaxHz) webcam.setMaxHz(0); }
   QUALITY.dpr = Math.min(devicePixelRatio || 1, QUALITY.dpr);
   KANLAON.setRes(QUALITY.res);
   resize();
@@ -1244,13 +1262,19 @@ function trackPerf(frameMs, dt) {
     if (perfStat.fps < 40) perfStat.slow += dt; else perfStat.slow = 0;
     if (perfStat.fps > 57) perfStat.fast += dt; else perfStat.fast = 0;
     if (perfStat.slow > 3 && i > 0) { autoLevel = order[i - 1]; perfStat.slow = 0; applyQuality(); }
+    else if (perfStat.slow > 3 && (QUALITY.scale || 1) > 0.6) {
+      // already on Low and still slow: draw fewer pixels and check the body less often, a step at a time
+      perfStat.slow = 0; QUALITY.scale = Math.max(0.6, +((QUALITY.scale || 1) - 0.15).toFixed(2));
+      if (webcam && webcam.setMaxHz) webcam.setMaxHz(20); resize();
+    }
+    else if (perfStat.fast > 10 && (QUALITY.scale || 1) < 1) { perfStat.fast = 0; QUALITY.scale = Math.min(1, +((QUALITY.scale || 1) + 0.15).toFixed(2)); if (QUALITY.scale >= 1 && webcam && webcam.setMaxHz) webcam.setMaxHz(0); resize(); }
     else if (perfStat.fast > 25 && i < 2) { autoLevel = order[i + 1]; perfStat.fast = 0; applyQuality(); }
   }
   if ((perfStat.t -= dt) <= 0 && SETTINGS.perf) {
     perfStat.t = 0.5;
-    const pf = webcam && webcam.perf ? `pose ${MotionTracker.delegate || ''} ${webcam.perf.ms.toFixed(1)} ms @ ${webcam.perf.hz.toFixed(0)} Hz` : phone ? 'pose: on phone' : 'pose: off';
+    const pf = webcam && webcam.perf ? `pose ${MotionTracker.delegate || ''} ${webcam.perf.ms.toFixed(1)} ms @ ${webcam.perf.hz.toFixed(0)} Hz${webcam.poseHz && webcam.poseHz() < 60 ? ' (max ' + webcam.poseHz() + ')' : ''}` : phone ? 'pose: on phone' : 'pose: off';
     const pw = POWER.battery ? (POWER.charging ? 'plugged in' : `on battery ${Math.round(POWER.battery.level * 100)}%`) : 'power: unknown';
-    $('perf').textContent = `${perfStat.fps.toFixed(0)} fps · frame ${perfStat.ms.toFixed(1)} ms${perfStat.cap > 6 ? ' · capped at 30?' : ''}\nquality ${QUALITY.level}${SETTINGS.quality === 'auto' ? ' (auto)' : ''} · ${W}×${H}\n${pf}\n${pw} · ${screenHz ? Math.round(screenHz) + ' Hz screen' : ''}\nscenery ${typeof KANLAON !== 'undefined' ? KANLAON.scenCount() : 0} · particles ${parts.length}`;
+    $('perf').textContent = `${perfStat.fps.toFixed(0)} fps · frame ${perfStat.ms.toFixed(1)} ms${perfStat.cap > 6 ? ' · capped at 30?' : ''}\nquality ${QUALITY.level}${SETTINGS.quality === 'auto' ? ' (auto)' : ''}${(QUALITY.scale || 1) < 1 ? ' · scale ' + QUALITY.scale : ''} · ${W}×${H}\n${pf}\n${pw} · ${screenHz ? Math.round(screenHz) + ' Hz screen' : ''}\nscenery ${typeof KANLAON !== 'undefined' ? KANLAON.scenCount() : 0} · particles ${parts.length}`;
   }
   $('perf').hidden = !SETTINGS.perf;
 }
@@ -1566,7 +1590,7 @@ function makeRoom(keep) {
   peer.on('connection', (c) => {
     if (phone && phone !== c) try { phone.close(); } catch (e) {}
     phone = c;
-    c.on('open', () => { setPhoneStatus('Phone connected — calibrating…', 'ok'); if (webcam) stopWebcam(); camStatus = camStatus || 'nobody'; if (me) { me.controller = 'phone'; saveProfiles(); } updateCameraUI(); sendPhone({ type: 'mode', mode: state }); sendPhone({ type: 'settings', small: opts.small, seated: !!opts.seated, duck: duckMode() }); });
+    c.on('open', () => { setPhoneStatus('Phone connected — calibrating…', 'ok'); if (webcam) stopWebcam(); camStatus = camStatus || 'nobody'; if (me) { me.controller = 'phone'; saveProfiles(); } updateCameraUI(); sendPhone({ type: 'mode', mode: state }); sendPhone({ type: 'settings', small: opts.small, seated: !!opts.seated, duck: duckMode(), sens: opts.sens || 'medium' }); });
     c.on('data', (m) => {
       if (!m || typeof m.type !== 'string') return;
       if (m.type === 'status') {
@@ -1602,7 +1626,7 @@ async function startWebcam() {
         updateCameraUI();
       },
     });
-    webcam.setSmallSpace(opts.small); webcam.setSeated(opts.seated); webcam.setDuckMode(duckMode());
+    webcam.setSmallSpace(opts.small); webcam.setSeated(opts.seated); webcam.setDuckMode(duckMode()); webcam.setSensitivity(opts.sens || 'medium');
     webcam.setGuide('upper');   // laptop webcams usually see head to waist
     camStatus = 'loading'; camText = 'Starting the camera… (allow camera access if your browser asks)';
     msg.textContent = 'Starting…'; msg.className = 'pipmsg';
@@ -1657,7 +1681,7 @@ function show(name) {
   if (name === 'tutorial') enterTutorial();
   if (name === 'options') applyOpts();
   if (name === 'menu') enterMenu();
-  if (name === 'settings') { renderSettings(); $('setSpaceWho').textContent = me ? '(' + me.name + ')' : ''; applyOpts(); }
+  if (name === 'settings') { renderSettings(); $('setSpaceWho').textContent = $('setSensWho').textContent = me ? '(' + me.name + ')' : ''; applyOpts(); }
   const first = $('sc-' + name).querySelector('input, .big:not([hidden]):not(:disabled)');
   if (first && name !== 'boot') setTimeout(() => first.focus({ preventScroll: true }), 50);
 }
@@ -1864,6 +1888,7 @@ $('tutSkip').addEventListener('click', tutorialNext);
 // --- 4. options ---
 document.querySelectorAll('#modeCards .choice').forEach(b => b.addEventListener('click', () => { mode = me.mode = b.dataset.m; applyOpts(); renderBoard(); }));
 document.querySelectorAll('#optSpace button, #setSpace button').forEach(b => b.addEventListener('click', () => { if (me) setSpace(b.dataset.space); }));
+document.querySelectorAll('[data-sens]').forEach(b => b.addEventListener('click', () => { if (me) { opts.sens = b.dataset.sens; applyOpts(); } }));
 document.querySelectorAll('#toggles .tog').forEach(b => b.addEventListener('click', () => { opts[b.dataset.o] = !opts[b.dataset.o]; applyOpts(); }));
 function optionsNext() { saveProfiles(); setupNew = false; show('menu'); }
 $('optNext').addEventListener('click', optionsNext);
@@ -4173,8 +4198,9 @@ const NEGROS = (() => {
     }
     // only with painted art: roadside grass and broad-leaf plants on the verges, carabao grazing beyond the cane
     const tufts = ['grass_tuft', 'broadleaf'].filter((k) => ART[k]);
-    if (tufts.length) for (let wz = Math.ceil((travel - 2) / 0.9) * 0.9; wz < travel + 30; wz += 0.9) {
-      const i = Math.round(wz / 0.9);
+    const TS = QUALITY.level === 'low' ? 1.5 : 0.9, TR = QUALITY.level === 'low' ? 18 : 30;   // fewer roadside plants on Low
+    if (tufts.length) for (let wz = Math.ceil((travel - 2) / TS) * TS; wz < travel + TR; wz += TS) {
+      const i = Math.round(wz / TS);
       for (const side of [-1, 1]) {
         const hh = hash(i * 5.3 + side * 17); if (hh < 0.35) continue;
         const k = tufts[Math.floor(hh * 97) % tufts.length], z = wz - travel + hh * 0.4, x = side * (1.72 + hash(i + side) * 0.18);
@@ -4698,7 +4724,7 @@ requestAnimationFrame(frame);
 boot();
 
 // test hooks (used by the automated check; harmless in normal play)
-window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; } };
+window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, trackPerf, get autoLevel() { return autoLevel; } };
 }
 </script>
 </body>
