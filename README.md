@@ -183,3 +183,6 @@ Good to know:
 - `supabase/coupons.sql`: the coupon database (tables, limits and the claim / check / redeem functions). It contains no codes.
 - `src/config.js`: Supabase URL and key, and the DTI permit number. Rebuild after changing it.
 - `v2/`: the v2.0 preview build, while it's being reviewed.
+
+#### Painted art for the Negros preview
+`negros.html` loads painted images from `negros-assets/` (source: `src/assets/negros/`). Each image replaces its code-drawn piece, and anything missing keeps the code art. Gameplay never reads pixels. The current backdrop, barricade, gem and carabao were cut from the target picture. `docs/ART_PROMPTS.md` has ChatGPT prompts and file names for the full set: backdrop, runner sprite sheet, cane, fence, plants, shade tree and more. Drop new files into `src/assets/negros/` and rebuild.
