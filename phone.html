@@ -133,17 +133,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
       this.facing = facing;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('This browser cannot use the camera here (it needs https:// or a local file).');
       this.status('loading', { text: 'Loading body tracker…' });
-      if (!this.landmarker) {
-        const { FilesetResolver, PoseLandmarker } = await import(MP_URL + '/vision_bundle.mjs');
-        const files = await FilesetResolver.forVisionTasks(MP_URL + '/wasm');
-        const opts = (delegate) => ({
-          baseOptions: { modelAssetPath: MODEL_URL, delegate },
-          runningMode: 'VIDEO', numPoses: 1,
-          minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5,
-        });
-        try { this.landmarker = await PoseLandmarker.createFromOptions(files, opts('GPU')); }
-        catch (e) { this.landmarker = await PoseLandmarker.createFromOptions(files, opts('CPU')); }
-      }
+      if (!this.landmarker) this.landmarker = await MotionTracker.loadModel();
       await this.openCamera(facing);
       this.reset();
       this.status('nobody');
@@ -388,6 +378,31 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
       c.fillStyle = '#ffd600'; c.beginPath(); c.arc(this.smooth.x, this.smooth.y, W / 60, 0, 7); c.fill();
     }
   }
+
+  // Load the pose model once (shared by every tracker). onStage('download' | 'model' | 'ready') drives a loading screen.
+  let modelPromise = null;
+  MotionTracker.loadModel = (onStage = () => {}) => {
+    if (!modelPromise) {
+      modelPromise = (async () => {
+        onStage('download');
+        const { FilesetResolver, PoseLandmarker } = await import(MP_URL + '/vision_bundle.mjs');
+        const files = await FilesetResolver.forVisionTasks(MP_URL + '/wasm');
+        onStage('model');
+        const opts = (delegate) => ({
+          baseOptions: { modelAssetPath: MODEL_URL, delegate },
+          runningMode: 'VIDEO', numPoses: 1,
+          minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+        });
+        let lmk;
+        try { lmk = await PoseLandmarker.createFromOptions(files, opts('GPU')); }
+        catch (e) { lmk = await PoseLandmarker.createFromOptions(files, opts('CPU')); }
+        onStage('ready');
+        return lmk;
+      })();
+      modelPromise.catch(() => { modelPromise = null; });   // allow a retry after a failure
+    } else modelPromise.then(() => onStage('ready'), () => {});
+    return modelPromise;
+  };
 
   window.MotionTracker = MotionTracker;
 })();

@@ -29,12 +29,18 @@ Any other static host works too (Cloudflare Pages, Vercel and so on).
 
 ## 2. Play
 
-1. **Laptop → TV:** connect with HDMI, open your link in Chrome or Edge and click **Full screen**.
-2. **Phone:** scan the QR code on the TV (or open `…/phone.html` and type the 4-letter code). Tap **Connect & start camera** and allow the camera.
-3. **Phone setup:** turn the phone sideways and prop it at about waist height, facing the play area. Step back **2–3 m**. Your head and both shoulders must be in the picture, and your whole body is even better, because then you have room to step sideways.
-4. Stand still for about a second. The phone shows **READY!** once it has calibrated.
-5. Type your name on the TV, then raise both hands (or click **Start**).
-6. For the next family member, click **Next player**, change the name and raise your hands to start.
+When you open the game, it walks you through setup like a console game:
+
+1. **Loading screen:** the body tracker downloads (a few seconds the first time). Click or press Enter to start.
+2. **Who's playing?** Each family member gets a player card. Pick yours to skip straight to the camera check and the main menu, or choose **New player**.
+3. **New players** go through four short steps:
+   - **Name:** type your name and pick a runner colour.
+   - **Camera:** the laptop camera turns on by itself. Fit your body into the outline until it turns green. To use a phone instead, open "Use my phone as the camera instead" and scan the QR code.
+   - **Moves:** choose how much room you have, then practise each move once: jump, squat, left, right, hands up and march.
+   - **Game:** pick a mode (Endless, 2-min or 5-min workout) and turn on warm-up, March to run or Small space.
+4. **Main menu:** press **Play** or raise both hands. From here you can change settings, practise moves, redo the camera setup or switch player.
+
+Raising both hands works as the Next or Play button on every screen once the camera can see you. Settings and best scores are saved for each player in that browser.
 
 **No phone handy?** Click **Use this laptop's camera instead** on the TV. This works even if you just double-click `index.html`.
 1. Allow the camera when Chrome asks.
