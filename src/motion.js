@@ -110,6 +110,7 @@
 
       const vis = (i, t = 0.5) => lm && (lm[i].visibility == null ? 1 : lm[i].visibility) > t;
       if (lm) this.drawSkeleton(lm, W, H);
+      this.lastLm = lm || null; this.lastLmT = now;   // the game draws your live shadow from these (first-person view)
       if (!lm || !(vis(LSH) && vis(RSH) && vis(NOSE))) {
         this.samples = []; this.prev = null;
         this.setFlags({ inView: false });
