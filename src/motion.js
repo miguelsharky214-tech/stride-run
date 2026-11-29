@@ -84,6 +84,12 @@
         try {
           const now = performance.now();
           const res = this.landmarker.detectForVideo(v, now);
+          const took = performance.now() - now;
+          // measurements for the performance readout (inference time and rate)
+          const pf = this.perf || (this.perf = { ms: took, hz: 0, n: 0, t0: now });
+          pf.ms += (took - pf.ms) * 0.1; pf.n++;
+          if (now - pf.t0 > 1000) { pf.hz = pf.n * 1000 / (now - pf.t0); pf.n = 0; pf.t0 = now; }
+          if (!this.lightT || now - this.lightT > 2000) { this.lightT = now; this.checkLight(); }
           this.process(res.landmarks && res.landmarks[0], now);
         } catch (e) { console.warn(e); }
       }
@@ -126,7 +132,7 @@
         this.setFlags({ inView: true });
         const fit = this.checkFit(raw, lm, vis, W, H);
         this.drawFitGuide(W, H, fit.ok ? 'ok' : 'wait');
-        if (!fit.ok) { this.samples = []; this.status('fitting', { text: fit.hint }); return; }
+        if (!fit.ok) { this.samples = []; this.status('fitting', { text: fit.hint + (this.lowLight ? ' (It looks dark: turn on a light.)' : '') }); return; }
         this.samples.push({ x: s.x, y: s.y, S: s.S, t: now });
         while (this.samples.length && now - this.samples[0].t > 900) this.samples.shift();
         const span = (k) => Math.max(...this.samples.map(p => p[k])) - Math.min(...this.samples.map(p => p[k]));
@@ -268,6 +274,17 @@
       if (best && best.flip && bestScore > 0.6 && now - this.lastStride > 230) {
         this.lastStride = now; this.onEvent({ type: 'stride' });
       }
+    }
+
+    // Average brightness of a tiny copy of the frame; dark rooms make tracking slow and jumpy.
+    checkLight() {
+      try {
+        const c = this._lc || (this._lc = document.createElement('canvas')); c.width = 32; c.height = 24;
+        const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(this.video, 0, 0, 32, 24);
+        const d = x.getImageData(0, 0, 32, 24).data; let sum = 0;
+        for (let i = 0; i < d.length; i += 4) sum += d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+        this.brightness = sum / (d.length / 4); this.lowLight = this.brightness < 55;
+      } catch (e) { this.lowLight = false; }
     }
 
     drawSkeleton(lm, W, H) {

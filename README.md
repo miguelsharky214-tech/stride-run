@@ -1,4 +1,26 @@
-# Stride Run: a body-controlled running game
+# Stride Run · Philippine Adventures (v2.0)
+
+*Move. Play. Explore.* A free, body-controlled running game for families and people working from home. You run through a Filipino countryside journey toward **Mount Kanlaon** using only your body in front of a camera.
+
+### New in v2.0
+- **Mount Kanlaon map:** six journey sections, each with a toast and a first-visit landmark bonus: Sugarcane countryside → Barangay San Isidro → Tropical grove → Riverside crossing → Kanlaon foothills → Mount Kanlaon viewpoint. The track repeats after the viewpoint. Landmarks you've reached are saved to your player card.
+- **New runner:** a Filipino adventurer seen from behind, with ponytail, headband, backpack and sneakers. Running, jumping, sliding, smashing and cheering are animated and blend smoothly.
+- **Filipino scenery** (all original artwork): sugarcane, coconut, banana and mango trees, bahay kubo, sari-sari stores, jeepneys, tricycles, carabao, egrets, waving villagers, banderitas, bamboo fences, bridges and the Philippine flag.
+- **Obstacles:** fences and sacks to **jump**; banderitas, fiesta arches and branches to **squat** under; bamboo crates and boxes to **smash**; carts, fruit stands, parked trikes and road barriers to **dodge** (these can't be smashed).
+- **Collectibles:** sun coins, and **golden mangoes** that float in the air (jump to grab them).
+- **Power-ups** (renamed): **Mango Magnet**, **Agimat Shield**, **Golden Piaya** (double points) and **Amihan Slow-mo**.
+- **Combos:** each obstacle you clear adds to your combo. Every 5 in a row raises the multiplier (up to ×3), with cheers like *Galing!*, *Sige pa!* and *Kaya mo 'yan!*. A hit resets it.
+- **TV HUD:** big score, best, coins, combo, time, next destination, a route-progress bar, lives, the last move detected and a camera-status dot.
+- **Music & sound:** a light kulintang- and bamboo-style loop (made in the browser, no downloads) plus new sound effects.
+- **Settings** (main menu → ⚙ Settings): Map (Mount Kanlaon / Classic), Graphics (Auto / Low / Medium / High), Music, Sound effects, Reduced motion (no shake, speed lines or confetti) and Performance info (also F2). **Auto** graphics lowers detail if the frame rate drops and raises it again when there's headroom.
+- **Fairer tracks:** patterns are made from a seeded random generator, with no triple repeats, a recovery row after two hard rows, and an easy tutorial opening.
+- **Low-light hint:** if the room is too dark, the camera check suggests turning on a light.
+- A few subtle **iWarehouse** nods hidden in the barangay (a store sign, a jeepney sticker, a passing van), using the official logo.
+
+The previous version is kept unchanged on the `v1-baseline` branch. **Classic** in Settings brings back the original look.
+
+---
+
 
 The game runs in a browser on the laptop that's plugged into the TV. Your phone is the controller: you prop it up facing you, and its camera tracks your body.
 
@@ -17,10 +39,10 @@ The game runs in a browser on the laptop that's plugged into the TV. Your phone 
 **In the game**
 - **Levels:** the run starts slowly and speeds up smoothly. Every ~30 seconds you reach a new level (+50 points), a little faster each time, up to level 8.
 - **Power-ups** float between obstacles; run into one to collect it:
-  - **Magnet** (8 s): pulls coins from every lane.
-  - **Shield** (20 s): absorbs one hit.
-  - **Double points** (10 s): everything scores ×2.
-  - **Slow-mo** (6 s): the world slows down.
+  - **Mango Magnet** (8 s): pulls coins and mangoes from every lane.
+  - **Agimat Shield** (20 s): absorbs one hit.
+  - **Golden Piaya** (10 s): everything scores ×2.
+  - **Amihan Slow-mo** (6 s): the world slows down.
 - **Pause:** the ❚❚ button, P or Esc. From there: **Resume** (or raise both hands), **Restart level** or **Main menu**.
 - **Results** appear right away. **Play again** (or hands up) restarts instantly, with no warm-up.
 
@@ -112,4 +134,5 @@ Nothing is posted automatically. A player taps **Post to world board** on the re
 
 - `index.html`: the TV/laptop game, complete in one file (works even when opened straight from the zip)
 - `phone.html`: the phone controller, also one file
-- `src/`: editable source (`motion.js` is the body tracker). Run `python3 build.py` to rebuild the two pages after changing anything in `src/`.
+- `src/`: editable source. `motion.js` is the body tracker, `world.js` draws the Mount Kanlaon world, `runner.js` draws the runner, and `assets/` holds images that get built in. Run `python3 build.py` to rebuild the two pages after changing anything in `src/` (or `python3 build.py some/folder` to build into another folder).
+- `v2/`: the v2.0 preview build, while it's being reviewed.
