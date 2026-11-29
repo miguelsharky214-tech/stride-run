@@ -344,8 +344,8 @@
           minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5,
         });
         let lmk;
-        try { lmk = await PoseLandmarker.createFromOptions(files, opts('GPU')); }
-        catch (e) { lmk = await PoseLandmarker.createFromOptions(files, opts('CPU')); }
+        try { lmk = await PoseLandmarker.createFromOptions(files, opts('GPU')); MotionTracker.delegate = 'GPU'; }
+        catch (e) { lmk = await PoseLandmarker.createFromOptions(files, opts('CPU')); MotionTracker.delegate = 'CPU'; }   // CPU is much slower
         onStage('ready');
         return lmk;
       })();

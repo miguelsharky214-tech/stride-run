@@ -88,6 +88,15 @@ Raising both hands works as the Next or Play button on every screen once the cam
 
 ## Tips & troubleshooting
 
+**Choppy picture or late moves on a laptop?** In the game: Settings → *Smoother on laptops*.
+1. Plug the laptop in.
+2. In Chrome, go to Settings → Performance and turn Energy Saver off, or set it to 20% battery only. When it's on, Chrome limits games to about 30 fps.
+3. In Windows, go to Settings → System → Power & battery → Power mode → **Best performance**.
+4. On laptops with two graphics chips, go to Windows Settings → System → Display → Graphics → Chrome → **High performance**.
+5. Make sure Chrome's "Use graphics acceleration when available" is on.
+
+F2 shows fps, render size, power state and body-tracking speed. The game now draws at most 60 fps, even on 120 Hz screens, and caps its render resolution on very sharp screens. Auto graphics starts one step lower when the laptop is unplugged.
+
 - **Reactions feel late:** good light helps the most, since the camera tracks faster and more steadily in a bright room. The game also gives you a short grace moment: a jump, squat, lane change or smash that comes a fraction of a second late still counts.
 - **Moves trigger too easily or not at all:** on the phone, change **Sensitivity**. Low needs bigger moves, High needs smaller moves (good for kids). The dashed lines on the phone preview show the thresholds. Get your shoulders above the yellow line to jump, below the blue line to squat, and past a white line to change lanes.
 - **Left and right are reversed:** tap **Swap left/right** on the phone.
