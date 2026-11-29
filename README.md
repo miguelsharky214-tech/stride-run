@@ -1,0 +1,74 @@
+# Stride Run: a body-controlled running game
+
+The game runs in a browser on the laptop that's plugged into the TV. Your phone is the controller: you prop it up facing you, and its camera tracks your body.
+
+| You do | In the game |
+|---|---|
+| Step left or right | Switch lanes (dodge crates, collect coins) |
+| Jump | Hop over the red-and-white hurdles |
+| Squat | Slide under the yellow-and-black bars |
+| Raise both hands above your head | Smash crates. Also starts and restarts the game |
+
+**Options** (toggle in the menu; remembered on that computer):
+- **Warm-up & cool-down** (on by default): about 2 minutes of guided stretches before the game and about 1 minute after. The camera checks that you're holding each pose: the timer only runs while you're in position. If it can't see a pose, tap **Skip** (or press N); it also moves on by itself after 40 seconds. Without a camera, it simply counts along.
+- **March to run:** the runner only moves while you march or jog in place. Faster steps make it run faster; stop and it stops. If your knees are in view it counts knee lifts. If not (a laptop webcam usually sees head to waist), swinging your arms as you march works best; it also picks up the rocking of your shoulders.
+- **Small space:** for a desk corner or a small room. Lean your upper body left or right to change lanes instead of stepping.
+
+Modes: **Endless** (3 lives), **2-min workout** and **5-min workout**. In the workout modes you can't lose; each hit just costs points. A family leaderboard on the laptop keeps the best scores for each mode.
+
+---
+
+## 1. Put the folder online (one time, about 5 minutes)
+
+Phones only allow the camera on pages served over **https://**, so the folder needs to be hosted. Free options:
+
+- **Netlify Drop** (easiest): go to https://app.netlify.com/drop and drag the `stride-run` folder onto the page. You get a link like `https://something.netlify.app`. It may ask you to create a free account so the site stays up.
+- **GitHub Pages**: make a new public repository, upload the 4 files, then go to Settings → Pages → Deploy from branch → `main`. You get a link like `https://yourname.github.io/stride-run/`.
+
+Any other static host works too (Cloudflare Pages, Vercel and so on).
+
+## 2. Play
+
+1. **Laptop → TV:** connect with HDMI, open your link in Chrome or Edge and click **Full screen**.
+2. **Phone:** scan the QR code on the TV (or open `…/phone.html` and type the 4-letter code). Tap **Connect & start camera** and allow the camera.
+3. **Phone setup:** turn the phone sideways and prop it at about waist height, facing the play area. Step back **2–3 m**. Your head and both shoulders must be in the picture, and your whole body is even better, because then you have room to step sideways.
+4. Stand still for about a second. The phone shows **READY!** once it has calibrated.
+5. Type your name on the TV, then raise both hands (or click **Start**).
+6. For the next family member, click **Next player**, change the name and raise your hands to start.
+
+**No phone handy?** Click **Use this laptop's camera instead** on the TV. This works even if you just double-click `index.html`.
+1. Allow the camera when Chrome asks.
+2. Wait a few seconds the first time while the body-tracking files download (you need internet).
+3. **Fit your body into the outline** on the camera preview (head to waist). Follow the hints ("Step back", "Move a little to your left"…) until it turns green, then hold still for a second. The game won't start until you fit.
+4. Try each move: the **Move check** chips under the preview light up when a move is detected, and the runner reacts even before you start a game.
+**Testing without moving:** use the keyboard: ← → for lanes, ↑ or Space to jump, hold ↓ to squat, H to smash, R for one march step, N to skip a stretch. P pauses, Esc goes back to the menu.
+
+## Tips & troubleshooting
+
+- **Reactions feel late:** good light helps the most, since the camera tracks faster and more steadily in a bright room. The game also gives you a short grace moment: a jump, squat, lane change or smash that comes a fraction of a second late still counts.
+- **Moves trigger too easily or not at all:** on the phone, change **Sensitivity**. Low needs bigger moves, High needs smaller moves (good for kids). The dashed lines on the phone preview show the thresholds. Get your shoulders above the yellow line to jump, below the blue line to squat, and past a white line to change lanes.
+- **Left and right are reversed:** tap **Swap left/right** on the phone.
+- **The game keeps pausing:** it pauses on purpose whenever the camera loses sight of you. Step back so your whole body is in frame, and use a bright room without strong light behind you.
+- **The player moved or someone else is playing:** tap **Recalibrate**. The phone also recalibrates by itself if nobody is in view for 4 seconds.
+- **"TV not found"** on the phone: check that the code matches the TV. Reload the TV page if needed; the code changes each time the page loads.
+- **The phone and TV won't connect** (rare, usually on strict office or school networks): put both on the same home Wi-Fi.
+- **Back camera:** tap **Switch camera** to use the phone's back camera, which usually has a wider view. You don't need to see the phone screen while playing.
+- The phone screen stays awake while the controller is open.
+
+## How it works (for the curious)
+
+- The tracking code (built into both pages) uses Google's **MediaPipe Pose Landmarker** to find 33 body points in each camera frame, entirely on the device doing the tracking (phone or laptop). It only needs your head and shoulders. First you hold still and it records your normal shoulder height, position and width (S). After that it compares every frame to that baseline:
+  - **Jump:** shoulders rise about 0.2 S, or start rising fast (that fires a frame or two earlier).
+  - **Squat:** shoulders drop about 0.45 S, or start dropping fast.
+  - **Lane:** shoulders move 0.65 S sideways (0.32 S in small-space mode). Hysteresis keeps it from flickering at the edge.
+  - **Hands up:** both wrists go above your head.
+  - **March steps:** alternating knee lifts, or the shoulder bounce if your knees aren't visible.
+  - **Stretch poses:** arm and hand positions relative to your shoulders and head (reach up, side bends, arms out wide, arm across the chest).
+  - The baseline slowly follows you, so stepping a little closer or farther away doesn't break it.
+- Only tiny messages like `{type:"jump"}` go from the phone to the TV. They travel over a direct peer-to-peer WebRTC link set up through PeerJS's free public matchmaking server. **No video leaves the device.**
+
+## Files
+
+- `index.html`: the TV/laptop game, complete in one file (works even when opened straight from the zip)
+- `phone.html`: the phone controller, also one file
+- `src/`: editable source (`motion.js` is the body tracker). Run `python3 build.py` to rebuild the two pages after changing anything in `src/`.
