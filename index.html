@@ -469,7 +469,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
     <h2 class="h">Settings</h2>
     <p class="lead">Saved on this device for everyone who plays here.</p>
     <div class="setgrid">
-      <div><label>View</label><div class="seg2" id="setView"><button data-v="auto">Auto</button><button data-v="runner">Runner</button><button data-v="pov">First person</button></div><p class="hint">Auto = first person on phones and upright screens (your live shadow shows at the bottom), the runner view on laptops and TVs.</p></div>
+      <div><label>View</label><div class="seg2" id="setView"><button data-v="auto">Auto</button><button data-v="runner">Runner</button><button data-v="pov">Close-up</button></div><p class="hint">Auto = close-up on phones and upright screens: the camera sits just behind your avatar, whose arms and head copy you live. The wide runner view is for laptops and TVs.</p></div>
       <div><label>Map</label><div class="seg2" id="setMap"><button data-v="kanlaon">Mount Kanlaon</button><button data-v="classic">Classic</button></div></div>
       <div><label>Graphics</label><div class="seg2" id="setQuality"><button data-v="auto">Auto</button><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div></div>
       <div><label>Music</label><div class="seg2" id="setMusic"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
@@ -2402,65 +2402,52 @@ function drawFinish(z) {
   ctx.fillText(MODES[mode].race === 2000 ? 'KANLAON FINISH' : 'FINISH', L.x + w / 2, top + h / 2 + h * 0.05);
 }
 
-/* ---------------- your live shadow (first-person view) ----------------
-   Built from the body points the camera tracks, mirrored so it's like seeing yourself from behind:
-   lift your left hand and the shadow's left hand goes up. With no camera, it acts out the game moves. */
-const SELF = { pts: null, cv: null };
-function synthPose() {
-  const P = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, v: 0 }));
-  const lean = (player.target - player.x) * 0.06 + player.x * 0.01, up = -player.jy * 0.18, dn = POV.duck * 0.12;
-  const pumping = pumpTimes.length && clock - pumpTimes[pumpTimes.length - 1] < 0.45, sw = Math.sin(clock * (pumping ? 12 : 6));
-  const arm = pumping ? 0.09 : 0.03 * Math.min(1, worldV / 8);
-  const set = (i, x, y) => { P[i] = { x: 0.5 + x + lean, y: 0.5 + y + up + dn, v: 1 }; };
-  set(0, 0, -0.16 + POV.duck * 0.05);
-  set(11, 0.1, 0); set(12, -0.1, 0);
-  if (player.smash > 0) { set(13, 0.15, -0.14); set(15, 0.13, -0.3); set(14, -0.15, -0.14); set(16, -0.13, -0.3); }
-  else { set(13, 0.17, 0.12 + arm * sw); set(15, 0.16, 0.05 + arm * sw * 2.2); set(14, -0.17, 0.12 - arm * sw); set(16, -0.16, 0.05 - arm * sw * 2.2); }   // elbows bent, runner's arms
-  set(23, 0.07, 0.34); set(24, -0.07, 0.34);
-  return { P, b: { x: 0.5, y: 0.5, S: 0.2 } };
-}
+// where your tracked body points are (camera pixels) and your calibrated standing pose
 function livePose() {
   const t = webcam && webcam.lastLm && performance.now() - webcam.lastLmT < 600 ? webcam : null;
   if (!t || !t.base) return null;
   const vw = t.video.videoWidth || 1, vh = t.video.videoHeight || 1;
   return { P: t.lastLm.map(p => ({ x: p.x * vw, y: p.y * vh, v: p.visibility == null ? 1 : p.visibility })), b: t.base };
 }
-function drawSelf() {
-  if (!g || (state !== 'play' && state !== 'count')) return;
-  const src = livePose() || synthPose(), P = src.P, b = src.b;
-  const k = Math.min(W * 0.24, H * 0.13) / b.S, ax = CX, ay = H * 0.87;
-  const scr = P.map(p => ({ x: ax - (p.x - b.x) * k, y: ay + (p.y - b.y) * k, v: p.v }));   // minus = mirrored
-  SELF.pts = SELF.pts ? SELF.pts.map((q, i) => ({ x: q.x + (scr[i].x - q.x) * 0.6, y: q.y + (scr[i].y - q.y) * 0.6, v: scr[i].v })) : scr;
-  const Q = SELF.pts, ok = (i) => Q[i] && Q[i].v > 0.45;
-  if (!ok(11) || !ok(12)) return;
-  // draw solid on a half-size layer, then lay it over the game as one see-through shadow
-  const cw = Math.ceil(W / 2), ch = Math.ceil(H / 2);
-  if (!SELF.cv) SELF.cv = document.createElement('canvas');
-  if (SELF.cv.width !== cw || SELF.cv.height !== ch) { SELF.cv.width = cw; SELF.cv.height = ch; }
-  const c = SELF.cv.getContext('2d'); c.clearRect(0, 0, cw, ch); c.save(); c.scale(0.5, 0.5);
-  const sw = Math.hypot(Q[11].x - Q[12].x, Q[11].y - Q[12].y);
-  c.strokeStyle = c.fillStyle = '#0d1a26'; c.lineCap = 'round'; c.lineJoin = 'round';
-  const seg = (a, bb, w) => { if (!ok(a) || !ok(bb)) return; c.lineWidth = w * sw; c.beginPath(); c.moveTo(Q[a].x, Q[a].y); c.lineTo(Q[bb].x, Q[bb].y); c.stroke(); };
-  // torso: down to the hips if seen, otherwise off the bottom of the screen
-  const hipL = ok(23) ? Q[23] : { x: Q[11].x - (Q[11].x - Q[12].x) * 0.15, y: H * 1.1 }, hipR = ok(24) ? Q[24] : { x: Q[12].x + (Q[11].x - Q[12].x) * 0.15, y: H * 1.1 };
-  c.beginPath(); c.moveTo(Q[11].x, Q[11].y); c.lineTo(Q[12].x, Q[12].y); c.lineTo(hipR.x, Math.max(hipR.y, H * 1.05)); c.lineTo(hipL.x, Math.max(hipL.y, H * 1.05)); c.closePath(); c.fill();
-  c.lineWidth = sw * 0.3; c.stroke();
-  seg(11, 13, 0.3); seg(13, 15, 0.24); seg(12, 14, 0.3); seg(14, 16, 0.24);
-  for (const i of [15, 16]) if (ok(i)) { c.beginPath(); c.arc(Q[i].x, Q[i].y, sw * 0.16, 0, 7); c.fill(); }
-  const mx = (Q[11].x + Q[12].x) / 2, my = (Q[11].y + Q[12].y) / 2;
-  const hx = ok(0) ? Q[0].x : mx, hy = ok(0) ? Q[0].y - sw * 0.08 : my - sw * 0.7;
-  c.lineWidth = sw * 0.22; c.beginPath(); c.moveTo(mx, my); c.lineTo(hx, hy + sw * 0.25); c.stroke();
-  c.beginPath(); c.ellipse(hx, hy, sw * 0.3, sw * 0.36, 0, 0, 7); c.fill();
-  c.restore();
-  ctx.save(); ctx.globalAlpha = 0.42; ctx.drawImage(SELF.cv, 0, 0, W, H); ctx.restore();
-}
-// first person: the carabao is behind you, so it shows as a red glow at the screen edges as it closes in
+// close-up view: the carabao is behind the camera, so it shows as a red glow at the screen edges as it closes in
 function drawChaserPOV() {
   const c = g && g.chase; if (!c || state !== 'play' || c.ph === 'end') return;
   const a = Math.max(0, 1 - c.gap / 6) * 0.45; if (a <= 0.01) return;
   const v = ctx.createRadialGradient(CX, H * 0.5, Math.min(W, H) * 0.3, CX, H * 0.5, Math.max(W, H) * 0.7);
   v.addColorStop(0, 'rgba(255,60,60,0)'); v.addColorStop(1, `rgba(255,60,60,${a * (0.8 + 0.2 * Math.sin(clock * 10))})`);
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+
+/* ---------------- live avatar (close-up phone view) ----------------
+   The runner's arms, head and shoulder tilt copy your camera; legs keep running. Mirrored, so the
+   avatar's left arm is your left arm (you see it from behind, like your reflection's back).
+   Arm directions come from the camera; lengths stay the runner's own, shortened when your arm points at the camera. */
+const RIG = { cur: null };
+function liveRig() {
+  const src = livePose(); if (!src) { RIG.cur = null; return null; }
+  const P = src.P, b = src.b, ok = (i, t = 0.5) => P[i] && P[i].v > t;
+  if (!ok(11) || !ok(12)) return null;
+  const ls = P[11], rs = P[12], S = Math.hypot(ls.x - rs.x, ls.y - rs.y) || 1, mx = (ls.x + rs.x) / 2, my = (ls.y + rs.y) / 2;
+  const M = (p) => ({ x: -(p.x - mx) / S, y: (p.y - my) / S });          // mirrored, in shoulder widths
+  const arm = (si, ei, wi) => {
+    if (!ok(ei, 0.4)) return null;
+    const sh = M(P[si]), el = M(P[ei]), d1x = el.x - sh.x, d1y = el.y - sh.y, l1 = Math.hypot(d1x, d1y) || 1;
+    const k1 = Math.max(0.35, Math.min(1, l1 / 0.8)), ex = d1x / l1 * 0.15 * k1, ey = d1y / l1 * 0.15 * k1;
+    let hx = ex, hy = ey + 0.13;
+    if (ok(wi, 0.4)) { const wr = M(P[wi]), d2x = wr.x - el.x, d2y = wr.y - el.y, l2 = Math.hypot(d2x, d2y) || 1, k2 = Math.max(0.3, Math.min(1, l2 / 0.75)); hx = ex + d2x / l2 * 0.14 * k2; hy = ey + d2y / l2 * 0.14 * k2; }
+    return { ex, ey, hx, hy };
+  };
+  const L = M(ls), Rr = M(rs);
+  const tilt = Math.max(-0.35, Math.min(0.35, Math.atan2(Rr.y - L.y, Rr.x - L.x) * 0.8));
+  let head = null;
+  if (ok(0)) { const n = M(P[0]); head = { x: Math.max(-0.15, Math.min(0.15, n.x * 0.31 * 0.8)), y: Math.max(-0.08, Math.min(0.22, (n.y - (b.n || -0.8 * S) / S) * 0.31 * 0.8)) }; }
+  const next = { arms: [arm(11, 13, 15), arm(12, 14, 16)], head, tilt };
+  // smooth a little so camera jitter doesn't shake the avatar
+  const lerp = (a, c, f = 0.55) => a == null || c == null ? c : a + (c - a) * f;
+  const sm = (o, n) => !n ? null : !o ? n : Object.fromEntries(Object.keys(n).map(k => [k, lerp(o[k], n[k])]));
+  const o = RIG.cur;
+  RIG.cur = { arms: [sm(o && o.arms[0], next.arms[0]), sm(o && o.arms[1], next.arms[1])], head: sm(o && o.head, next.head), tilt: lerp(o && o.tilt, next.tilt) };
+  return RIG.cur;
 }
 
 function spawnRow(z) {
@@ -2593,9 +2580,9 @@ function update(dt) {
   player.phase += dt * v * 0.9;
   if (state === 'lobby') attractTravel += dt * v;
   KANLAON.update(dt, v, worldTravel(), clock);
-  camX += (player.x * (POV.on ? 1 : 0.42) - camX) * Math.min(1, dt * (POV.on ? 10 : 6));
+  camX += (player.x * (POV.on ? 0.85 : 0.42) - camX) * Math.min(1, dt * (POV.on ? 8 : 6));
   POV.duck += ((player.duck && player.jy < 0.02 ? 1 : 0) - POV.duck) * Math.min(1, dt * 14);
-  POV.E = 1.1 + player.jy * 0.9 - POV.duck * 0.55;
+  POV.E = 1.3 + player.jy * 0.45 - POV.duck * 0.15;   // the camera follows a jump halfway
   if (state === 'play' && !paused && QUALITY.life && SETTINGS.map !== 'classic' && Math.random() < dt / 9) sfx.bird();
 }
 function updateGame(dt) {
@@ -2769,7 +2756,7 @@ let HZ, PY, LU, CX;
 // camera slightly above and behind the runner; camX follows lane changes smoothly
 // First-person view: the camera is at your eyes (no runner drawn). E = eye height in lane units:
 // it rises when you jump and drops when you duck, so bars pass over you and hurdles under you.
-const POV = { on: false, E: 1.1, duck: 0 };
+const POV = { on: false, E: 1.3, duck: 0, back: 0.9 };   // E = camera height, back = distance behind the runner (lane units)
 const isPOV = () => SETTINGS.view === 'pov' || (SETTINGS.view === 'auto' && (innerWidth < innerHeight * 0.9 || innerWidth < 640));
 function layout() {
   POV.on = isPOV();
@@ -2777,7 +2764,7 @@ function layout() {
   else { HZ = H * 0.37; PY = H * 0.87; LU = Math.min(W * 0.21, H * 0.42); CX = W / 2; }
 }
 function project(z, lane, h = 0) {
-  const s = D / (D + z);
+  const s = D / (D + (POV.on ? z + POV.back : z));   // close-up view: the camera sits POV.back behind the runner
   return { x: CX + (lane - camX) * LU * s, y: HZ + (PY - HZ) * s - h * LU * s, s, u: LU * s };
 }
 
@@ -3732,7 +3719,7 @@ const makeRunner = () => {   // a factory, so the race ghost gets its own pose/p
     c.save();
     c.translate(px, groundY - lift - cheerHop);
     const wobble = S.hitT > 0 && !S.reduced ? Math.sin(S.hitT * 40) * 0.16 * S.hitT : 0;
-    c.rotate(Math.max(-0.32, Math.min(0.32, S.lean * 0.28)) + wobble);
+    c.rotate(Math.max(-0.32, Math.min(0.32, S.lean * 0.28)) + wobble + (S.live && S.live.tilt || 0));   // live: your shoulder tilt
     c.scale(sqX, sqY);
     if (S.blink) c.globalAlpha = 0.4;
     const col = S.colour, colL = tone(col, 0.18), colD = tone(col, -0.22);
@@ -3774,18 +3761,20 @@ const makeRunner = () => {   // a factory, so the race ghost gets its own pose/p
       th = th * (1 - up) + (2.75 + (P.cheer ? Math.sin(t * 10 + s) * 0.22 : 0)) * up;
       bend = bend * (1 - up) + 0.15 * up; pit *= (1 - up);
       if (S.hitT > 0 && !S.reduced) th += Math.sin(S.hitT * 30 + s) * 0.7 * S.hitT;
-      arms.push({ s, th, pit, bend });
+      arms.push({ s, th, pit, bend, live: S.live && S.live.arms ? S.live.arms[s < 0 ? 0 : 1] : null });   // live = elbow/hand from your camera
     }
     const drawArm = (A) => {
       const sx = A.s * 0.155 * u, sy = shY + u * 0.03;
       const La = 0.15 * u * Math.max(0.35, Math.cos(A.pit)), Lf = 0.14 * u * Math.max(0.2, Math.abs(Math.cos(A.pit - A.bend)));
-      const a1 = A.th * A.s, ex = sx + Math.sin(a1) * La, ey = sy + Math.cos(a1) * La;
-      const a2 = a1 + A.s * 0.25 * (1 - Math.min(1, A.th / 2.5)), hxp = ex + Math.sin(a2) * Lf, hyp = ey + Math.cos(a2) * Lf;
+      const a1 = A.th * A.s; let ex = sx + Math.sin(a1) * La, ey = sy + Math.cos(a1) * La;
+      const a2 = a1 + A.s * 0.25 * (1 - Math.min(1, A.th / 2.5)); let hxp = ex + Math.sin(a2) * Lf, hyp = ey + Math.cos(a2) * Lf;
+      if (A.live) { ex = sx + A.live.ex * u; ey = sy + A.live.ey * u; hxp = sx + A.live.hx * u; hyp = sy + A.live.hy * u; }
       limb(c, sx, sy, ex, ey, u * 0.042, u * 0.034, colD);
       limb(c, ex, ey, hxp, hyp, u * 0.032, u * 0.028, SKIN);
       c.fillStyle = SKIN; c.beginPath(); c.arc(hxp, hyp, u * 0.036, 0, 7); c.fill();
     };
-    for (const A of arms) if (A.pit > 0.25 && A.th < 1) drawArm(A);   // arms swung forward sit behind the torso
+    const behind = (A) => A.live ? (A.live.hy > 0.05 && Math.abs(A.s * 0.155 + A.live.hx) < 0.13) : (A.pit > 0.25 && A.th < 1);
+    for (const A of arms) if (behind(A)) drawArm(A);   // arms swung forward sit behind the torso
 
     // ---------- torso: shaded shirt with jersey stripes ----------
     const hem = Math.sin(t * 9 + ph) * u * 0.006 * (P.stride + 0.3);
@@ -3815,9 +3804,10 @@ const makeRunner = () => {   // a factory, so the race ghost gets its own pose/p
     c.fillStyle = tone(MAT, -0.25); for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * (bw / 2 + u * 0.025), by - u * 0.03, u * 0.012, u * 0.03, 0, 0, 7); c.fill(); }
     c.fillStyle = col; c.beginPath(); c.arc(bx + bw - u * 0.03, by + bh * 0.7, u * 0.016, 0, 7); c.fill();
 
-    for (const A of arms) if (!(A.pit > 0.25 && A.th < 1)) drawArm(A);
+    for (const A of arms) if (!behind(A)) drawArm(A);
 
     // ---------- neck, head, hair, headband ----------
+    c.save(); if (S.live && S.live.head) c.translate(S.live.head.x * u, S.live.head.y * u);   // live: your head moves
     const headY = shY - u * 0.115 + u * 0.035 * P.slump + u * 0.05 * P.slide + u * 0.02 * sprint, hr = u * 0.112;
     c.fillStyle = SKIN_D; c.fillRect(-u * 0.035, shY - u * 0.05, u * 0.07, u * 0.06);
     c.fillStyle = SKIN; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * hr * 0.98, headY + hr * 0.05, hr * 0.18, hr * 0.26, 0, 0, 7); c.fill(); }
@@ -3838,6 +3828,7 @@ const makeRunner = () => {   // a factory, so the race ghost gets its own pose/p
     band += dt * (6 + 10 * runAmt);
     for (const k of [0, 1]) { const w = Math.sin(band + k * 1.3) * hr * 0.25; c.fillStyle = k ? '#ffffff' : '#f0f0ec'; c.beginPath(); c.moveTo(hr * 0.15, headY - hr * 0.2); c.quadraticCurveTo(hr * (0.5 + k * 0.1), headY - hr * 0.1 + w, hr * (0.75 + k * 0.15), headY + hr * (0.05 + k * 0.12) + w); c.lineTo(hr * (0.68 + k * 0.15), headY + hr * (0.14 + k * 0.12) + w); c.quadraticCurveTo(hr * 0.42, headY + w * 0.5, hr * 0.12, headY - hr * 0.08); c.fill(); }
 
+    c.restore();
     // smash burst
     if (P.smash > 0.05) { c.strokeStyle = `rgba(255,210,63,${P.smash})`; c.lineWidth = u * 0.025; c.beginPath(); c.arc(0, shY - u * 0.25, u * (0.3 + 0.25 * (1 - P.smash)), 0, 7); c.stroke(); }
     c.restore();
@@ -3849,7 +3840,6 @@ const GHOST = makeRunner();
 
 
 function drawRunnerNow() {
-  if (POV.on) return;
   const p = project(0, player.x);
   const running = state === 'lobby' || (state === 'play' && worldV > 0.3);
   RUNNER.draw(ctx, p.x, p.y, p.u, {
@@ -3859,6 +3849,7 @@ function drawRunnerNow() {
     mode: state === 'count' ? 'count' : running ? 'run' : 'idle', run: state === 'lobby' ? 0.75 : Math.min(1.3, worldV / 10),
     win: state === 'over' && lastRecord, lose: state === 'over' && endedByLives && !lastRecord,
     colour: (me && me.colour) || '#e8473f', blink: player.inv > 0 && Math.floor(player.inv * 10) % 2 === 1, reduced: QUALITY.reduced,
+    live: POV.on ? liveRig() : null,
   });
   drawAuras(p, p.u, p.y - player.jy * p.u);
 }
@@ -4026,7 +4017,6 @@ function drawLabel(r) {
 }
 
 function drawPlayer() {
-  if (POV.on) return;
   const p = project(0, player.x), u = p.u;
   const air = player.jy > 0.01, duck = player.duck && !air;
   const run = state === 'play' ? (paused ? 0 : Math.max(runFactor, 0.15)) : state === 'stretch' ? 0.25 : 1;
@@ -4142,7 +4132,7 @@ function render() {
     for (const it of items) { ctx.globalAlpha = it.z > 28 ? Math.max(0.5, 1 - (it.z - 28) / 70) : 1; it.draw(); }
     ctx.globalAlpha = 1;
   }
-  if (POV.on) { drawSelf(); drawChaserPOV(); } else drawChaser();
+  if (POV.on) drawChaserPOV(); else drawChaser();
   // one move label at a time (the nearest), fading in, so two rows never stack their labels
   { const vis = rows.filter(r => r.z >= 5 && r.z <= 34).sort((a, b) => a.z - b.z);
     for (const r of rows) { const on = r === vis[0]; r.a = Math.max(0, Math.min(1, (r.a || 0) + (on ? 5 : -8) * lastDt)); if (r.a > 0.01 && r.z >= 5 && r.z <= 34) drawLabel(r); } }

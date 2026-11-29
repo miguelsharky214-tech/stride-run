@@ -80,7 +80,7 @@ const makeRunner = () => {   // a factory, so the race ghost gets its own pose/p
     c.save();
     c.translate(px, groundY - lift - cheerHop);
     const wobble = S.hitT > 0 && !S.reduced ? Math.sin(S.hitT * 40) * 0.16 * S.hitT : 0;
-    c.rotate(Math.max(-0.32, Math.min(0.32, S.lean * 0.28)) + wobble);
+    c.rotate(Math.max(-0.32, Math.min(0.32, S.lean * 0.28)) + wobble + (S.live && S.live.tilt || 0));   // live: your shoulder tilt
     c.scale(sqX, sqY);
     if (S.blink) c.globalAlpha = 0.4;
     const col = S.colour, colL = tone(col, 0.18), colD = tone(col, -0.22);
@@ -122,18 +122,20 @@ const makeRunner = () => {   // a factory, so the race ghost gets its own pose/p
       th = th * (1 - up) + (2.75 + (P.cheer ? Math.sin(t * 10 + s) * 0.22 : 0)) * up;
       bend = bend * (1 - up) + 0.15 * up; pit *= (1 - up);
       if (S.hitT > 0 && !S.reduced) th += Math.sin(S.hitT * 30 + s) * 0.7 * S.hitT;
-      arms.push({ s, th, pit, bend });
+      arms.push({ s, th, pit, bend, live: S.live && S.live.arms ? S.live.arms[s < 0 ? 0 : 1] : null });   // live = elbow/hand from your camera
     }
     const drawArm = (A) => {
       const sx = A.s * 0.155 * u, sy = shY + u * 0.03;
       const La = 0.15 * u * Math.max(0.35, Math.cos(A.pit)), Lf = 0.14 * u * Math.max(0.2, Math.abs(Math.cos(A.pit - A.bend)));
-      const a1 = A.th * A.s, ex = sx + Math.sin(a1) * La, ey = sy + Math.cos(a1) * La;
-      const a2 = a1 + A.s * 0.25 * (1 - Math.min(1, A.th / 2.5)), hxp = ex + Math.sin(a2) * Lf, hyp = ey + Math.cos(a2) * Lf;
+      const a1 = A.th * A.s; let ex = sx + Math.sin(a1) * La, ey = sy + Math.cos(a1) * La;
+      const a2 = a1 + A.s * 0.25 * (1 - Math.min(1, A.th / 2.5)); let hxp = ex + Math.sin(a2) * Lf, hyp = ey + Math.cos(a2) * Lf;
+      if (A.live) { ex = sx + A.live.ex * u; ey = sy + A.live.ey * u; hxp = sx + A.live.hx * u; hyp = sy + A.live.hy * u; }
       limb(c, sx, sy, ex, ey, u * 0.042, u * 0.034, colD);
       limb(c, ex, ey, hxp, hyp, u * 0.032, u * 0.028, SKIN);
       c.fillStyle = SKIN; c.beginPath(); c.arc(hxp, hyp, u * 0.036, 0, 7); c.fill();
     };
-    for (const A of arms) if (A.pit > 0.25 && A.th < 1) drawArm(A);   // arms swung forward sit behind the torso
+    const behind = (A) => A.live ? (A.live.hy > 0.05 && Math.abs(A.s * 0.155 + A.live.hx) < 0.13) : (A.pit > 0.25 && A.th < 1);
+    for (const A of arms) if (behind(A)) drawArm(A);   // arms swung forward sit behind the torso
 
     // ---------- torso: shaded shirt with jersey stripes ----------
     const hem = Math.sin(t * 9 + ph) * u * 0.006 * (P.stride + 0.3);
@@ -163,9 +165,10 @@ const makeRunner = () => {   // a factory, so the race ghost gets its own pose/p
     c.fillStyle = tone(MAT, -0.25); for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * (bw / 2 + u * 0.025), by - u * 0.03, u * 0.012, u * 0.03, 0, 0, 7); c.fill(); }
     c.fillStyle = col; c.beginPath(); c.arc(bx + bw - u * 0.03, by + bh * 0.7, u * 0.016, 0, 7); c.fill();
 
-    for (const A of arms) if (!(A.pit > 0.25 && A.th < 1)) drawArm(A);
+    for (const A of arms) if (!behind(A)) drawArm(A);
 
     // ---------- neck, head, hair, headband ----------
+    c.save(); if (S.live && S.live.head) c.translate(S.live.head.x * u, S.live.head.y * u);   // live: your head moves
     const headY = shY - u * 0.115 + u * 0.035 * P.slump + u * 0.05 * P.slide + u * 0.02 * sprint, hr = u * 0.112;
     c.fillStyle = SKIN_D; c.fillRect(-u * 0.035, shY - u * 0.05, u * 0.07, u * 0.06);
     c.fillStyle = SKIN; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * hr * 0.98, headY + hr * 0.05, hr * 0.18, hr * 0.26, 0, 0, 7); c.fill(); }
@@ -186,6 +189,7 @@ const makeRunner = () => {   // a factory, so the race ghost gets its own pose/p
     band += dt * (6 + 10 * runAmt);
     for (const k of [0, 1]) { const w = Math.sin(band + k * 1.3) * hr * 0.25; c.fillStyle = k ? '#ffffff' : '#f0f0ec'; c.beginPath(); c.moveTo(hr * 0.15, headY - hr * 0.2); c.quadraticCurveTo(hr * (0.5 + k * 0.1), headY - hr * 0.1 + w, hr * (0.75 + k * 0.15), headY + hr * (0.05 + k * 0.12) + w); c.lineTo(hr * (0.68 + k * 0.15), headY + hr * (0.14 + k * 0.12) + w); c.quadraticCurveTo(hr * 0.42, headY + w * 0.5, hr * 0.12, headY - hr * 0.08); c.fill(); }
 
+    c.restore();
     // smash burst
     if (P.smash > 0.05) { c.strokeStyle = `rgba(255,210,63,${P.smash})`; c.lineWidth = u * 0.025; c.beginPath(); c.arc(0, shY - u * 0.25, u * (0.3 + 0.25 * (1 - P.smash)), 0, 7); c.stroke(); }
     c.restore();
