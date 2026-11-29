@@ -245,7 +245,7 @@ A scenic workout mode on `/v2/` (mode card **Negros Heritage Run · 6 min**). Th
 | 5:05 | Kanlaon foothills · night | stars in the canopy, fireflies away from the lanes, timber bridge with a marked gap; fades toward dawn after 5:35 |
 | 5:45 | Canlaon City · dawn | produce stalls, Welcome to Canlaon City gate, finish under banderitas; the last 15 s are clear, then the summary |
 
-- **Road signs:** a white place-name sign at each town, and green distance signs before it ("Bago City 8 km · Canlaon City 69 km").
+- **Road signs:** a white place-name sign at each town, and green distance signs before it ("Bago City 8 km · Canlaon City 77 km").
 - **Gradually faster:** the pace builds steadily by stage, up to +45% near the foothills, with an easier stretch on the bridge and the coast and a calm finish. A pace keeper keeps places on time, including through chases.
 - **Every row leaves a sidestep lane.** Jumps, ducks and smashes earn bonus points, but you can always step around. Warnings appear about 2.5 s ahead.
 - **Cane carts** (wooden carts loaded with cut sugarcane) are lane blocks: move around them. They can't be smashed.
