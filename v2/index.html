@@ -266,6 +266,9 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 #mCoupon{background:#000;color:#fff;border:2px solid #f57e24}
 .gemhint{font-size:.85em;font-weight:800;color:#4b6584;margin:.4em 0 0}
 .gemhint i{color:#f57e24;font-style:normal}
+.setgrid .wide{grid-column:1/-1}
+.tips{font-weight:600;font-size:.9em;color:#33445c}.tips summary{cursor:pointer;font-weight:800;color:#1b6fd1}.tips ol{margin:.5em 0 0;padding-left:1.3em}.tips li{margin:.3em 0}
+.perftip{font-size:.85em;font-weight:800;color:#8a4b00;background:#fff3d6;border-radius:.7em;padding:.45em .7em;margin:.5em 0 0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -440,6 +443,18 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       <div><label>Sound effects</label><div class="seg2" id="setSfx"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
       <div><label>Carabao chases</label><div class="seg2" id="setChase"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="hint">Now and then a runaway carabao chases you: pump your arms to escape. (Always on in Carabao sprint.)</p></div>
       <div><label>Reduced motion</label><div class="seg2" id="setReduced"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="hint">Less camera shake, flashing and screen movement.</p></div>
+      <div class="wide"><label>Smoother on laptops</label>
+        <details class="tips"><summary>If the game is choppy or moves feel late</summary>
+          <ol>
+            <li><b>Plug the laptop in.</b> On battery, Windows and Chrome slow the graphics down to save power.</li>
+            <li><b>Chrome Energy Saver:</b> Chrome menu ⋮ → Settings → Performance → turn <b>Energy Saver</b> off, or set it to "only when battery is at 20% or lower". When it's on, games can be limited to about 30 fps.</li>
+            <li><b>Windows power mode:</b> Settings → System → Power &amp; battery → Power mode → <b>Best performance</b> (choose it for "on battery" too if your laptop shows two lists).</li>
+            <li><b>Laptops with two graphics chips</b> (e.g. NVIDIA RTX + Intel): Settings → System → Display → Graphics → add/choose <b>Google Chrome</b> → <b>High performance</b>, then restart Chrome.</li>
+            <li>Chrome → Settings → System → <b>Use graphics acceleration when available</b> must be on.</li>
+            <li>Set Graphics here to <b>Medium</b> or <b>Low</b> on thin laptops with very sharp (3K/4K) screens. Close other tabs and video calls while playing.</li>
+            <li>Press <b>F2</b> while playing to see fps and body-tracking speed ("pose GPU … ms" under ~15 ms is good; "CPU" or 30+ ms means moves will feel late).</li>
+          </ol>
+        </details></div>
       <div><label>Performance info</label><div class="seg2" id="setPerf"><button data-v="1">Show</button><button data-v="0">Hide</button></div><p class="hint">FPS, frame time and body-tracking speed (also F2).</p></div>
     </div>
     <div class="row end"><button class="big" id="setDone">Done</button></div>
@@ -463,6 +478,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
         <button id="mCoupon" hidden>🎟 My coupon</button>
         <button id="fsBtn">Full screen</button>
       </div>
+      <p class="perftip" id="perfTip" hidden></p>
       <p class="gemhint" id="gemHint"><i>◆</i> Find all 5 hidden iWarehouse gems in one run to win a store coupon (5-min or Endless).</p>
       <div class="menucam"><div class="pipslot" id="slotMenu"></div><div class="camstate small" id="menuCam"></div></div>
     </div>
@@ -874,8 +890,8 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
           minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5,
         });
         let lmk;
-        try { lmk = await PoseLandmarker.createFromOptions(files, opts('GPU')); }
-        catch (e) { lmk = await PoseLandmarker.createFromOptions(files, opts('CPU')); }
+        try { lmk = await PoseLandmarker.createFromOptions(files, opts('GPU')); MotionTracker.delegate = 'GPU'; }
+        catch (e) { lmk = await PoseLandmarker.createFromOptions(files, opts('CPU')); MotionTracker.delegate = 'CPU'; }   // CPU is much slower
         onStage('ready');
         return lmk;
       })();
@@ -893,7 +909,13 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 const $ = (id) => document.getElementById(id);
 const cvs = $('game'), ctx = cvs.getContext('2d');
 let W = 0, H = 0;
-function resize() { const d = QUALITY.dpr; W = cvs.width = Math.round(innerWidth * d); H = cvs.height = Math.round(innerHeight * d); }
+function resize() {
+  // render resolution: the quality level's pixel ratio, but never more pixels than its budget
+  // (a 3K laptop screen at full sharpness is 3-4x the work of 1080p for an integrated GPU)
+  let d = QUALITY.dpr; const px = innerWidth * innerHeight * d * d, max = QUALITY.maxPx || 2.4e6;
+  if (px > max) d *= Math.sqrt(max / px);
+  QUALITY.rdpr = d; W = cvs.width = Math.round(innerWidth * d); H = cvs.height = Math.round(innerHeight * d);
+}
 addEventListener('resize', () => resize());
 
 /* ---------------- storage & player profiles ---------------- */
@@ -1106,11 +1128,18 @@ const sfx = {
 const SETTINGS = Object.assign({ map: 'kanlaon', quality: 'auto', reduced: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), music: true, sfx: true, perf: false, chases: true }, store.get('sr.settings', {}));
 const QUALITY = { level: 'high', dpr: 1.5, density: 1, life: true, reduced: false, parts: 320, res: 220 };
 const QPRESET = {
-  low: { dpr: 0.75, density: 0.55, life: false, parts: 90, res: 140 },
-  medium: { dpr: 1, density: 0.8, life: true, parts: 180, res: 180 },
-  high: { dpr: 1.5, density: 1, life: true, parts: 320, res: 220 },
+  low: { dpr: 0.75, density: 0.55, life: false, parts: 90, res: 140, maxPx: 0.9e6 },
+  medium: { dpr: 1, density: 0.8, life: true, parts: 180, res: 180, maxPx: 1.6e6 },
+  high: { dpr: 1.5, density: 1, life: true, parts: 320, res: 220, maxPx: 2.4e6 },
 };
 let autoLevel = 'high';
+// battery: when unplugged, Auto starts one step lower (and the menu shows a tip once per session)
+const POWER = { battery: null, charging: true, capped: false };
+if (navigator.getBattery) navigator.getBattery().then(b => {
+  POWER.battery = b;
+  const upd = () => { const was = POWER.charging; POWER.charging = b.charging; if (!b.charging && was && SETTINGS.quality === 'auto' && autoLevel === 'high' && state !== 'play') { autoLevel = 'medium'; applyQuality(); } updatePerfTip(); };
+  b.addEventListener('chargingchange', upd); upd();
+}).catch(() => {});
 function applyQuality() {
   const L = SETTINGS.quality === 'auto' ? autoLevel : SETTINGS.quality;
   Object.assign(QUALITY, QPRESET[L], { level: L, reduced: !!SETTINGS.reduced });
@@ -1121,7 +1150,9 @@ function applyQuality() {
 const perfStat = { fps: 60, ms: 16, slow: 0, fast: 0, t: 0 };
 function trackPerf(frameMs, dt) {
   perfStat.ms += (frameMs - perfStat.ms) * 0.05; perfStat.fps += ((dt > 0 ? 1 / dt : 60) - perfStat.fps) * 0.05;
-  if (SETTINGS.quality === 'auto' && state === 'play') {
+  // ~30 fps with little work per frame = something outside the game is capping the frame rate
+  if (state === 'play') { const cap = perfStat.fps > 26 && perfStat.fps < 33 && perfStat.ms < 9; perfStat.cap = cap ? (perfStat.cap || 0) + dt : 0; if (perfStat.cap > 6 && !POWER.capped) { POWER.capped = true; updatePerfTip(); } }
+  if (SETTINGS.quality === 'auto' && state === 'play' && !(perfStat.cap > 2)) {
     const order = ['low', 'medium', 'high'], i = order.indexOf(autoLevel);
     if (perfStat.fps < 40) perfStat.slow += dt; else perfStat.slow = 0;
     if (perfStat.fps > 57) perfStat.fast += dt; else perfStat.fast = 0;
@@ -1130,8 +1161,9 @@ function trackPerf(frameMs, dt) {
   }
   if ((perfStat.t -= dt) <= 0 && SETTINGS.perf) {
     perfStat.t = 0.5;
-    const pf = webcam && webcam.perf ? `pose ${webcam.perf.ms.toFixed(1)} ms @ ${webcam.perf.hz.toFixed(0)} Hz` : phone ? 'pose: on phone' : 'pose: off';
-    $('perf').textContent = `${perfStat.fps.toFixed(0)} fps · frame ${perfStat.ms.toFixed(1)} ms\nquality ${QUALITY.level}${SETTINGS.quality === 'auto' ? ' (auto)' : ''} · dpr ${QUALITY.dpr}\n${pf}\nscenery ${typeof KANLAON !== 'undefined' ? KANLAON.scenCount() : 0} · particles ${parts.length}`;
+    const pf = webcam && webcam.perf ? `pose ${MotionTracker.delegate || ''} ${webcam.perf.ms.toFixed(1)} ms @ ${webcam.perf.hz.toFixed(0)} Hz` : phone ? 'pose: on phone' : 'pose: off';
+    const pw = POWER.battery ? (POWER.charging ? 'plugged in' : `on battery ${Math.round(POWER.battery.level * 100)}%`) : 'power: unknown';
+    $('perf').textContent = `${perfStat.fps.toFixed(0)} fps · frame ${perfStat.ms.toFixed(1)} ms${perfStat.cap > 6 ? ' · capped at 30?' : ''}\nquality ${QUALITY.level}${SETTINGS.quality === 'auto' ? ' (auto)' : ''} · ${W}×${H}\n${pf}\n${pw} · ${screenHz ? Math.round(screenHz) + ' Hz screen' : ''}\nscenery ${typeof KANLAON !== 'undefined' ? KANLAON.scenCount() : 0} · particles ${parts.length}`;
   }
   $('perf').hidden = !SETTINGS.perf;
 }
@@ -1514,7 +1546,7 @@ function show(name) {
   });
   dockPip();
   if (name === 'profiles') renderProfiles();
-  if (name === 'menu') updateCouponBtn();
+  if (name === 'menu') { updateCouponBtn(); updatePerfTip(); }
   if (name === 'name') enterName();
   if (name === 'camera') enterCamera();
   if (name === 'tutorial') enterTutorial();
@@ -2039,6 +2071,12 @@ async function openCoupon(fresh) {
     updateCouponBtn();
   } finally { couponBusy = false; }
 }
+function updatePerfTip() {
+  const el = $('perfTip'); if (!el) return;
+  const msg = POWER.capped ? '⚡ The game looks capped at 30 fps (often Chrome Energy Saver or battery mode). Tap for tips.'
+    : POWER.battery && !POWER.charging ? '🔋 Playing on battery: plug in for the smoothest game. Tap for tips.' : '';
+  el.textContent = msg; el.hidden = !msg;
+}
 function updateCouponBtn() {
   const c = myCoupon(); $('mCoupon').hidden = !(c || store.get('sr.couponPending', false));
   $('mCoupon').textContent = c ? (c.preview ? '🎟 Coupon (preview)' : '🎟 My coupon') : '🎟 Claim my coupon';
@@ -2047,6 +2085,7 @@ function updateCouponBtn() {
 $('couponDone').onclick = () => { $('couponPanel').hidden = true; updateCouponBtn(); };
 $('couponRetry').onclick = () => openCoupon(true);
 $('mCoupon').onclick = () => openCoupon(false);
+$('perfTip').onclick = () => { show('settings'); const d = document.querySelector('#sc-settings .tips'); if (d) { d.open = true; d.scrollIntoView({ block: 'center' }); } };
 
 /* ---------------- runaway carabao chase ----------------
    Every couple of minutes (or in rounds, in Carabao sprint) a carabao charges up from behind.
@@ -3816,8 +3855,12 @@ function render() {
   if (g && state === 'play' && g.slowF < 0.95) { ctx.fillStyle = `rgba(139,224,255,${(1 - g.slowF) * 0.25})`; ctx.fillRect(0, 0, W, H); }
 }
 
-let last = performance.now();
+let last = performance.now(), screenHz = 0, rafPrev = 0;
 function frame(now) {
+  if (rafPrev) { const iv = now - rafPrev; if (iv > 2 && iv < 50) screenHz += (1000 / iv - screenHz) * (screenHz ? 0.02 : 1); }
+  rafPrev = now;
+  // cap the game at ~60 fps: on 90/120/144 Hz screens drawing every refresh only burns GPU and battery
+  if (screenHz > 75 && (now - last) + 500 / screenHz < 1000 / 60) { requestAnimationFrame(frame); return; }
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const t0 = performance.now();
   if (g || state === 'lobby') { if (!g) newRun(); update(dt); }
@@ -3831,7 +3874,7 @@ requestAnimationFrame(frame);
 boot();
 
 // test hooks (used by the automated check; harmless in normal play)
-window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; } };
+window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POWER, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; } };
 }
 </script>
 </body>
