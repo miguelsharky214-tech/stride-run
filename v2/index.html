@@ -3889,6 +3889,29 @@ const NEGROS = (() => {
     else { ctx.save(); ctx.translate(p.x, p.y); ctx.scale(-1, 1); ctx.drawImage(sp.cv, -w / 2, -h, w, h); ctx.restore(); }
   }
 
+  /* ---------------- painted art files ----------------
+     negros.html lists the files in negros-assets/ (window.SR_NEGROS_ART, written by build.py).
+     Each one replaces its code-drawn piece as soon as it loads; anything missing keeps the code art.
+     Sizes are in world units, so art never changes lanes, hit boxes or timing. */
+  const ART = {};
+  let artGen = 0;
+  const ART_HZ = { 'backdrop.jpg': 305 / 314, 'backdrop.png': 2 / 3 };   // where the horizon sits in each backdrop image
+  const ART_CX = { 'backdrop.jpg': 790 / 1456 };                         // the volcano's summit: narrow screens crop around it
+  (function loadArt() {
+    const list = (typeof window !== 'undefined' && window.SR_NEGROS_ART) || [];
+    for (const f of list) {
+      const key = f.replace(/\.\w+$/, ''), img = new Image();
+      img.onload = () => { img.file = f; ART[key] = img; artGen++; bgKey = ''; };
+      img.src = 'negros-assets/' + f;
+    }
+  })();
+  // an art image as a cached sprite: hU world units tall (width from the image's own shape), bottom-centre anchored
+  function artSprite(key, hU) {
+    const img = ART[key]; if (!img) return null;
+    const wU = hU * img.naturalWidth / img.naturalHeight;
+    return sprite('art:' + key + ':' + hU, wU, hU, (c) => { c.imageSmoothingQuality = 'high'; c.drawImage(img, -wU / 2, -hU, wU, hU); });
+  }
+
   /* ---------------- painted backdrop: sky, clouds, volcano, tree line ---------------- */
   let bg = null, bgKey = '';
   function paintBackdrop(w, h, hz) {
@@ -3977,9 +4000,18 @@ const NEGROS = (() => {
     c.fillStyle = fg; c.fillRect(0, ty - h * 0.002, w, cv.height - ty);
     return cv;
   }
+  // the painted image, scaled to cover the screen with its horizon exactly on the game's horizon
+  function artBackdrop(w, h, hz) {
+    const img = ART.backdrop, iw = img.naturalWidth, ih = img.naturalHeight, ihz = ih * (ART_HZ[img.file] || 2 / 3);
+    const s = Math.max(w / iw, hz / ihz), cv = document.createElement('canvas'); cv.width = w; cv.height = Math.ceil(hz + h * 0.02);
+    const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high';
+    const cx = ART_CX[img.file] || 0.5, x0 = Math.min(0, Math.max(w - iw * s, w / 2 - iw * s * cx));
+    c.drawImage(img, x0, hz - ihz * s, iw * s, ih * s);
+    return cv;
+  }
   function drawSky() {
     const key = `${W}x${H}x${Math.round(HZ)}`;
-    if (key !== bgKey) { bgKey = key; bg = paintBackdrop(Math.ceil(W * 1.06), H, HZ); }
+    if (key !== bgKey) { bgKey = key; bg = ART.backdrop ? artBackdrop(Math.ceil(W * 1.06), H, HZ) : paintBackdrop(Math.ceil(W * 1.06), H, HZ); }
     ctx.drawImage(bg, -W * 0.03 - camX * W * 0.01, 0);
   }
 
@@ -4057,12 +4089,13 @@ const NEGROS = (() => {
   }
   const ROW_COLS = [2.6, 3.3, 4.05, 4.85, 5.75, 6.75], ROW_X = (2.6 + 6.75) / 2, ROW_W = 6.75 - 2.6 + 1.6;
   function caneRow(v) {
-    return sprite('row' + v, ROW_W, 1.75, (c) => {
+    const art = ART.cane_a || ART.cane_b ? 'art' + (ART.cane_a ? 'a' : '') + (ART.cane_b ? 'b' : '') : '';
+    return sprite('row' + v + art, ROW_W, 1.75, (c) => {
       const R = rng(500 + v * 31);
       // draw back-to-front inside the row isn't needed (same depth); outer clumps first so inner ones overlap them
       for (let ci = ROW_COLS.length - 1; ci >= 0; ci--) {
         const x = ROW_COLS[ci] - ROW_X + (R() - 0.5) * 0.25, sc = (0.62 + R() * 0.14) * (ci === 0 ? 0.9 : 1), k = Math.floor(R() * 4);
-        const clump = caneClump(k);
+        const clump = (art && artSprite(k % 2 && ART.cane_b || !ART.cane_a ? 'cane_b' : 'cane_a', 1.75)) || caneClump(k);
         c.drawImage(clump.cv, x - clump.wU * sc / 2, -clump.hU * sc, clump.wU * sc, clump.hU * sc);
       }
     });
@@ -4087,7 +4120,7 @@ const NEGROS = (() => {
   }
   // scenery as world-anchored instances: fences hug the road, cane rows fill the fields, an occasional shade tree
   function sceneryItems(travel) {
-    const items = [], post = fencePost(), STEP = 1.25;
+    const items = [], post = artSprite('fence_post', 0.62) || fencePost(), rail = ART.fence_rail, STEP = 1.25;
     for (let wz = Math.ceil((travel - 2) / STEP) * STEP; wz < travel + 58; wz += STEP) {
       const z = wz - travel;
       for (const side of [-1, 1]) {
@@ -4096,7 +4129,13 @@ const NEGROS = (() => {
           const a = project(z, x), b = project(z + STEP, x);
           if (a.x < -a.u || a.x > W + a.u) return;
           ctx.strokeStyle = '#c9a25e'; ctx.lineCap = 'round';
-          for (const hgt of [0.46, 0.24]) { const pa = project(z, x, hgt), pb = project(z + STEP, x, hgt); ctx.lineWidth = Math.max(1, a.u * 0.035); ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke(); }
+          for (const hgt of [0.46, 0.24]) {
+            const pa = project(z, x, hgt), pb = project(z + STEP, x, hgt);
+            if (rail) {          // the bamboo pole image, stretched along the rail (a short span, so an affine fit is exact enough)
+              const iw = rail.naturalWidth, ih = rail.naturalHeight, t = Math.max(1.5, a.u * 0.05);
+              ctx.save(); ctx.translate(pa.x, pa.y); ctx.transform((pb.x - pa.x) / iw, (pb.y - pa.y) / iw, 0, t / ih, 0, 0); ctx.drawImage(rail, 0, -ih / 2); ctx.restore();
+            } else { ctx.lineWidth = Math.max(1, a.u * 0.035); ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke(); }
+          }
           blit(post, a);
           void b;
         } });
@@ -4115,7 +4154,22 @@ const NEGROS = (() => {
     for (let wz = Math.ceil((travel - 3) / 37) * 37; wz < travel + 62; wz += 37) {
       if (hash(wz * 0.31) < 0.35) continue;
       const z = wz - travel, side = hash(wz) < 0.6 ? -1 : 1, x = side * 3.0;
-      items.push({ z, draw: () => blit(shadeTree(), project(z, x), 1, side > 0) });
+      items.push({ z, draw: () => blit(artSprite('shade_tree', 3.6) || shadeTree(), project(z, x), 1, side > 0) });
+    }
+    // only with painted art: roadside grass and broad-leaf plants on the verges, carabao grazing beyond the cane
+    const tufts = ['grass_tuft', 'broadleaf'].filter((k) => ART[k]);
+    if (tufts.length) for (let wz = Math.ceil((travel - 2) / 0.9) * 0.9; wz < travel + 30; wz += 0.9) {
+      const i = Math.round(wz / 0.9);
+      for (const side of [-1, 1]) {
+        const hh = hash(i * 5.3 + side * 17); if (hh < 0.35) continue;
+        const k = tufts[Math.floor(hh * 97) % tufts.length], z = wz - travel + hh * 0.4, x = side * (1.72 + hash(i + side) * 0.18);
+        items.push({ z, draw: () => blit(artSprite(k, k === 'broadleaf' ? 0.34 : 0.24), project(z, x), 0.8 + hh * 0.4, hh > 0.7) });
+      }
+    }
+    if (ART.carabao) for (let wz = Math.ceil((travel - 3) / 43) * 43; wz < travel + 62; wz += 43) {
+      if (hash(wz * 0.77) < 0.3) continue;
+      const z = wz - travel + 0.6, side = hash(wz * 1.9) < 0.5 ? -1 : 1, x = side * (7.8 + hash(wz) * 1.5);
+      items.push({ z, draw: () => blit(artSprite('carabao', 1.05), project(z, x), 1, side < 0) });
     }
     return items;
   }
@@ -4137,11 +4191,13 @@ const NEGROS = (() => {
     if (o.z < -2.5) return false;
     if (o.kind === 'hurdle') {
       ctx.fillStyle = 'rgba(20,15,10,.3)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, u * 0.45, u * 0.06, 0, 0, 7); ctx.fill();
-      blit(barricade(), p); return true;
+      blit(artSprite('barricade', 0.6) || barricade(), p); return true;
     }
     if (o.kind === 'coin' && !o.mango) {   // amber gem pickups
       const h = o.h || 0.35, cy = p.y - u * (h + Math.sin(time * 4 + o.z) * 0.03), r = u * 0.1, spin = Math.cos(time * 4 + o.z);
       ctx.fillStyle = 'rgba(20,15,10,.25)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, u * 0.12, u * 0.03, 0, 0, 7); ctx.fill();
+      const gem = artSprite('gem', 0.22);
+      if (gem) { ctx.save(); ctx.translate(p.x, cy + u * 0.11); ctx.scale(0.45 + 0.55 * Math.abs(spin), 1); blit(gem, { x: 0, y: 0, u }); ctx.restore(); return true; }
       ctx.save(); ctx.translate(p.x, cy); ctx.scale(0.45 + 0.55 * Math.abs(spin), 1);
       const g2 = ctx.createLinearGradient(0, -r, 0, r); g2.addColorStop(0, '#ffe08a'); g2.addColorStop(0.45, '#ffb300'); g2.addColorStop(1, '#e07000');
       ctx.fillStyle = g2; ctx.beginPath(); ctx.moveTo(-r, -r * 0.25); ctx.lineTo(-r * 0.55, -r * 0.75); ctx.lineTo(r * 0.55, -r * 0.75); ctx.lineTo(r, -r * 0.25); ctx.lineTo(0, r); ctx.closePath(); ctx.fill();
@@ -4164,7 +4220,24 @@ const NEGROS = (() => {
       c.fillStyle = col; c.beginPath(); c.moveTo(x0 + nx * w0, y0 + ny * w0); c.lineTo(x1 + nx * w1, y1 + ny * w1); c.lineTo(x1 - nx * w1, y1 - ny * w1); c.lineTo(x0 - nx * w0, y0 - ny * w0); c.fill();
       c.beginPath(); c.arc(x0, y0, w0, 0, 7); c.fill(); c.beginPath(); c.arc(x1, y1, w1, 0, 7); c.fill();
     }
+    // painted sprite sheet (runner_sheet.png): 4×2 cells — run 1-4 (mirrored for the other leg), jump, duck, slide, idle
+    const SHEET = { h: 0.92 };   // a cell's height in world units
+    function drawSheet(c, px, gy, u, S, img) {
+      const cw = img.naturalWidth / 4, ch = img.naturalHeight / 2;
+      let f, flip = false;
+      if (S.air || S.smash) f = 4;
+      else if (S.duck) f = S.mode === 'run' && S.run > 0.6 ? 6 : 5;
+      else if (S.mode !== 'run' || S.run < 0.05) f = 7;
+      else { const t = ((S.phase * 1.15) / (Math.PI * 2)) % 1, k = Math.floor(((t + 1) % 1) * 8); f = k % 4; flip = k >= 4; }
+      const hU = SHEET.h * u, wU = hU * cw / ch, lift = S.jy * u;
+      c.fillStyle = `rgba(20,15,10,${0.3 * (1 - Math.min(0.6, S.jy * 0.6))})`; c.beginPath(); c.ellipse(px, gy, u * 0.24 * (1 - Math.min(0.5, S.jy * 0.4)), u * 0.06, 0, 0, 7); c.fill();
+      c.save(); c.translate(px, gy - lift); if (S.blink) c.globalAlpha = 0.45;
+      c.rotate(Math.max(-0.3, Math.min(0.3, S.lean * 0.25))); if (flip) c.scale(-1, 1);
+      c.drawImage(img, (f % 4) * cw, Math.floor(f / 4) * ch, cw, ch, -wU / 2, -hU, wU, hU);
+      c.restore();
+    }
     function draw(c, px, gy, u, S) {
+      if (ART.runner_sheet && !S.live) return drawSheet(c, px, gy, u, S, ART.runner_sheet);
       const dt = Math.min(0.05, S.dt || 0.016), e = (k, t, r) => { P[k] += (t - P[k]) * Math.min(1, dt * r); };
       e('run', S.mode === 'run' ? Math.min(1.25, 0.35 + S.run) : 0, 6);
       e('tuck', S.air ? 1 : 0, 18); e('duck', S.duck && !S.air ? 1 : 0, 20); e('up', S.smash ? 1 : 0, 20);
@@ -4244,7 +4317,7 @@ const NEGROS = (() => {
     return { draw, pose: P };
   })();
 
-  return { drawSky, drawGround, sceneryItems, drawObstacle, KID, _spr: SPR };
+  return { drawSky, drawGround, sceneryItems, drawObstacle, KID, ART, _spr: SPR };
 })();
 
 
