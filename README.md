@@ -191,3 +191,12 @@ Good to know:
 - **Body tracking rate adapts.** When a body check takes over 14 ms (slow graphics chip), the game checks you 20 times a second instead of every camera frame. Over 30 ms (processor fallback), it checks 15 times a second. Lanes, hops, ducks and arm pumps were tested at both rates.
 - **Rescue scale.** On Auto graphics, if Low quality still runs under 40 fps, the game lowers its render resolution step by step (down to 60%) and caps body tracking at 20 Hz. Both come back when it runs smoothly again. F2 shows `scale` and `(max N)` while this is active.
 - **Move sensitivity per player.** The camera setup screen and Settings offer *Big moves only / Normal / Small moves count*. It is also sent to the phone camera.
+
+#### 3D preview (`3d.html`)
+The same game drawn in real 3D with Three.js, in a bright cartoon style: a road that bends away over the horizon, sugarcane rows, bamboo fences, palms, a kubo and the volcano.
+- **Play:** `/v2/3d.html`. Press **G** or tap **🧊 3D** to switch between 3D and 2D mid-run.
+- **Gameplay is unchanged.** Lanes, hits and scoring come from the game loop; a seeded 2-minute run scores identically in 3D and 2D. Labels, particles and effects are drawn on a see-through 2D layer and placed through the 3D camera, curve included.
+- **Placeholders:** the kid and every prop are built from simple shapes. `docs/MESHY_GUIDE.md` explains how to make the real models (GLB) for them.
+- **Speed:** about 110k triangles and 140 draw calls at High. If Low quality at its lowest render scale still can't hold 40 fps, the game switches back to 2D by itself. If WebGL isn't available, it plays in 2D.
+- **Three.js:** a trimmed r187 bundle, `src/vendor/three-lite.mjs` (MIT licence, 545 KB, about 140 KB gzipped), rebuilt with `tools/build_three.sh`. It is loaded only by `3d.html`.
+- **Not yet in 3D:** the phone close-up view (3D always uses the behind-the-runner camera), the race ghost and finish line (still 2D overlays), and the other Kanlaon route sections.

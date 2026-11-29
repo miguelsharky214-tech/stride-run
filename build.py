@@ -4,13 +4,14 @@
 #   src/config.js            -> pasted into every page at /*@@CONFIG@@*/ (Supabase keys, coupon promo settings)
 #   src/assets/*.png         -> inlined as data URIs where @@ASSET:name.png@@ appears
 #   src/assets/negros/*      -> copied to negros-assets/ and listed in negros.html (painted art for the preview)
+#   src/world3d.js           -> pasted into the game at /*@@WORLD3D@@*/; 3d.html turns it on, loading ./three-lite.mjs (src/vendor)
 # Usage: python3 build.py [output_dir]   (default: repo root)
 import base64, json, pathlib, re, shutil, sys
 root = pathlib.Path(__file__).parent
 src = root / 'src'
 out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root
 out.mkdir(parents=True, exist_ok=True)
-parts = {name: (src / f).read_text() for name, f in [('MOTION', 'motion.js'), ('WORLD', 'world.js'), ('RUNNER', 'runner.js'), ('CONFIG', 'config.js'), ('COUPONCARD', 'couponcard.js'), ('NEGROS', 'negros.js')] if (src / f).exists()}
+parts = {name: (src / f).read_text() for name, f in [('MOTION', 'motion.js'), ('WORLD', 'world.js'), ('RUNNER', 'runner.js'), ('CONFIG', 'config.js'), ('COUPONCARD', 'couponcard.js'), ('NEGROS', 'negros.js'), ('WORLD3D', 'world3d.js')] if (src / f).exists()}
 for code in parts.values():
     assert '</script' not in code
 def asset(m):
@@ -35,4 +36,9 @@ for name in pages:
         prev = html.replace('<head>', '<head>\n<script>window.SR_PREVIEW = "negros"; window.SR_NEGROS_ART = %s; window.SR_NEGROS_META = %s;</script>' % (json.dumps(files), json.dumps(meta)), 1)
         prev = re.sub(r'<title>[^<]*</title>', '<title>Stride Run · Negros route preview</title>', prev, count=1)
         (out / 'negros.html').write_text(prev)
-print('built', ', '.join(pages + ['negros.html']), '->', out)
+        # the 3D renderer prototype: the same game with a 2D/3D switch; Three.js (trimmed bundle) sits next to it
+        p3d = html.replace('<head>', '<head>\n<script>window.SR_PREVIEW = "3d";</script>', 1)
+        p3d = re.sub(r'<title>[^<]*</title>', '<title>Stride Run · 3D preview</title>', p3d, count=1)
+        (out / '3d.html').write_text(p3d)
+        shutil.copyfile(src / 'vendor' / 'three-lite.mjs', out / 'three-lite.mjs')
+print('built', ', '.join(pages + ['negros.html', '3d.html']), '->', out)

@@ -594,7 +594,8 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <script type="module">
 {
 const $ = (id) => document.getElementById(id);
-const cvs = $('game'), ctx = cvs.getContext('2d', { alpha: false });   // every frame paints the whole screen; opaque is cheaper to composite
+// every 2D frame paints the whole screen, so opaque is cheaper — except on the 3D page, where this canvas is a see-through overlay
+const cvs = $('game'), ctx = cvs.getContext('2d', { alpha: window.SR_PREVIEW === '3d' });
 let W = 0, H = 0;
 function resize() {
   // render resolution: the quality level's pixel ratio, but never more pixels than its budget
@@ -615,6 +616,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 const MODES = { endless: { label: 'Endless', secs: 0 }, w2: { label: '2-min workout', secs: 120 }, w5: { label: '5-min workout', secs: 300 }, sprint: { label: 'Carabao sprint', secs: 245, sprint: true },
   race: { label: 'Race to Mt. Kanlaon', secs: 0, race: 2000, m: 1200 }, dash: { label: '400 m dash', secs: 0, race: 667, m: 400 } };
 const PREVIEW = window.SR_PREVIEW === 'negros' ? 'negros' : null;   // negros.html: the 60-second Negros route preview
+const P3D = window.SR_PREVIEW === '3d';                               // 3d.html: the 3D renderer prototype (2D/3D switch)
 MODES.negros = { label: 'Negros preview', secs: 60 };
 const M_PER_UNIT = 0.6;              // world units → metres shown to players
 const COLOURS = ['#ff7a2e', '#ff4f73', '#18a9a0', '#3b82f6', '#8b5cf6', '#22a95b', '#e0a100'];
@@ -807,6 +809,7 @@ function trackPerf(frameMs, dt) {
       perfStat.slow = 0; QUALITY.scale = Math.max(0.6, +((QUALITY.scale || 1) - 0.15).toFixed(2));
       if (webcam && webcam.setMaxHz) webcam.setMaxHz(20); resize();
     }
+    else if (perfStat.slow > 3 && use3D()) { perfStat.slow = 0; set3D(false, 'auto'); }   // 3D still too slow at the lowest settings: back to 2D
     else if (perfStat.fast > 10 && (QUALITY.scale || 1) < 1) { perfStat.fast = 0; QUALITY.scale = Math.min(1, +((QUALITY.scale || 1) + 0.15).toFixed(2)); if (QUALITY.scale >= 1 && webcam && webcam.setMaxHz) webcam.setMaxHz(0); resize(); }
     else if (perfStat.fast > 25 && i < 2) { autoLevel = order[i + 1]; perfStat.fast = 0; applyQuality(); }
   }
@@ -2341,14 +2344,25 @@ function setGfx(v) {
   const up = upgraded(); $('gfxBtn').textContent = up ? '🎨 Upgraded' : '🎨 Original'; $('gfxBtn').classList.toggle('orig', !up);
   $('mGfx').textContent = '🎨 Graphics: ' + (up ? 'Upgraded' : 'Original'); flash(up ? 'UPGRADED' : 'ORIGINAL', '#ffd23f');
 }
-const toggleGfx = () => { if (PREVIEW) setGfx(upgraded() ? 'original' : 'upgraded'); };
-const isPOV = () => SETTINGS.view === 'pov' || (SETTINGS.view === 'auto' && (innerWidth < innerHeight * 0.9 || innerWidth < 640));
+const toggleGfx = () => { if (PREVIEW) setGfx(upgraded() ? 'original' : 'upgraded'); else if (P3D) set3D(!use3D()); };
+// 3D page: draw the world with W3D (Three.js); the 2D canvas on top only carries labels, particles and effects
+function use3D() { return P3D && W3D.ready && W3D.on && SETTINGS.g3d !== '2d'; }
+function set3D(v, why) {
+  if (v && !W3D.ready) { flash(W3D.failed ? '3D NOT AVAILABLE HERE' : 'LOADING 3D…', '#ffd23f'); return; }
+  SETTINGS.g3d = v ? '3d' : '2d'; if (why !== 'auto') store.set('sr.settings', SETTINGS);
+  W3D.show(v);
+  $('gfxBtn').textContent = v ? '🧊 3D' : '🎨 2D'; $('gfxBtn').classList.toggle('orig', !v);
+  $('mGfx').textContent = '🧊 Graphics: ' + (v ? '3D' : '2D');
+  if (why !== 'start') flash(why === 'auto' ? 'SWITCHED TO 2D FOR SMOOTHNESS' : v ? '3D' : '2D', '#ffd23f');
+}
+const isPOV = () => !use3D() && (SETTINGS.view === 'pov' || (SETTINGS.view === 'auto' && (innerWidth < innerHeight * 0.9 || innerWidth < 640)));
 function layout() {
   POV.on = isPOV();
   if (POV.on) { HZ = H * (W < H ? 0.42 : 0.4); LU = Math.min(H * 0.5, W * 1.1); PY = HZ + POV.E * LU; CX = W / 2; }
   else { HZ = H * 0.37; PY = H * 0.87; LU = Math.min(W * 0.21, H * 0.42); CX = W / 2; }
 }
 function project(z, lane, h = 0) {
+  if (use3D()) return W3D.project(z, lane, h);
   const s = D / (D + (POV.on ? z + POV.back : z));   // close-up view: the camera sits POV.back behind the runner
   return { x: CX + (lane - camX) * LU * s, y: HZ + (PY - HZ) * s - h * LU * s, s, u: LU * s };
 }
@@ -2359,10 +2373,16 @@ function project(z, lane, h = 0) {
 
 /*@@NEGROS@@*/
 
+/*@@WORLD3D@@*/
+
 function drawRunnerNow() {
   const p = project(0, player.x);
+  (upgraded() ? NEGROS.KID : RUNNER).draw(ctx, p.x, p.y, p.u, runnerS());
+  drawAuras(p, p.u, p.y - player.jy * p.u);
+}
+function runnerS() {
   const running = state === 'lobby' || (state === 'play' && worldV > 0.3);
-  (upgraded() ? NEGROS.KID : RUNNER).draw(ctx, p.x, p.y, p.u, {
+  return {
     dt: lastDt, time: clock, phase: player.phase, speed: worldV + 12 * boost, lean: player.lean,
     jy: player.jy, jv: player.jv, land: player.land, take: player.take, hitT: player.hitT,
     air: player.jy > 0.01, duck: player.duck, smash: player.smash > 0,
@@ -2370,8 +2390,7 @@ function drawRunnerNow() {
     win: state === 'over' && lastRecord, lose: state === 'over' && endedByLives && !lastRecord,
     colour: (me && me.colour) || '#e8473f', blink: player.inv > 0 && Math.floor(player.inv * 10) % 2 === 1, reduced: QUALITY.reduced,
     live: POV.on ? liveRig() : null,
-  });
-  drawAuras(p, p.u, p.y - player.jy * p.u);
+  };
 }
 function drawAuras(p, u, yb) {
   if (!(g && state === 'play')) return;
@@ -2632,13 +2651,19 @@ function drawSpeedLines() {
 function render() {
   layout();
   D = (POV.on ? 3.2 : 6) - (QUALITY.reduced ? 0 : (POV.on ? 0.45 : 0.9) * boost);     // camera rush: a slightly wider view when you sprint
+  const three = use3D();
+  if (three) ctx.clearRect(0, 0, W, H);
   ctx.save();
   if (shake > 0 && !QUALITY.reduced) ctx.translate((Math.random() - 0.5) * shake * 40, (Math.random() - 0.5) * shake * 40);
   if (POV.on && !QUALITY.reduced) {                  // a little roll into lane changes
     const roll = Math.max(-0.08, Math.min(0.08, (player.target - player.x) * 0.07));
     ctx.translate(CX, H * 0.6); ctx.rotate(roll); ctx.translate(-CX, -H * 0.6);
   }
-  if (SETTINGS.map === 'classic') {
+  if (three) {                    // 3D page: Three.js draws the world; race extras (ghost, finish) stay as overlays for now
+    W3D.frame(Object.assign(runnerS(), { x: player.x, objs, travel: worldTravel(), camX, clock, boost, shake, reduced: QUALITY.reduced }));
+    const p = project(0, player.x); drawAuras(p, p.u, p.y - player.jy * p.u);
+    raceItems().sort((a, b) => b.z - a.z).forEach(i => i.draw());
+  } else if (SETTINGS.map === 'classic') {
     const trees = drawWorld();
     const items = trees.map(([z, l]) => ({ z, draw: () => drawTree(z, l) }))
       .concat(objs.map(o => ({ z: o.z, draw: () => drawObj(o) })))
@@ -2710,6 +2735,12 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 applyQuality();
+if (P3D) {
+  document.body.classList.add('p3d');
+  $('gfxBtn').hidden = false; $('mGfx').hidden = false; $('gfxBtn').textContent = '🧊 …';
+  $('gfxBtn').addEventListener('click', toggleGfx); $('mGfx').addEventListener('click', toggleGfx);
+  W3D.init().then(() => { if (W3D.failed) { $('gfxBtn').textContent = '🎨 2D'; flash('3D NOT AVAILABLE — PLAYING IN 2D', '#ffd23f'); } else set3D(SETTINGS.g3d !== '2d', 'start'); });
+}
 if (PREVIEW) {
   KANLAON.lock(0); document.body.classList.add('preview');
   $('gfxBtn').hidden = false; $('mGfx').hidden = false; setGfx(SETTINGS.gfx === 'original' ? 'original' : 'upgraded'); $('flash').classList.remove('show');
@@ -2720,7 +2751,7 @@ requestAnimationFrame(frame);
 boot();
 
 // test hooks (used by the automated check; harmless in normal play)
-window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, trackPerf, get autoLevel() { return autoLevel; } };
+window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
 }
 </script>
 </body>
