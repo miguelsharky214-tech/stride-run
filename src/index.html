@@ -85,6 +85,11 @@ h2{font:1.5em/1.1 'Lilita One',sans-serif;margin:0 0 .3em}
 .pip.docked{position:relative;right:auto;bottom:auto;width:100%;max-width:420px;margin:0 auto;box-shadow:none;border-color:#e3eefb}
 .pipmsg{position:absolute;left:0;right:0;bottom:0;padding:.35em .6em;overflow-wrap:anywhere;background:rgba(16,35,58,.78);color:#fff;font-weight:900;font-size:.85em;text-align:center}
 .pipmsg.ok{background:rgba(20,150,100,.85)}
+body:not(.v4) .v4only{display:none!important}
+.lvlnote{font-size:.8em;color:#5a6b80;font-weight:700}
+.mission{display:inline-block;margin-top:.25em;padding:.15em .6em;border-radius:99px;background:rgba(255,210,63,.95);color:#3a2600;font-weight:900;font-size:.78em}
+.mission.done{background:#2fd99e;color:#04281b}
+.stops .st{color:#e8a500;letter-spacing:-.05em;margin-left:.2em}
 .sensrow{display:flex;gap:.5em;align-items:center;flex-wrap:wrap;margin-top:.6em;font-size:.9em}
 .seg2.small button{font-size:.85em;padding:.35em .7em}
 .stops{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.3em;justify-content:center;align-items:center;margin-top:.4em}
@@ -315,7 +320,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 
 <div class="hud" id="hud" hidden>
   <div class="tl"><div class="score" id="hScore">0</div><div class="sub"><span id="hBest">Best 0</span> · <span id="hCoins">● 0</span> · <span class="gems" id="hGems" title="Hidden iWarehouse gems">◆ 0/5</span></div><div class="combo" id="hCombo" hidden></div></div>
-  <div class="tc"><div class="time" id="hTime">0:00</div><div class="dest" id="hDest">Mount Kanlaon</div><div class="route" id="hRoute"></div></div>
+  <div class="tc"><div class="time" id="hTime">0:00</div><div class="dest" id="hDest">Mount Kanlaon</div><div class="route" id="hRoute"></div><div class="mission" id="hMission" hidden></div></div>
   <div class="tr"><span id="hLives"></span><button class="pbtn" id="pauseBtn" aria-label="Pause">❚❚</button></div>
   <button class="gfxbtn" id="gfxBtn" hidden aria-label="Switch graphics">🎨 Upgraded</button>
   <div class="bottom"><div class="move" id="hMove"></div><div class="powers" id="hPowers"></div></div>
@@ -467,6 +472,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       <button class="choice" data-m="route"><b>Negros Heritage Run · 6 min</b><span>A virtual route from Silay at sunrise to Canlaon City the next morning. Every obstacle has a sidestep path.</span></button>
       <button class="choice" data-m="sprint"><b>Carabao sprint</b><span>4 minutes of sprint intervals: pump your arms to outrun a runaway carabao.</span></button>
     </div>
+    <div class="spacerow v4only"><b>Intensity</b><div class="seg2" id="optLevel"><button data-lvl="easy">🌿 Easy</button><button data-lvl="normal">🔥 Normal</button><button data-lvl="hard">⚡ Hard</button></div><span class="lvlnote" id="lvlNote"></span></div>
     <div class="spacerow"><b>How you play</b><div class="seg2" id="optSpace"><button data-space="seated">🪑 Seated</button><button data-space="small">Small space</button><button data-space="normal">Standing</button></div></div>
     <div class="toggles" id="toggles">
       <button class="tog" data-o="warm"><i></i><b>Quick warm-up</b><span>45 s of stretches before your first game of the session. Skip any time.</span></button>
@@ -489,6 +495,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       <div><label>Music</label><div class="seg2" id="setMusic"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
       <div><label>Sound effects</label><div class="seg2" id="setSfx"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
       <div><label>How you play <small id="setSpaceWho"></small></label><div class="seg2" id="setSpace"><button data-space="seated">🪑 Seated</button><button data-space="small">Small space</button><button data-space="normal">Standing</button></div><p class="hint">Seated: lean to change lanes, hands up to hop, dip your head to duck, pump your arms to run.</p></div>
+      <div class="v4only"><label>Intensity</label><div class="seg2" id="setLevel"><button data-lvl="easy">🌿 Easy</button><button data-lvl="normal">🔥 Normal</button><button data-lvl="hard">⚡ Hard</button></div><p class="hint">Easy: every obstacle has a sidestep path. Normal: jumps, ducks, crate smashes and lane blocks across the road. Hard: faster and denser.</p></div>
       <div><label>Move sensitivity <small id="setSensWho"></small></label><div class="seg2" id="setSens"><button data-sens="low">Big moves only</button><button data-sens="medium">Normal</button><button data-sens="high">Small moves count</button></div><p class="hint">If lane changes, hops or ducks don't register, choose "Small moves count". If moves fire by themselves, choose "Big moves only". Saved per player.</p></div>
       <div><label>Carabao chases</label><div class="seg2" id="setChase"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="hint">Now and then a runaway carabao chases you: pump your arms to escape. (Always on in Carabao sprint.)</p></div>
       <div><label>Reduced motion</label><div class="seg2" id="setReduced"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="hint">Less camera shake, flashing and screen movement.</p></div>
@@ -621,12 +628,13 @@ const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 const MODES = { endless: { label: 'Endless', secs: 0 }, w2: { label: '2-min workout', secs: 120 }, w5: { label: '5-min workout', secs: 300 }, sprint: { label: 'Carabao sprint', secs: 245, sprint: true },
   race: { label: 'Race to Mt. Kanlaon', secs: 0, race: 2000, m: 1200 }, dash: { label: '400 m dash', secs: 0, race: 667, m: 400 } };
 const PREVIEW = window.SR_PREVIEW === 'negros' ? 'negros' : null;   // negros.html: the 90-second Negros route preview
-const P3D = window.SR_PREVIEW === '3d';                               // 3d.html: the 3D renderer prototype (2D/3D switch)
+const P3D = window.SR_PREVIEW === '3d';
+const V4 = window.SR_EDITION === 'v4';                                // /v4/: the Negros edition — painted look everywhere, the 6-minute run first, more challenges                               // 3d.html: the 3D renderer prototype (2D/3D switch)
 MODES.route = { label: 'Negros Heritage Run', secs: 360, route: true };     // six-minute virtual route, Silay to Canlaon City
-MODES.negros = { label: 'Negros preview', secs: 90, route: true };          // the same route and light, four times faster
+MODES.negros = { label: V4 ? 'Quick Negros route' : 'Negros preview', secs: 90, route: true };   // the same route and light, four times faster
 const M_PER_UNIT = 0.6;              // world units → metres shown to players
 const COLOURS = ['#ff7a2e', '#ff4f73', '#18a9a0', '#3b82f6', '#8b5cf6', '#22a95b', '#e0a100'];
-const DEFAULT_OPTS = { warm: true, march: false, small: false, fullSquat: false, seated: false, sens: 'medium' };   // fullSquat off = head duck; seated = Seat mode   // fullSquat off = head duck
+const DEFAULT_OPTS = { warm: true, march: false, small: false, fullSquat: false, seated: false, sens: 'medium', intensity: 'normal' };   // fullSquat off = head duck; seated = Seat mode   // fullSquat off = head duck
 
 let profiles = store.get('sr.profiles', []);
 if (!Array.isArray(profiles)) profiles = [];
@@ -641,7 +649,8 @@ let opts = Object.assign({}, DEFAULT_OPTS);
 let mode = 'endless';
 function usePlayer(p) {
   me = p; me.opts = Object.assign({}, DEFAULT_OPTS, me.opts || {}); opts = me.opts;
-  mode = PREVIEW || (MODES[me.mode] ? me.mode : 'endless'); if (!PREVIEW) me.mode = mode;
+  if (V4 && !me.v4) { me.v4 = Date.now(); me.mode = 'route'; }       // first visit to /v4/: start on the Negros Heritage Run
+  mode = PREVIEW || (MODES[me.mode] ? me.mode : V4 ? 'route' : 'endless'); if (!PREVIEW) me.mode = mode;
   me.last = Date.now(); saveProfiles(); applyOpts(); renderBoard();
 }
 const avatarHTML = (p) => `<div class="avatar" style="background:${COLOURS.includes(p.colour) ? p.colour : COLOURS[0]}">${esc((p.name || '?').trim().charAt(0).toUpperCase() || '?')}</div>`;
@@ -735,6 +744,8 @@ function applyOpts() {
   if (typeof webcam !== 'undefined' && webcam) { webcam.setSmallSpace(opts.small); webcam.setSeated(opts.seated); webcam.setDuckMode(duckMode()); webcam.setSensitivity(opts.sens || 'medium'); }
   if (typeof sendPhone === 'function') sendPhone({ type: 'settings', small: opts.small, seated: !!opts.seated, duck: duckMode(), sens: opts.sens || 'medium' });
   document.querySelectorAll('[data-sens]').forEach(b => b.classList.toggle('on', b.dataset.sens === (opts.sens || 'medium')));
+  document.querySelectorAll('[data-lvl]').forEach(b => b.classList.toggle('on', b.dataset.lvl === (opts.intensity || 'normal')));
+  if ($('lvlNote')) $('lvlNote').textContent = { easy: 'Every obstacle has a sidestep path', normal: 'Jump, duck, smash and dodge', hard: 'Faster, denser, more chases' }[opts.intensity || 'normal'];
   const dk = document.querySelector('#check [data-k=duck]'); if (dk) dk.textContent = duckMode() === 'squat' ? 'Squat' : 'Duck';
   const jk = document.querySelector('#check [data-k=jump]'); if (jk) jk.hidden = !!opts.seated;
   const sk = document.querySelector('#check [data-k=stride]'); if (sk) sk.hidden = !!opts.seated;
@@ -983,7 +994,7 @@ function startCountdown() {
 function beginCountdown() {
   newRun();
   state = 'count'; countT = 3.99; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true;
-  hideScenes(); $('over').hidden = true; $('hud').hidden = false; $('countWrap').hidden = false; dockPip();
+  hideScenes(); $('over').hidden = true; $('hud').hidden = false; $('countWrap').hidden = false; $('hMission').hidden = true; dockPip();
   $('pace').hidden = !opts.march && !MODES[mode].race && !MODES[mode].sprint; $('paceKmh').textContent = ''; $('pace').firstElementChild.textContent = MODES[mode].race ? 'Speed' : 'Pace'; $('hStrides').hidden = !opts.march; $('nudge').hidden = true; $('nudge').textContent = 'March in place to run!';
   sendPhone({ type: 'mode', mode: 'play' });
   if (opts.march && !MODES[mode].sprint && !MODES[mode].race) flash(opts.seated ? 'PUMP ARMS TO RUN!' : 'MARCH TO RUN!', '#2fd99e');
@@ -1040,7 +1051,9 @@ function endRun() {
     if (done) $('overTitle').textContent = `Welcome to Canlaon City, ${name}!`;
     if (!record) { $('overRecord').hidden = false; $('overRecord').textContent = done ? 'Virtual route complete · all 7 stops' : `Virtual route · ${stops.length} of 7 stops`; }
     $('overStats').innerHTML = stat(fmtTime(g.t), 'active time') + stat((g.travel * M_PER_UNIT / 1000).toFixed(2) + ' km', 'virtual route') + stat(g.coins + g.mangoes, 'coins & mangoes') + stat(g.steps, opts.small || opts.seated ? 'side leans' : 'side steps') + stat(g.jumps + g.hands, opts.seated ? 'hands up' : 'jumps & hands up') + stat(g.squats, duckMode() === 'head' ? 'ducks' : 'squats') + (opts.march ? stat(opts.seated ? g.pumps : g.strides, opts.seated ? 'arm pumps' : 'running steps') : '');
-    $('overStats').innerHTML += `<div class="stops">${ROUTE.STOPS.map((n) => `<span class="${stops.includes(n) ? 'on' : ''}">${stops.includes(n) ? '✓ ' : ''}${n}</span>`).join('<i>›</i>')}</div>`;
+    const stars = ROUTE.finish();
+    $('overStats').innerHTML += `<div class="stops">${ROUTE.STOPS.map((n) => `<span class="${stops.includes(n) ? 'on' : ''}">${stops.includes(n) ? '✓ ' : ''}${n}${stars ? `<b class="st">${'★'.repeat(stars[n] || 0)}${'☆'.repeat(3 - (stars[n] || 0))}</b>` : ''}</span>`).join('<i>›</i>')}</div>`;
+    if (stars) { const tot = Object.values(stars).reduce((a, b) => a + b, 0); $('overStats').innerHTML += `<div class="stops"><span class="on">★ ${tot} / 21 stars · ${ROUTE.missionsDone()} of 7 missions · ${{ easy: 'Easy', normal: 'Normal', hard: 'Hard' }[opts.intensity || 'normal']}</span></div>`; }
   }
   $('coolBtn').hidden = false;
   $('shareBtn').hidden = !onlineOn() || !['endless', 'w2', 'w5'].includes(mode); $('shareBtn').disabled = false; $('shareBtn').textContent = 'Post to world board';
@@ -1472,6 +1485,7 @@ $('tutSkip').addEventListener('click', tutorialNext);
 document.querySelectorAll('#modeCards .choice').forEach(b => b.addEventListener('click', () => { mode = me.mode = b.dataset.m; applyOpts(); renderBoard(); }));
 document.querySelectorAll('#optSpace button, #setSpace button').forEach(b => b.addEventListener('click', () => { if (me) setSpace(b.dataset.space); }));
 document.querySelectorAll('[data-sens]').forEach(b => b.addEventListener('click', () => { if (me) { opts.sens = b.dataset.sens; applyOpts(); } }));
+document.querySelectorAll('[data-lvl]').forEach(b => b.addEventListener('click', () => { if (me) { opts.intensity = b.dataset.lvl; applyOpts(); } }));
 document.querySelectorAll('#toggles .tog').forEach(b => b.addEventListener('click', () => { opts[b.dataset.o] = !opts[b.dataset.o]; applyOpts(); }));
 function optionsNext() { saveProfiles(); setupNew = false; show('menu'); }
 $('optNext').addEventListener('click', optionsNext);
@@ -1879,6 +1893,7 @@ function updateChase(dt) {
     if (!MODES[mode].sprint) g.chaseF += (1 - g.chaseF) * Math.min(1, dt * 2);
     if (c.t > 2.6) {
       g.chase = null; $('chaseHud').hidden = true; bannerBusy = 0;
+      if (!opts.march && !MODES[mode].race && !MODES[mode].sprint) { $('pace').hidden = true; $('paceKmh').textContent = ''; }   // the speed meter was only for the chase
       g.nextChase = g.t + (MODES[mode].sprint ? 20 : 110 + rnd() * 40);
       if (MODES[mode].sprint) toast('Carabao sprint', 'Catch your breath', 'Next chase in 20 seconds');
     }
@@ -2071,8 +2086,8 @@ function liveRig() {
   return RIG.cur;
 }
 
-function spawnRow(z) {
-  const p = pickPattern(); g.last.push(p); if (g.last.length > 10) g.last.shift(); g.rowN++;
+function spawnRow(z, forced) {
+  const p = forced || pickPattern(); g.last.push(p); if (g.last.length > 10) g.last.shift(); g.rowN++;
   const at = g.travel + z, vseed = g.rowN;
   const add = (lane, kind, dz = 0, extra) => objs.push(Object.assign({ z: z + dz, lane, kind, done: false, v: kind in { hurdle: 1, bar: 1, crate: 1, block: 1 } ? KANLAON.variantFor(kind, at, vseed) : undefined }, extra));
   const coins = (lane, n = 4, mango = false) => { for (let i = 0; i < n; i++) add(lane, 'coin', -3 - i * 1.6, mango ? { mango: true } : undefined); };
@@ -2092,6 +2107,11 @@ function spawnRow(z) {
     }
     case 'zigzag': { let lane = Math.floor(rnd() * 3) - 1; for (let i = 0; i < 7; i++) { add(lane, 'coin', -2 - i * 1.5, i === 6 ? { mango: true } : undefined); if (i % 2) lane = Math.max(-1, Math.min(1, lane + (rnd() < 0.5 ? -1 : 1))); } break; }
     case 'coinTrail': coins(Math.floor(rnd() * 3) - 1, 6, rnd() < 0.2); break;
+    case 'mangoTrail': { const l = Math.floor(rnd() * 3) - 1; for (let i = 0; i < 4; i++) add(l, 'coin', -2 - i * 1.6, { mango: true }); break; }
+    // single-lane versions: the other two lanes stay open, so a sidestep always works (Easy)
+    case 'hurdleSingle': { const ls = shuffle([-1, 0, 1]); add(ls[0], 'hurdle'); coins(ls[1], 3); label = ['JUMP OR MOVE', '#ff9a1f']; break; }
+    case 'barSingle': { const ls = shuffle([-1, 0, 1]); add(ls[0], 'bar'); coins(ls[1], 3); label = ['DUCK OR MOVE', '#18a9e0']; break; }
+    case 'crateSingle': { const ls = shuffle([-1, 0, 1]); add(ls[0], 'crate'); coins(ls[1], 3); label = ['SMASH OR MOVE', '#ff4f73']; break; }
   }
   if (label) rows.push({ z, text: label[0], color: label[1], big: g.rowN <= TUTORIAL.length });
 }
@@ -2127,7 +2147,7 @@ function hit(kind) {
     g.powers.shield = 0; player.inv = 1.0; sfx.pop(); flash('SHIELD SAVED YOU!', '#4aa8ff');
     burst(project(0, player.x, 0.5), '#4aa8ff', 24); return;
   }
-  player.inv = 1.6; player.hitT = 0.5; g.hurt = 0.45; sfx.hit(); shake = QUALITY.reduced ? 0 : 0.35;
+  player.inv = 1.6; player.hitT = 0.5; g.hurt = 0.45; sfx.hit(); shake = QUALITY.reduced ? 0 : 0.35; g.hitN = (g.hitN || 0) + 1;
   if (g.combo >= 5) moveFeedback('COMBO LOST'); g.combo = 0;
   if (MODES[mode].secs) { g.points -= 40; flash('-40', '#ff4f73'); }
   else { g.lives--; flash(kind === 'hurdle' ? (opts.seated ? 'HANDS UP!' : 'JUMP!') : kind === 'bar' ? (duckMode() === 'squat' ? 'SQUAT!' : 'DUCK!') : kind === 'block' ? 'MOVE!' : kind === 'carabao' ? 'CAUGHT!' : 'HALA!', '#ff4f73'); if (g.lives <= 0) setTimeout(() => { if (state === 'play') endRun(); }, 600); }
@@ -2214,7 +2234,7 @@ function updateGame(dt) {
     const n = Math.ceil(countT);
     if (n !== lastTick && n > 0) { lastTick = n; sfx.tick(); }
     $('count').textContent = n > 0 ? n : 'TAKBO!';
-    if (countT <= -0.5) { state = 'play'; $('countWrap').hidden = true; sfx.go(); g.speed = MODES[mode].route ? levelSpeed(1) : 4; }
+    if (countT <= -0.5) { state = 'play'; $('countWrap').hidden = true; sfx.go(); g.speed = MODES[mode].route ? ROUTE.vref() : 4; }
     else if (countT <= 0 && lastTick !== 0) { lastTick = 0; }
     physics(dt);
     return 0;
@@ -2243,7 +2263,7 @@ function updateGame(dt) {
     $('nudge').hidden = runFactor > 0.2;
   } else runFactor = 1;
   // smooth speed: ease toward the level's speed; slow-mo eases down and back up
-  g.speed += (levelSpeed(g.level) - g.speed) * Math.min(1, dt * 0.5);
+  g.speed += ((MODES[mode].route ? ROUTE.paceTarget() : levelSpeed(g.level)) - g.speed) * Math.min(1, dt * (MODES[mode].route ? 1.5 : 0.5));
   g.slowF += ((g.powers.slow > 0 ? 0.55 : 1) - g.slowF) * Math.min(1, dt * 3);
   for (const k in g.powers) g.powers[k] = Math.max(0, g.powers[k] - dt);
   updateChase(dt);
@@ -2354,6 +2374,7 @@ function updateGame(dt) {
       $('hRoute').innerHTML = `<b class="rbar"><u style="width:${Math.min(100, g.travel / g.race.len * 100).toFixed(1)}%"></u>${g.race.ghost ? `<s style="left:${Math.min(100, ghostAt(g.t)[0] / g.race.len * 100).toFixed(1)}%"></s>` : ''}</b>`;
     } else if (MODES[mode].route) {
       const r = ROUTE.hud(); $('hDest').textContent = r.dest; $('hRoute').innerHTML = r.dots;
+      $('hMission').hidden = !r.mission; if (r.mission) { $('hMission').textContent = r.mission; $('hMission').classList.toggle('done', !!r.missionDone); }
     } else if (SETTINGS.map !== 'classic') {
       const si = KANLAON.secIndex(g.travel);
       $('hDest').textContent = `Lv ${g.level} · ${KANLAON.SECTIONS[si].name}`;
@@ -2382,7 +2403,7 @@ let HZ, PY, LU, CX;
 // First-person view: the camera is at your eyes (no runner drawn). E = eye height in lane units:
 // it rises when you jump and drops when you duck, so bars pass over you and hurdles under you.
 const POV = { on: false, E: 1.3, duck: 0, back: 0.9 };   // E = camera height, back = distance behind the runner (lane units)
-const upgraded = () => (!!PREVIEW && SETTINGS.gfx !== 'original' && SETTINGS.map !== 'classic') || (!PREVIEW && !!MODES[mode] && !!MODES[mode].route);
+const upgraded = () => (!!PREVIEW && SETTINGS.gfx !== 'original' && SETTINGS.map !== 'classic') || (!PREVIEW && !!MODES[mode] && !!MODES[mode].route) || V4;
 function setGfx(v) {
   SETTINGS.gfx = v; store.set('sr.settings', SETTINGS);
   const up = upgraded(); $('gfxBtn').textContent = up ? '🎨 Upgraded' : '🎨 Original'; $('gfxBtn').classList.toggle('orig', !up);
@@ -2594,8 +2615,8 @@ function drawLabel(r) {
   if (r.z > 34) return;
   if (r.z < 5) return;
   const p = project(r.z, 0, 1.35), size = Math.min(H * (r.big ? 0.065 : 0.05), Math.max(14, p.u * (r.big ? 0.3 : 0.22)));
-  const KEYS = { 'HANDS UP FOR MANGOES': 'HANDS UP FOR MANGOES  (H)', 'JUMP': 'JUMP  ↑', 'SQUAT': 'SQUAT  ↓', 'DUCK': 'DUCK  ↓', 'MOVE': 'MOVE  ← →', 'HANDS UP!': 'HANDS UP!  (H)', 'JUMP FOR MANGOES': 'JUMP FOR MANGOES  ↑', 'JUMP OR MOVE': 'JUMP ↑  OR  MOVE ← →', 'HOP OR MOVE': 'HOP ↑  OR  MOVE ← →', 'DUCK OR MOVE': 'DUCK ↓  OR  MOVE ← →' };
-  const SEAT = { 'JUMP': 'HANDS UP!', 'JUMP FOR MANGOES': 'HANDS UP FOR MANGOES', 'JUMP OR MOVE': 'LEAN TO MOVE', 'HOP OR MOVE': 'LEAN TO MOVE', 'DUCK OR MOVE': 'DUCK OR LEAN', 'MOVE ← →': 'LEAN ← →', 'MOVE →': 'LEAN →', 'MOVE ←': 'LEAN ←' };
+  const KEYS = { 'HANDS UP FOR MANGOES': 'HANDS UP FOR MANGOES  (H)', 'JUMP': 'JUMP  ↑', 'SQUAT': 'SQUAT  ↓', 'DUCK': 'DUCK  ↓', 'MOVE': 'MOVE  ← →', 'HANDS UP!': 'HANDS UP!  (H)', 'JUMP FOR MANGOES': 'JUMP FOR MANGOES  ↑', 'JUMP OR MOVE': 'JUMP ↑  OR  MOVE ← →', 'HOP OR MOVE': 'HOP ↑  OR  MOVE ← →', 'DUCK OR MOVE': 'DUCK ↓  OR  MOVE ← →', 'SMASH OR MOVE': 'HANDS UP (H)  OR  MOVE ← →' };
+  const SEAT = { 'JUMP': 'HANDS UP!', 'JUMP FOR MANGOES': 'HANDS UP FOR MANGOES', 'JUMP OR MOVE': 'LEAN TO MOVE', 'HOP OR MOVE': 'LEAN TO MOVE', 'DUCK OR MOVE': 'DUCK OR LEAN', 'MOVE ← →': 'LEAN ← →', 'MOVE →': 'LEAN →', 'MOVE ←': 'LEAN ←', 'SMASH OR MOVE': 'HANDS UP OR LEAN' };
   const base = r.text === 'SQUAT' && duckMode() === 'head' ? 'DUCK' : opts.seated && SEAT[r.text] ? SEAT[r.text] : r.text;
   const text = !camStatus && KEYS[base] ? KEYS[base] : base;   // keyboard players see which key to press
   ctx.font = `${size}px 'Lilita One', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -2719,7 +2740,7 @@ function render() {
   } else if (upgraded()) {        // Negros route, upgraded art: same project(), same objects, same order
     const tv = worldTravel(), route = ROUTE.on();
     NEGROS.drawSky(); if (route) ROUTE.skyPass();
-    NEGROS.drawGround(tv); if (route) ROUTE.drawBridges(tv);
+    NEGROS.drawGround(tv); if (route) { ROUTE.drawFields(tv); ROUTE.drawBridges(tv); }
     const items = NEGROS.sceneryItems(tv).concat(route ? ROUTE.items(tv) : [])
       .concat(objs.map(o => ({ z: o.z, draw: () => drawObjNegros(o) })))
       .concat([{ z: 0.001, draw: drawRunnerNow }]).concat(raceItems());
@@ -2784,6 +2805,17 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 applyQuality();
+if (V4) {
+  document.body.classList.add('v4'); document.title = 'Stride Run · Negros';
+  NEGROS.load(NEGROS.BASE); ROUTE.preload(0);
+  const cards = $('modeCards'), first = cards.querySelector('[data-m=route]');
+  if (first) { cards.prepend(first); first.querySelector('span').textContent = 'Silay at sunrise to Canlaon City the next morning: seven stops, a mission at each, carabao chases, jumps, ducks and crate smashes.'; first.insertAdjacentHTML('afterend', '<button class="choice" data-m="negros"><b>Quick Negros route · 90 s</b><span>The whole route, sunrise to sunrise, in a minute and a half.</span></button>'); }
+  const qc = cards.querySelector('[data-m=negros]'); if (qc) qc.addEventListener('click', () => { mode = me.mode = 'negros'; applyOpts(); renderBoard(); });
+  $('boardMode').prepend($('boardMode').querySelector('[data-bm=route]'));
+  $('boardMode').querySelector('[data-bm=route]').insertAdjacentHTML('afterend', '<button data-bm="negros">Quick</button>');
+  $('boardMode').querySelector('[data-bm=negros]').addEventListener('click', () => { boardMode = 'negros'; renderBoard(); });
+  if (boardMode === 'endless') boardMode = 'route';
+}
 if (P3D) {
   document.body.classList.add('p3d');
   $('gfxBtn').hidden = false; $('mGfx').hidden = false; $('gfxBtn').textContent = '🧊 …';

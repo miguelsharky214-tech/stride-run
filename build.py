@@ -6,6 +6,7 @@
 #   src/assets/negros/*      -> copied to negros-assets/ and listed in the game pages (painted art + route music, loaded on demand)
 #   src/route.js             -> pasted into the game at /*@@ROUTE@@*/ (Negros Heritage Run: six-minute route + 90-second preview)
 #   src/world3d.js           -> pasted into the game at /*@@WORLD3D@@*/; 3d.html turns it on, loading ./three-lite.mjs (src/vendor)
+# Output: the v2 pages in output_dir, and the v4 Negros edition in output_dir/v4/
 # Usage: python3 build.py [output_dir]   (default: repo root)
 import base64, json, pathlib, re, shutil, sys
 root = pathlib.Path(__file__).parent
@@ -45,4 +46,16 @@ for name in pages:
         p3d = re.sub(r'<title>[^<]*</title>', '<title>Stride Run · 3D preview</title>', p3d, count=1)
         (out / '3d.html').write_text(p3d)
         shutil.copyfile(src / 'vendor' / 'three-lite.mjs', out / 'three-lite.mjs')
-print('built', ', '.join(pages + ['negros.html', '3d.html']), '->', out)
+# /v4/ — the Negros edition: the same game with SR_EDITION = "v4" (painted look everywhere, the 6-minute
+# Negros Heritage Run first, intensity levels, stop missions and stars); it gets its own copy of the art
+v4 = out / 'v4'
+if v4.exists(): shutil.rmtree(v4)
+v4.mkdir()
+for name in pages:
+    html = (out / name).read_text()
+    if name == 'index.html':
+        html = html.replace('<head>', '<head>\n<script>window.SR_EDITION = "v4";</script>', 1)
+        html = re.sub(r'<title>[^<]*</title>', '<title>Stride Run · Negros</title>', html, count=1)
+    (v4 / name).write_text(html)
+shutil.copytree(art_out, v4 / 'negros-assets')
+print('built', ', '.join(pages + ['negros.html', '3d.html']), '->', out, '| v4 edition ->', v4)

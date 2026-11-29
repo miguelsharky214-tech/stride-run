@@ -510,6 +510,17 @@ const NEGROS = (() => {
     return { draw, pose: P };
   })();
 
+  // a row of young rice across a flooded paddy (one image per row: every seedling of a row is at the same depth)
+  function paddyRow(v) {
+    return sprite('paddy' + v, 12.6, 0.42, (c) => {
+      const R = rng(900 + v * 17);
+      for (let x = -6.2; x < 6.2; x += 0.24 + R() * 0.08) {
+        const h = 0.22 + R() * 0.14, xx = x + (R() - 0.5) * 0.06;
+        c.strokeStyle = 'rgba(40,90,60,.25)'; c.lineWidth = 0.02; c.beginPath(); c.moveTo(xx, 0); c.lineTo(xx, h * 0.35); c.stroke();   // reflection
+        for (let k = -2; k <= 2; k++) { c.strokeStyle = k % 2 ? '#5aa62c' : '#7cc63c'; c.lineWidth = 0.022; c.beginPath(); c.moveTo(xx, 0); c.quadraticCurveTo(xx + k * 0.02, -h * 0.6, xx + k * 0.055, -h * (0.85 + R() * 0.15)); c.stroke(); }
+      }
+    });
+  }
   // helpers for the Negros Heritage Run: a shade tree anywhere, a leafy cluster (low branch), image lookup
   const tree = (p, scale = 1, flip = false) => blit(artSprite('shade_tree', 3.6) || shadeTree(), p, scale, flip);
   function leaves(p, wU) {
@@ -517,5 +528,5 @@ const NEGROS = (() => {
     if (im) { const sh = im.naturalHeight * 0.5; ctx.drawImage(im, 0, 0, im.naturalWidth, sh, p.x - w / 2, p.y - w * sh / im.naturalWidth * 0.55, w, w * sh / im.naturalWidth); return; }
     for (let i = 0; i < 7; i++) { ctx.fillStyle = i % 2 ? '#3f8a34' : '#5aa63f'; ctx.beginPath(); ctx.ellipse(p.x + (hash(i) - 0.5) * w * 0.8, p.y + (hash(i + 9) - 0.5) * w * 0.25, w * 0.22, w * 0.13, 0, 0, 7); ctx.fill(); }
   }
-  return { drawSky, drawGround, sceneryItems, drawObstacle, KID, ART, _spr: SPR, load, BASE, img: (k) => ART[k] || null, tree, leaves, skyInfo };
+  return { drawSky, drawGround, sceneryItems, drawObstacle, KID, ART, _spr: SPR, load, BASE, img: (k) => ART[k] || null, tree, leaves, skyInfo, paddyRow, blit };
 })();

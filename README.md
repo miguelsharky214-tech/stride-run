@@ -223,3 +223,21 @@ A scenic workout mode on `/v2/` (mode card **Negros Heritage Run · 6 min**). Th
 - **Light:** sky, horizon and world tints are interpolated smoothly. Labels, the HUD, lane edges, bridge edges and warning chevrons are drawn on a separately lit layer that never paints over the runner. The star field is drawn once, masked to the sky. There are up to 12 fireflies, outside the lanes. Reduced motion keeps the flags and stars still and the fireflies steady.
 - **Art:** `src/assets/negros/` holds the kit's 14 WebP files plus four cut from the landmark atlas: `cathedral_silay`, `church_bacolod`, `locomotive` and `produce_stall`. The game loads the base set and the current and next stage's images on demand, from `negros-assets/` next to the page.
 - **Music:** "Talisay Fields Jog" (6:00, `negros-assets/talisay_fields_jog.mp3`) follows the active clock and pauses with the game. The preview plays the first 90 s and fades out. If a browser blocks autoplay, the built-in music plays instead.
+
+## v4 · Negros edition (`/v4/`)
+`build.py` also writes `out/v4/`: the same game with `SR_EDITION = "v4"`. Version 1 (site root) and `/v2/` are not changed by it.
+- **Painted Negros look in every mode:** the kid, cane, fences, barricades and sky.
+- **The six-minute Negros Heritage Run comes first.** Mode cards, in order: Negros Heritage Run · 6 min, Quick Negros route · 90 s, then the v1/v2 modes (Endless, 2- and 5-minute workouts, Race to Mt. Kanlaon, 400 m dash, Carabao sprint). Leaderboard tabs follow the same order.
+- **Intensity (per player, on the play-options screen and in Settings):**
+  - **Easy:** every obstacle has a sidestep path. The gem rows are a single hurdle, and the only must-do is pumping your arms in the carabao chase.
+  - **Normal:** the full v1/v2 mix: jumps over barricades, ducks under bamboo gates, hands-up crate smashes, lane blocks, mango arcs and power-ups.
+  - **Hard:** faster (10.8 vs 9.5 units/s), denser, and a third carabao chase.
+- **Challenges on the route:**
+  - a mission at each stop: Silay 20 coins · Talisay 4 clean moves · Bacolod 8 golden mangoes · Ma-ao no hits · La Carlota outrun the carabao · La Castellana smash 3 cane crates · night bridge no hits (counts for Canlaon City);
+  - stars: 1 for each stop reached, plus 1 for its mission, plus 1 for no hits, 21 in all;
+  - runaway carabao chases (arm pumps): La Carlota on every intensity, Talisay from Normal, Bago from Hard;
+  - the five hidden iWarehouse gems;
+  - rows that get denser through the route.
+  - The MD's recovery windows stay clear: Silay start, cathedral view, festival and lagoon (golden mango trails only), plaza, Kanlaon view, the last 15 s. So do bridge approaches.
+- **Pace keeper:** after a chase or slow-mo, the speed eases back until places arrive on time again, so the light, the missions and the landmarks stay in step.
+- **Rice paddies:** drawn flat on the ground: flooded fields, rows of young rice and low dikes. The painted paddy picture is used only as a distant view.

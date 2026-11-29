@@ -11,7 +11,10 @@
    single lane, so a sidestep always gets past it. Pasted into the game by build.py (after NEGROS).
    ================================================================ */
 const ROUTE = (() => {
-  const LEN = 360, VREF = 8.5, ZS = 64;                  // route seconds · route pace (units/s) · spawn distance
+  const LEN = 360, ZS = 64;                              // route seconds · spawn distance
+  let VREF = 8.5;                                         // route pace (units/s): 8.5, or by intensity on /v4/
+  const intensity = () => (typeof V4 !== 'undefined' && V4 ? (opts.intensity || 'normal') : 'calm');
+  const vref = () => ({ calm: 8.5, easy: 8.5, normal: 9.5, hard: 10.8 })[intensity()];
   const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const STAGES = [
     { key: 'silay', name: 'Silay', light: 'Sunrise', sub: 'Heritage houses and San Diego Pro-Cathedral', t0: 0 },
@@ -52,6 +55,15 @@ const ROUTE = (() => {
     { t: 354, key: 'produce_stall', x: 3.05, w: 2.5 }, { t: 357, key: 'produce_stall', x: -3.05, w: 2.5 },
   ];
   const FLAGS = [14, 116, 124, 132, 247, 358];            // banderitas strands across the road
+  // /v4/ challenge layer: a mission at every stop (stars), carabao chases, the five hidden iWarehouse gems
+  const MISSIONS = {
+    silay: { text: 'Collect 20 coins', stat: 'coins', n: 20 }, talisay: { text: 'Make 4 clean moves', stat: 'clears', n: 4 },
+    bacolod: { text: 'Collect 8 golden mangoes', stat: 'mangoes', n: 8 }, bago: { text: 'Cross Ma-ao with no hits', stat: 'nohit' },
+    lacarlota: { text: 'Outrun the runaway carabao', stat: 'escapes', n: 1 }, lacastellana: { text: 'Smash 3 cane crates', stat: 'smashed', n: 3 },
+    foothills: { text: 'Cross the night bridge with no hits', stat: 'nohit', starTo: 'Canlaon City' },
+  };
+  const CHASE_T = { easy: [214], normal: [214, 66], hard: [214, 66, 168] };   // runaway carabaos (arm pumps), route seconds
+  const GEM_T = [26, 71, 197, 236, 333];
   // light: multiply colours for the sky (top / horizon) and the world, a warm glow at the horizon,
   // stars, fireflies and the predawn gold strip — interpolated smoothly on route time
   const LIGHT = [
@@ -86,8 +98,11 @@ const ROUTE = (() => {
   const rtOf = (wz) => (state === 'lobby' ? 0 : wz * k() / VREF);
   const stageIndex = (t) => { let i = 0; while (i + 1 < STAGES.length && STAGES[i + 1].t0 <= t) i++; return i; };
   let S = null;                                                               // per-run state
+  const snap = () => ({ coins: g.coins, mangoes: g.mangoes, clears: g.clears, smashed: g.smashed, escapes: g.escapes, hits: g.hitN || 0 });
   function reset() {
-    S = { spawned: new Set(), stage: -1, finishToast: false, stops: [], flies: [] };
+    VREF = vref();
+    S = { spawned: new Set(), stage: -1, finishToast: false, stops: [], flies: [], gen: 3 * VREF, powerT: 18, snap: null, mission: null, done: {}, stars: {}, results: [] };
+    if (intensity() !== 'calm') g.rowN = TUTORIAL.length;    // the route has its own warm start; skip the tutorial rows
     // collectible trails every ~4 real seconds, away from obstacles, bridges and the clear stretches
     const K = k(), busy = (t) => CLEAR.some(([a, b]) => t > a - 1 && t < b) || BRIDGES.some(B => Math.abs(t - B.c) < 4 * K) || OBST.some(o => Math.abs(t - o.t) < 2.4 * K);
     S.coins = [];
@@ -114,15 +129,48 @@ const ROUTE = (() => {
     return { veg: 'town', walk: true, lamps: true };
   }
 
+  /* ---------------- missions and stars (/v4/) ---------------- */
+  function missionState() {
+    const M = S && S.mission; if (!M || !S.snap) return null;
+    const now = snap(), hits = now.hits - S.snap.hits;
+    if (M.stat === 'nohit') return { M, have: hits === 0 ? 1 : 0, need: 1, done: false, failed: hits > 0, hits };
+    const have = now[M.stat] - S.snap[M.stat];
+    return { M, have, need: M.n, done: have >= M.n, hits };
+  }
+  // close the stage that just ended: 1 star for getting there, 1 for the mission, 1 for no hits
+  function closeStage(i) {
+    const st = STAGES[i]; if (!st || !S.snap) return;
+    const ms = missionState(), hits = (snap().hits - S.snap.hits);
+    const missionOk = !!ms && (ms.M.stat === 'nohit' ? hits === 0 : ms.done);
+    if (ms) { S.done[st.key] = missionOk; S.results.push({ stage: st.name, text: ms.M.text, ok: missionOk }); }
+    const name = st.notStop ? (MISSIONS[st.key] && MISSIONS[st.key].starTo) : st.name;
+    if (!name) return;
+    const prev = S.stars[name] || { reached: 1, mission: 0, clean: 1 };
+    if (ms) prev.mission = missionOk ? 1 : 0;
+    if (hits > 0) prev.clean = 0;
+    S.stars[name] = prev;
+  }
+  function finish() {
+    if (!S || intensity() === 'calm') return null;
+    if (S.stage >= 0) { closeStage(S.stage); S.stage = -2; }
+    const out = {};
+    for (const n of STOPS) { const r = S.stars[n]; out[n] = r ? r.reached + r.mission + r.clean : (S.stops.includes(n) ? 1 : 0); }
+    return out;
+  }
+  const missionsDone = () => (S ? Object.values(S.done).filter(Boolean).length : 0);
+
   /* ---------------- per frame (game loop): stages, obstacles, collectibles ---------------- */
   function update(dt, v) {
     const t = rt(), K = k(), travel = g.travel;
     const si = stageIndex(t);
     if (si !== S.stage) {
+      if (S.stage >= 0 && intensity() !== 'calm') closeStage(S.stage);
       S.stage = si; const st = STAGES[si];
+      if (intensity() !== 'calm') { S.mission = MISSIONS[st.key] || null; S.snap = snap(); S.missionFlash = false; if (!st.notStop && !S.stars[st.name]) S.stars[st.name] = { reached: 1, mission: 0, clean: 1 }; }
       preload(si + 1); preload(si + 2);
       if (!st.notStop) { S.stops.push(st.name); if (si > 0) { g.points += 100; sfx.discover(); } }
-      toast(si === 0 ? 'Negros Heritage Run · virtual route' : st.light + (st.notStop ? '' : ' · stop ' + S.stops.length + ' of 7'), st.name, st.sub);
+      const ms = intensity() !== 'calm' && MISSIONS[st.key];
+      toast(si === 0 ? 'Negros Heritage Run · virtual route' : st.light + (st.notStop ? '' : ' · stop ' + S.stops.length + ' of 7'), st.name, ms ? '🎯 ' + ms.text : st.sub);
     }
     if (!S.finishToast && t >= 350) { S.finishToast = true; toast('Finish ahead · all seven stops', 'Canlaon City', STOPS.join(' · ')); }
     const due = (key, wz) => wz - travel <= ZS && !S.spawned.has(key) && (S.spawned.add(key), true);
@@ -146,6 +194,61 @@ const ROUTE = (() => {
       for (let i = 0; i < 5; i++) objs.push({ z: wz - travel + i * 1.6, lane: c.lane, kind: 'coin', done: false, mango: c.mango && i === 4 ? true : undefined });
     }
     updateFlies(dt, t);
+    if (intensity() !== 'calm') challenges(dt, v, t);
+  }
+  // inside a window where nothing should be thrown at you?
+  function quiet(tArr) {
+    const K = k();
+    if (CLEAR.some(([a, b]) => tArr > a - 0.6 * K && tArr < b + 0.3 * K)) return true;
+    if (OBST.some(o => Math.abs(tArr - o.t) < 1.7 * K)) return true;
+    if (GEM_T.some(x => Math.abs(tArr - x) < 1.7 * K)) return true;
+    if (BRIDGES.some(B => Math.abs(tArr - B.c) < ((B.len / 2 + 24) / VREF) * K)) return true;   // the bridge approach is the challenge
+    return tArr > LEN - 16;
+  }
+  function pickRow(tArr) {
+    const st = STAGES[stageIndex(tArr)].key, I = intensity(), r = hash(g.rowN * 1.37 + tArr);
+    if (st === 'lacastellana' && tArr < 280 && r < 0.6) return I === 'easy' ? 'crateSingle' : 'crateAll';   // the cane-crate mission
+    if (I === 'easy') return ['blockLanes', 'mixed', 'hurdleSingle', 'barSingle', 'crateSingle', 'coinTrail', 'zigzag'][Math.floor(r * 7)];
+    if (st === 'silay' || st === 'canlaon') return r < 0.5 ? 'coinTrail' : r < 0.8 ? 'zigzag' : 'blockLanes';
+    return pickPattern();                                   // the full v1/v2 mix: jumps, ducks, crate smashes, lane blocks, mango arcs
+  }
+  function challenges(dt, v, t) {
+    const K = k(), I = intensity(), travel = g.travel;
+    // runaway carabao chases: pump your arms to escape (the La Carlota mission)
+    for (const ct of CHASE_T[I] || []) {
+      if (S.spawned.has('ch' + ct) || t < ct || g.chase) continue;
+      S.spawned.add('ch' + ct); startChase();
+    }
+    // the five hidden iWarehouse gems, one row each (jump or hands-up to collect)
+    GEM_T.forEach((gt, kk) => {
+      if (g.gems[kk] || S.spawned.has('g' + kk)) return;
+      const wz = wzOf(gt); if (wz - travel > ZS) return;
+      S.spawned.add('g' + kk);
+      if (intensity() === 'easy') {                        // Easy: one low hurdle with the gem above it; the other lanes stay open
+        const lane = Math.floor(hash(kk * 9.1 + 3) * 3) - 1, z = wz - travel;
+        objs.push({ z, lane, kind: 'hurdle', done: false, v: 0 }, { z: z + 1.4, lane, kind: 'gem', gemK: kk, h: 0.62, done: false });
+        rows.push({ z, text: 'JUMP OR MOVE', color: '#ff9a1f' });
+      } else spawnGemRow(wz - travel, kk);
+    });
+    // the row generator: denser through the route, quiet in the recovery stretches
+    S.gen -= v * dt;
+    if (S.gen <= 0) {
+      const base = { easy: 3.3, normal: 2.35, hard: 1.8 }[I] || 2.6;
+      S.gen = base * (1 - 0.2 * t / LEN) * VREF;
+      const tArr = rtOf(travel + ZS);
+      if (g.chase && g.chase.ph !== 'end') spawnChaseRow(ZS);
+      else if (tArr > 108 && tArr < 152) spawnRow(ZS, 'mangoTrail');          // Bacolod festival: golden mangoes (the Bacolod mission)
+      else if (!quiet(tArr) && tArr > 8) spawnRow(ZS, pickRow(tArr));
+    }
+    // power-ups now and then (Normal and Hard)
+    if (I !== 'easy' && g.t >= S.powerT) {
+      S.powerT = g.t + 22 + hash(g.t) * 10;
+      const tArr = rtOf(travel + ZS + 6);
+      if (!quiet(tArr)) objs.push({ z: ZS + 6, lane: Math.floor(hash(g.t * 3) * 3) - 1, kind: 'power', ptype: ['magnet', 'shield', 'double'][Math.floor(hash(g.t * 7) * 3)], done: false });
+    }
+    // mission complete?
+    const ms = missionState();
+    if (ms && ms.done && !S.missionFlash) { S.missionFlash = true; g.points += 150; flash('MISSION COMPLETE!', '#2fd99e'); sfx.cheer(); }
   }
 
   /* ---------------- drawing helpers ---------------- */
@@ -236,6 +339,30 @@ const ROUTE = (() => {
   }
 
   /* ---------------- world layers (called by the renderer) ---------------- */
+  // flat rice paddies: flooded fields with rows of rice and low dikes, laid on the ground in perspective
+  function drawFields(travel) {
+    const quad = (x0, x1, za, zb, col) => { const a = project(za, x0), b = project(za, x1), c = project(zb, x1), d = project(zb, x0); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.fill(); };
+    const step = 2;
+    for (let wz = Math.floor((travel - 2) / step) * step; wz < travel + 120; wz += step) {
+      const z0 = Math.max(-1.6, wz - travel), z1 = wz + step - travel; if (z1 < -1.6) continue;
+      if (zoneAt(wz + step / 2).veg !== 'paddy') continue;
+      const far = z0 > 45;
+      for (const s of [-1, 1]) quad(s * 2.52, s * 30, z0, z1 + 0.05, far ? '#9fcf86' : '#8fc7a8');      // shallow water with sky in it
+    }
+    // dikes, then rows of young rice standing in the water, far to near, world-anchored so they glide with the road
+    for (let wz = Math.ceil((travel - 2) / 7.5) * 7.5; wz < travel + 110; wz += 7.5) {
+      const z = wz - travel; if (z < -1.5 || zoneAt(wz).veg !== 'paddy') continue;
+      for (const s of [-1, 1]) { quad(s * 2.52, s * 30, z, z + 0.32, '#9a8550'); quad(s * 2.52, s * 30, z + 0.32, z + 0.5, '#5f9a35'); }
+    }
+    const top = Math.floor((travel + 46) / 0.85) * 0.85;
+    for (let wz = top; wz > travel - 2; wz -= 0.85) {
+      const z = wz - travel; if (zoneAt(wz).veg !== 'paddy') continue;
+      const a = Math.max(0, Math.min(1, (46 - z) / 16)); if (a <= 0) continue;
+      const i = Math.round(wz / 0.85); ctx.globalAlpha = a;
+      for (const s of [-1, 1]) NEGROS.blit(NEGROS.paddyRow(Math.floor(hash(i * 3.1 + s) * 4)), project(z, s * 8.9), 1, s < 0);
+      ctx.globalAlpha = 1;
+    }
+  }
   function drawBridges(travel) {
     for (const B of BRIDGES) {
       const { z0, z1, n, TL } = bridgeSpan(B, travel);
@@ -267,7 +394,6 @@ const ROUTE = (() => {
       const Z = zoneAt(wz), z = wz - travel, i = Math.round(wz / 8.5);
       if (Z.houses && img('silay_house')) for (const s of [-1, 1]) { const zz = z + (s > 0 ? 4.2 : 0); push(zz, () => blitImg(img('silay_house'), project(zz, s * lat(3.15)), narrow() ? 2.6 : 3.2, s < 0)); }
       if (Z.lamps) for (const s of [-1, 1]) { const zz = z + (s > 0 ? 2 : 6); if (!Z.houses || true) push(zz, () => lamp(zz, s * 2.3)); }
-      if (Z.veg === 'paddy' && img('maao_rice_paddy')) for (const s of [-1, 1]) { const zz = z + (s > 0 ? 3 : 0); push(zz + 0.01, () => blitImg(img('maao_rice_paddy'), project(zz, s * lat(4.9)), 5.4, s < 0)); }
       if (Z.veg === 'paddy' && hash(i * 1.7) > 0.45) { const s = hash(i * 2.3) > 0.5 ? 1 : -1, zz = z + 5; push(zz, () => NEGROS.tree(project(zz, s * 3.2), 1.15, s > 0)); }
       if (Z.veg === 'city' && hash(i * 4.1) > 0.4) { const s = hash(i * 1.1) > 0.5 ? 1 : -1, zz = z + 3; push(zz, () => NEGROS.tree(project(zz, s * lat(3.6)), 0.9, s > 0)); }
     }
@@ -288,6 +414,8 @@ const ROUTE = (() => {
     for (const f of FLAGS) { const z = wzOf(f) - travel; push(z, () => flags(z)); }
     // signs: Ma-ao, and an advance warning before each damaged bridge lane
     { const z = wzOf(160) - travel; push(z, () => roadSign(z, 2.5, [['MA-AO', 0.27], ['Bago City ▸', 0.15]], '#1f7a3f', '#ffffff', 1.4)); }
+    // the Ma-ao paddies as two distant vistas (the fields beside the road are drawn flat, on the ground)
+    for (const [tt, x] of [[166, -10.5], [188, 10.5], [209, -10.5]]) { const z = wzOf(tt) - travel, im = img('maao_rice_paddy'); if (im) push(z + 20, () => blitImg(im, project(z + 20, lat(x)), 11, x > 0)); }
     for (const B of BRIDGES) {
       const z = wzOf(B.c) - B.len / 2 - 24 - travel, txt = B.gap === 0 ? 'MIDDLE LANE OUT' : B.gap < 0 ? 'LEFT LANE OUT' : 'RIGHT LANE OUT';
       push(z, () => roadSign(z, B.gap > 0 ? -2.5 : 2.5, [['⚠ BRIDGE', 0.22], [txt, 0.13]], '#ffcc1f', '#2a2100', 1.45));
@@ -416,9 +544,21 @@ const ROUTE = (() => {
   }
 
   function hud() {
-    const t = rt(), si = stageIndex(t), st = STAGES[si];
-    return { dest: `${st.name} · ${st.light}`, dots: STAGES.map((x, i) => `<i class="${i < si ? 'done' : i === si ? 'now' : ''}"></i>`).join('') };
+    const t = rt(), si = stageIndex(t), st = STAGES[si], ms = live() && intensity() !== 'calm' ? missionState() : null;
+    let mission = null, missionDone = false;
+    if (ms) {
+      if (ms.M.stat === 'nohit') { mission = (ms.failed ? '✗ ' : '🎯 ') + ms.M.text; }
+      else { missionDone = ms.done; mission = (ms.done ? '✓ ' : '🎯 ') + ms.M.text + (ms.done ? '' : ` · ${Math.min(ms.have, ms.need)}/${ms.need}`); }
+    }
+    return { dest: `${st.name} · ${st.light}`, dots: STAGES.map((x, i) => `<i class="${i < si ? 'done' : i === si ? 'now' : ''}"></i>`).join(''), mission, missionDone };
   }
-  return { on, rt, reset, update, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
+  // keep the runner on the planned route: after a chase (or slow-mo) the pace eases back until places
+  // arrive on time again, so the light, the missions and the landmarks stay in step
+  function paceTarget() {
+    if (!live() || g.chase) return VREF;
+    const err = wzOf(rt()) - g.travel;
+    return VREF * Math.max(0.8, Math.min(1.25, 1 + err / (VREF * 3)));
+  }
+  return { drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
     STAGES, STOPS, OBST, BRIDGES, LANDS, CLEAR, wzOf, get stops() { return S ? S.stops : []; }, get flies() { return S ? S.flies : []; } };
 })();
