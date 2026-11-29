@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script>window.SR_PREVIEW = "3d";</script>
+<script>window.SR_NEGROS_ART = ["backdrop.jpg", "bacolod_bandstand.webp", "banderitas.webp", "barricade.webp", "bridge_gap.webp", "bridge_intact.webp", "broadleaf.webp", "cane_a.webp", "cane_b.webp", "capitol_lagoon.webp", "carabao.webp", "cathedral_silay.webp", "church_bacolod.webp", "cut_cane.webp", "fence_post.webp", "fence_rail.webp", "firefly.webp", "gem.webp", "grass_tuft.webp", "inasal_stall.webp", "la_carlota_plaza.webp", "locomotive.webp", "maao_rice_paddy.webp", "masskara_dancer.webp", "pothole.webp", "produce_stall.webp", "runner_sheet.webp", "shade_tree.webp", "silay_house.webp", "talisay_ruins.webp"]; window.SR_NEGROS_META = {"backdrop": {"hz": 0.98, "cx": 0.51, "peak": 0.5157}, "runner": {"cols": 4, "rows": 2, "h": 1.0604, "foot": 0.0091}};</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stride Run · 3D preview</title>
@@ -88,6 +89,10 @@ h2{font:1.5em/1.1 'Lilita One',sans-serif;margin:0 0 .3em}
 .pipmsg.ok{background:rgba(20,150,100,.85)}
 .sensrow{display:flex;gap:.5em;align-items:center;flex-wrap:wrap;margin-top:.6em;font-size:.9em}
 .seg2.small button{font-size:.85em;padding:.35em .7em}
+.stops{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.3em;justify-content:center;align-items:center;margin-top:.4em}
+.stops span{padding:.25em .6em;border-radius:99px;background:#e3eefb;font-weight:900;font-size:.8em;color:#5a6b80}
+.stops span.on{background:#2fd99e;color:#04281b}
+.stops i{color:#9fb0c4;font-style:normal;font-weight:900}
 .check{display:flex;gap:.4em;flex-wrap:wrap;margin-top:.6em;align-items:center}
 .check span{padding:.3em .7em;border-radius:99px;background:#e3eefb;font-weight:900;font-size:.85em;transition:background .5s,color .5s}
 .check span.lit{background:var(--mint);color:#04281b;transition:none}
@@ -461,6 +466,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
       <button class="choice" data-m="w5"><b>5-minute workout</b><span>A proper movement break.</span></button>
       <button class="choice" data-m="race"><b>Race to Mt. Kanlaon</b><span>Time attack, 1.2 km. The faster you pump your arms and run in place, the faster you go.</span></button>
       <button class="choice" data-m="dash"><b>400 m dash</b><span>About a minute, all-out. Beat your ghost!</span></button>
+      <button class="choice" data-m="route"><b>Negros Heritage Run · 6 min</b><span>A virtual route from Silay at sunrise to Canlaon City the next morning. Every obstacle has a sidestep path.</span></button>
       <button class="choice" data-m="sprint"><b>Carabao sprint</b><span>4 minutes of sprint intervals: pump your arms to outrun a runaway carabao.</span></button>
     </div>
     <div class="spacerow"><b>How you play</b><div class="seg2" id="optSpace"><button data-space="seated">🪑 Seated</button><button data-space="small">Small space</button><button data-space="normal">Standing</button></div></div>
@@ -531,7 +537,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
     <div class="card">
       <h2 id="boardTitle">Leaderboard</h2>
       <div class="tabs" id="boardMode" role="tablist" aria-label="Game mode">
-        <button data-bm="endless">Endless</button><button data-bm="w2">2-min</button><button data-bm="w5">5-min</button><button data-bm="sprint">Sprint</button><button data-bm="race">Race</button><button data-bm="dash">Dash</button>
+        <button data-bm="endless">Endless</button><button data-bm="w2">2-min</button><button data-bm="w5">5-min</button><button data-bm="sprint">Sprint</button><button data-bm="race">Race</button><button data-bm="dash">Dash</button><button data-bm="route">Negros</button>
       </div>
       <div class="tabs small" id="boardPeriod" role="tablist" aria-label="Time period">
         <button data-bp="today">Today</button><button data-bp="week">This week</button><button data-bp="all">All-time</button><button data-bp="world">🌍 World</button>
@@ -1007,9 +1013,10 @@ const store = {
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MODES = { endless: { label: 'Endless', secs: 0 }, w2: { label: '2-min workout', secs: 120 }, w5: { label: '5-min workout', secs: 300 }, sprint: { label: 'Carabao sprint', secs: 245, sprint: true },
   race: { label: 'Race to Mt. Kanlaon', secs: 0, race: 2000, m: 1200 }, dash: { label: '400 m dash', secs: 0, race: 667, m: 400 } };
-const PREVIEW = window.SR_PREVIEW === 'negros' ? 'negros' : null;   // negros.html: the 60-second Negros route preview
+const PREVIEW = window.SR_PREVIEW === 'negros' ? 'negros' : null;   // negros.html: the 90-second Negros route preview
 const P3D = window.SR_PREVIEW === '3d';                               // 3d.html: the 3D renderer prototype (2D/3D switch)
-MODES.negros = { label: 'Negros preview', secs: 60 };
+MODES.route = { label: 'Negros Heritage Run', secs: 360, route: true };     // six-minute virtual route, Silay to Canlaon City
+MODES.negros = { label: 'Negros preview', secs: 90, route: true };          // the same route and light, four times faster
 const M_PER_UNIT = 0.6;              // world units → metres shown to players
 const COLOURS = ['#ff7a2e', '#ff4f73', '#18a9a0', '#3b82f6', '#8b5cf6', '#22a95b', '#e0a100'];
 const DEFAULT_OPTS = { warm: true, march: false, small: false, fullSquat: false, seated: false, sens: 'medium' };   // fullSquat off = head duck; seated = Seat mode   // fullSquat off = head duck
@@ -1329,6 +1336,31 @@ const MUSIC = (() => {
   };
 })();
 
+// The Negros Heritage Run soundtrack ("Talisay Fields Jog", 6:00) plays on the active workout clock:
+// it pauses with the game and with the camera, and jumps back in sync if it drifts. The preview plays its first 90 s.
+const ROUTE_MUSIC = (() => {
+  let el = null, blocked = false;
+  const ensure = () => { if (!el) { el = new Audio('negros-assets/talisay_fields_jog.mp3'); el.preload = 'auto'; el.volume = 0.55; } return el; };
+  function unlock() {               // called from the Start press, so phones allow the later play()
+    blocked = false;
+    try { const a = ensure(); if (!a.paused) return; a.muted = true; const p = a.play(); if (p) p.then(() => { a.pause(); a.muted = false; }).catch(() => { a.muted = false; }); } catch (e) {}
+  }
+  function tick() {
+    const route = MODES[mode] && MODES[mode].route;
+    const should = route && SETTINGS.music && g && state === 'play' && !paused && !(camStatus && camStatus !== 'ready');
+    if (!should) { if (el && !el.paused) el.pause(); return; }
+    if (blocked) return;
+    const a = ensure(), secs = MODES[mode].secs, target = Math.max(0, g.t * (secs >= 360 ? 359.5 / 360 : 1));
+    a.volume = 0.55 * (secs < 360 ? Math.max(0, Math.min(1, (secs - g.t) / 3)) : 1);   // the preview fades out at the end
+    if (a.paused) {
+      if (a.readyState >= 1) a.currentTime = target;
+      const p = a.play(); if (p) p.catch(() => { blocked = true; MUSIC.start(); });   // autoplay refused: use the built-in music
+    } else if (a.readyState >= 2 && Math.abs(a.currentTime - target) > 0.8) a.currentTime = target;
+  }
+  const stop = () => { if (el && !el.paused) el.pause(); };
+  return { unlock, tick, stop, get el() { return el; }, get blocked() { return blocked; } };
+})();
+
 /* ---------------- toasts (landmarks, encouragement) ---------------- */
 let toastT = null, bannerBusy = 0;   // toasts and the level banner take turns so they never overlap
 function toast(kicker, title, sub = '') {
@@ -1383,13 +1415,14 @@ function newRun() {
     level: 1, speed: 4, slowF: 1, powers: { magnet: 0, shield: 0, double: 0, slow: 0 }, powerN: 0, nextPower: 14, hudT: 0, hurt: 0,
     combo: 0, comboBest: 0, clears: 0, dodges: 0, sec: -1, newMarks: [], seed, rand: seededRand(seed), shownScore: 0, moveT: 0,
     gems: [false, false, false, false, false], gemSpawned: {}, gemOff: [], gemsAll: false,
-    chase: null, chaseF: 1, sprintF: 0.8, chases: 0, escapes: 0, pumps: 0, race: null, nextChase: MODES[mode].sprint ? 6 : mode === 'w2' ? 50 : 75 };
+    chase: null, chaseF: 1, sprintF: 0.8, chases: 0, escapes: 0, pumps: 0, race: null, nextChase: MODES[mode].sprint ? 6 : MODES[mode].route ? Infinity : mode === 'w2' ? 50 : 75 };
   for (let i = 0; i < GEM_COUNT; i++) g.gemOff.push(140 + Math.floor(g.rand() * 160));
   Object.assign(player, { x: 0, target: 0, jy: 0, jv: 0, duck: false, duckOff: -9, smash: 0, inv: 0, lean: 0, land: 0, take: 0, hitT: 0, prevLane: 0, laneT: -9 });
   if (MODES[mode].race) g.race = { len: MODES[mode].race, v: 0, stun: 0, hits: 0, trace: [], sampleT: 0, timeMs: 0, done: false, ghost: me && me.ghosts && me.ghosts[mode] || null, ghostTime: 0 };
   if (g.race) { g.race.ghostTime = g.race.ghost ? g.race.ghost.time : 0; g.nextRow = 40; }
   objs = []; rows = []; strideTimes = []; pumpTimes = []; stepTimes = []; runFactor = opts.march ? 0 : 1; $('chaseHud').hidden = true;
   KANLAON.reset();
+  if (MODES[mode].route) ROUTE.reset();
 }
 function seededRand(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 let boost = 0;                      // 0..1 sprint intensity (visual)
@@ -1405,6 +1438,7 @@ function startCountdown() {
   }
   if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   hideScenes(); $('over').hidden = true; $('couponPanel').hidden = true;
+  if (MODES[mode].route && SETTINGS.music) ROUTE_MUSIC.unlock();
   if (opts.warm && !warmedUp) startStretch('warm', () => { warmedUp = true; beginCountdown(); }); else beginCountdown();
 }
 function beginCountdown() {
@@ -1416,13 +1450,13 @@ function beginCountdown() {
   if (opts.march && !MODES[mode].sprint && !MODES[mode].race) flash(opts.seated ? 'PUMP ARMS TO RUN!' : 'MARCH TO RUN!', '#2fd99e');
   if (MODES[mode].sprint) setTimeout(() => { if (state === 'play') flash('PUMP YOUR ARMS TO RUN!', '#ffd23f'); }, 3600);
   lastTick = 4; lastRecord = false; endedByLives = false;
-  MUSIC.start();
+  if (!MODES[mode].route) MUSIC.start(); else MUSIC.stop();
   $('hBest').textContent = 'Best ' + (me ? bestOf(me.name, mode) : 0);
 }
 let lastTick = 4;
 
 function endRun() {
-  state = 'over'; paused = false; $('pauseMenu').hidden = true; MUSIC.stop(); $('toast').hidden = true; $('chaseHud').hidden = true;
+  state = 'over'; paused = false; $('pauseMenu').hidden = true; MUSIC.stop(); ROUTE_MUSIC.stop(); $('toast').hidden = true; $('chaseHud').hidden = true;
   endedByLives = !MODES[mode].secs && g.lives <= 0;
   $('hud').hidden = true; showPause('');
   const name = me ? me.name : 'Player';
@@ -1462,6 +1496,13 @@ function endRun() {
   } else
   $('overStats').innerHTML = stat('Lv ' + g.level, 'reached') + stat(fmtTime(g.t), 'time') + stat((g.travel * M_PER_UNIT / 1000).toFixed(2) + ' km', 'travelled') + stat(g.coins + g.mangoes, 'coins & mangoes') + stat(g.comboBest, 'best combo') + stat(g.powerN, 'power-ups') + stat(g.jumps, 'jumps') + stat(g.squats, 'squats') + stat(g.steps, opts.small ? 'leans' : 'side steps') + stat(g.hands, 'hands up') + (opts.march ? stat(g.strides, 'march steps') : '') + (g.newMarks.length ? stat(g.newMarks.length, 'new landmarks') : '') + (g.chases ? stat(g.escapes + '/' + g.chases, 'carabao escapes') + stat(g.pumps, 'arm pumps') : '');
   if (g.newMarks.length && !record) { $('overRecord').hidden = false; $('overRecord').textContent = 'Discovered: ' + g.newMarks.join(', '); }
+  if (MODES[mode].route) {             // the virtual route's arrival: every stop passed, shown together
+    const done = g.t >= MODES[mode].secs - 0.05, stops = ROUTE.stops;
+    if (done) $('overTitle').textContent = `Welcome to Canlaon City, ${name}!`;
+    if (!record) { $('overRecord').hidden = false; $('overRecord').textContent = done ? 'Virtual route complete · all 7 stops' : `Virtual route · ${stops.length} of 7 stops`; }
+    $('overStats').innerHTML = stat(fmtTime(g.t), 'active time') + stat((g.travel * M_PER_UNIT / 1000).toFixed(2) + ' km', 'virtual route') + stat(g.coins + g.mangoes, 'coins & mangoes') + stat(g.steps, opts.small || opts.seated ? 'side leans' : 'side steps') + stat(g.jumps + g.hands, opts.seated ? 'hands up' : 'jumps & hands up') + stat(g.squats, duckMode() === 'head' ? 'ducks' : 'squats') + (opts.march ? stat(opts.seated ? g.pumps : g.strides, opts.seated ? 'arm pumps' : 'running steps') : '');
+    $('overStats').innerHTML += `<div class="stops">${ROUTE.STOPS.map((n) => `<span class="${stops.includes(n) ? 'on' : ''}">${stops.includes(n) ? '✓ ' : ''}${n}</span>`).join('<i>›</i>')}</div>`;
+  }
   $('coolBtn').hidden = false;
   $('shareBtn').hidden = !onlineOn() || !['endless', 'w2', 'w5'].includes(mode); $('shareBtn').disabled = false; $('shareBtn').textContent = 'Post to world board';
   $('shareNote').hidden = !onlineOn() || !['endless', 'w2', 'w5'].includes(mode); $('shareNote').textContent = 'Posting shares your name and score publicly on the world board.';
@@ -1474,7 +1515,7 @@ function showOver() {
   $('over').hidden = false; dockPip();
   sendPhone({ type: 'mode', mode: 'over' });
 }
-function toLobby(to) { $('couponPanel').hidden = true; $('chaseHud').hidden = true; MUSIC.stop(); $('toast').hidden = true; if (g) attractTravel = g.travel; state = 'lobby'; st = null; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true; $('stretch').hidden = true; $('countWrap').hidden = true; showPause(''); $('over').hidden = true; $('hud').hidden = true; show(to || (me ? 'menu' : 'profiles')); sendPhone({ type: 'mode', mode: 'lobby' }); }
+function toLobby(to) { $('couponPanel').hidden = true; $('chaseHud').hidden = true; MUSIC.stop(); ROUTE_MUSIC.stop(); $('toast').hidden = true; if (g) attractTravel = g.travel; state = 'lobby'; st = null; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true; $('stretch').hidden = true; $('countWrap').hidden = true; showPause(''); $('over').hidden = true; $('hud').hidden = true; show(to || (me ? 'menu' : 'profiles')); sendPhone({ type: 'mode', mode: 'lobby' }); }
 const scoreOf = () => Math.max(0, Math.floor(g.points));
 const mult = () => (g.powers.double > 0 ? 2 : 1);
 function addPts(n, x, y, color = '#ffd23f') {
@@ -2085,7 +2126,7 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math
    crates (hands up). A missed gem comes back on the next lap. All 5 in one run = a store coupon. */
 const GEM_COUNT = 5, IW_ORANGE = '#f57e24';
 function gemDue(z) {
-  if (PREVIEW) return -1;
+  if (PREVIEW || MODES[mode].route) return -1;
   if (!g || g.rowN < TUTORIAL.length) return -1;
   const L = KANLAON.SECTION_LEN, n = KANLAON.SECTIONS.length, at = g.travel + z;
   const loop = Math.floor(at / (L * n)), k = Math.floor(at / L) % n;
@@ -2614,6 +2655,7 @@ function updateEffects(dt) {
 const worldTravel = () => (state === 'lobby' || !g ? attractTravel : g.travel);
 function update(dt) {
   clock += dt; lastDt = dt;
+  ROUTE_MUSIC.tick();
   updateEffects(dt);
   const v = updateGame(dt) || 0;
   worldV = v;
@@ -2633,7 +2675,7 @@ function updateGame(dt) {
     const n = Math.ceil(countT);
     if (n !== lastTick && n > 0) { lastTick = n; sfx.tick(); }
     $('count').textContent = n > 0 ? n : 'TAKBO!';
-    if (countT <= -0.5) { state = 'play'; $('countWrap').hidden = true; sfx.go(); g.speed = 4; }
+    if (countT <= -0.5) { state = 'play'; $('countWrap').hidden = true; sfx.go(); g.speed = MODES[mode].route ? levelSpeed(1) : 4; }
     else if (countT <= 0 && lastTick !== 0) { lastTick = 0; }
     physics(dt);
     return 0;
@@ -2680,11 +2722,11 @@ function updateGame(dt) {
   g.travel += v * dt;
   g.dist += v * dt * 0.6;
   g.points += v * dt * 0.6 * mult();
-  if (!g.race && g.travel >= g.level * LEVEL_DIST) { g.level++; g.points += 50; levelBanner(g.level); }
+  if (!g.race && !MODES[mode].route && g.travel >= g.level * LEVEL_DIST) { g.level++; g.points += 50; levelBanner(g.level); }
   if (g.race && raceStep(dt)) return 0;
   if (MODES[mode].secs && g.t >= MODES[mode].secs) { endRun(); return 0; }
   // journey: entering a new section of the Mount Kanlaon route
-  if (SETTINGS.map !== 'classic') {
+  if (SETTINGS.map !== 'classic' && !MODES[mode].route) {
     const si = KANLAON.secIndex(g.travel);
     if (si !== g.sec) {
       const first = g.sec === -1, S = KANLAON.SECTIONS[si];
@@ -2703,9 +2745,10 @@ function updateGame(dt) {
 
   physics(dt);
 
-  // spawn
-  g.nextRow -= v * dt;
-  if (g.nextRow <= 0) {
+  // spawn (the Negros Heritage Run stages its own beats on the active clock)
+  if (MODES[mode].route) ROUTE.update(dt, v);
+  else g.nextRow -= v * dt;
+  if (!MODES[mode].route && g.nextRow <= 0) {
     const gk = g.chase || g.race ? -1 : gemDue(SPAWN_Z);
     if (g.race) spawnRaceRow(SPAWN_Z);
     else if (g.chase && g.chase.ph !== 'end') spawnChaseRow(SPAWN_Z);
@@ -2770,6 +2813,8 @@ function updateGame(dt) {
     if (g.race) {
       $('hDest').textContent = `${MODES[mode].label} · ${Math.min(MODES[mode].m, Math.floor(g.travel * M_PER_UNIT))} / ${MODES[mode].m} m`;
       $('hRoute').innerHTML = `<b class="rbar"><u style="width:${Math.min(100, g.travel / g.race.len * 100).toFixed(1)}%"></u>${g.race.ghost ? `<s style="left:${Math.min(100, ghostAt(g.t)[0] / g.race.len * 100).toFixed(1)}%"></s>` : ''}</b>`;
+    } else if (MODES[mode].route) {
+      const r = ROUTE.hud(); $('hDest').textContent = r.dest; $('hRoute').innerHTML = r.dots;
     } else if (SETTINGS.map !== 'classic') {
       const si = KANLAON.secIndex(g.travel);
       $('hDest').textContent = `Lv ${g.level} · ${KANLAON.SECTIONS[si].name}`;
@@ -2798,7 +2843,7 @@ let HZ, PY, LU, CX;
 // First-person view: the camera is at your eyes (no runner drawn). E = eye height in lane units:
 // it rises when you jump and drops when you duck, so bars pass over you and hurdles under you.
 const POV = { on: false, E: 1.3, duck: 0, back: 0.9 };   // E = camera height, back = distance behind the runner (lane units)
-const upgraded = () => !!PREVIEW && SETTINGS.gfx !== 'original' && SETTINGS.map !== 'classic';
+const upgraded = () => (!!PREVIEW && SETTINGS.gfx !== 'original' && SETTINGS.map !== 'classic') || (!PREVIEW && !!MODES[mode] && !!MODES[mode].route);
 function setGfx(v) {
   SETTINGS.gfx = v; store.set('sr.settings', SETTINGS);
   const up = upgraded(); $('gfxBtn').textContent = up ? '🎨 Upgraded' : '🎨 Original'; $('gfxBtn').classList.toggle('orig', !up);
@@ -2806,7 +2851,7 @@ function setGfx(v) {
 }
 const toggleGfx = () => { if (PREVIEW) setGfx(upgraded() ? 'original' : 'upgraded'); else if (P3D) set3D(!use3D()); };
 // 3D page: draw the world with W3D (Three.js); the 2D canvas on top only carries labels, particles and effects
-function use3D() { return P3D && W3D.ready && W3D.on && SETTINGS.g3d !== '2d'; }
+function use3D() { return P3D && W3D.ready && W3D.on && SETTINGS.g3d !== '2d' && !(MODES[mode] && MODES[mode].route); }   // the Negros route is drawn by the 2D renderer
 function set3D(v, why) {
   if (v && !W3D.ready) { flash(W3D.failed ? '3D NOT AVAILABLE HERE' : 'LOADING 3D…', '#ffd23f'); return; }
   SETTINGS.g3d = v ? '3d' : '2d'; if (why !== 'auto') store.set('sr.settings', SETTINGS);
@@ -3933,18 +3978,25 @@ const NEGROS = (() => {
      negros.html lists the files in negros-assets/ (window.SR_NEGROS_ART, written by build.py).
      Each one replaces its code-drawn piece as soon as it loads; anything missing keeps the code art.
      Sizes are in world units, so art never changes lanes, hit boxes or timing. */
-  const ART = {};
+  const ART = {}, LOADING = {};
   let artGen = 0;
   // art.json (from tools/prep_negros_art.py): backdrop horizon + summit position, runner cell size in world units
   const META = (typeof window !== 'undefined' && window.SR_NEGROS_META) || {};
-  (function loadArt() {
-    const list = (typeof window !== 'undefined' && window.SR_NEGROS_ART) || [];
-    for (const f of list) {
-      const key = f.replace(/\.\w+$/, ''), img = new Image();
-      img.onload = () => { img.file = f; ART[key] = img; artGen++; bgKey = ''; };
+  // files load on demand (cached and decoded once, reused every frame): the preview asks for the base set at
+  // start, the Negros Heritage Run asks for the base set plus the current and next stage's landmarks
+  const MANIFEST = (typeof window !== 'undefined' && window.SR_NEGROS_ART) || [];
+  const BASE = ['backdrop', 'barricade', 'broadleaf', 'cane_a', 'cane_b', 'carabao', 'fence_post', 'fence_rail', 'gem', 'grass_tuft', 'runner_sheet', 'shade_tree'];
+  function load(keys) {
+    for (const key of keys) {
+      if (ART[key] || LOADING[key]) continue;
+      const f = MANIFEST.find((x) => x.replace(/\.\w+$/, '') === key); if (!f) continue;
+      LOADING[key] = true; const img = new Image();
+      img.onload = () => { img.file = f; ART[key] = img; artGen++; if (key === 'backdrop') bgKey = ''; };
+      img.onerror = () => { LOADING[key] = false; };
       img.src = 'negros-assets/' + f;
     }
-  })();
+  }
+  if (typeof window !== 'undefined' && window.SR_PREVIEW === 'negros') load(BASE);
   // an art image as a cached sprite: hU world units tall (width from the image's own shape), bottom-centre anchored
   function artSprite(key, hU) {
     const img = ART[key]; if (!img) return null;
@@ -4055,10 +4107,27 @@ const NEGROS = (() => {
     for (let x = x0 + sw; x < w; x += 2 * sw) { c.save(); c.translate(x + sw, 0); c.scale(-1, 1); c.drawImage(img, 0, y0, sw, ih * s); c.restore(); if (x + sw < w) c.drawImage(img, x + sw, y0, sw, ih * s); }
     return cv;
   }
+  let bgX = 0, mask = null, maskKey = '';
   function drawSky() {
     const key = `${W}x${H}x${Math.round(HZ)}`;
     if (key !== bgKey) { bgKey = key; bg = ART.backdrop ? artBackdrop(Math.ceil(W * 1.06), H, HZ) : paintBackdrop(Math.ceil(W * 1.06), H, HZ); }
-    ctx.drawImage(bg, -W * 0.03 - camX * W * 0.01, 0);
+    bgX = -W * 0.03 - camX * W * 0.01;
+    ctx.drawImage(bg, bgX, 0);
+  }
+  // which backdrop pixels are sky (blue or cloud-white): stars only show there, never over the mountain
+  function skyInfo() {
+    if (!bg) return null;
+    const key = bgKey + (ART.backdrop ? 'a' : 'p');
+    if (maskKey !== key) {
+      maskKey = key; mask = null;
+      try {
+        const c = document.createElement('canvas'); c.width = bg.width; c.height = bg.height; const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(bg, 0, 0); const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+        for (let i = 0; i < d.length; i += 4) { const r = d[i], gg = d[i + 1], b = d[i + 2], skyish = (b > r + 18 && b > gg - 6 && b > 120) || (r > 215 && gg > 215 && b > 215); d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = skyish ? 255 : 0; }
+        x.putImageData(im, 0, 0); mask = c;
+      } catch (e) { mask = null; }
+    }
+    return { bg, x: bgX, key: maskKey, mask };
   }
 
   /* ---------------- road and verges ---------------- */
@@ -4074,9 +4143,13 @@ const NEGROS = (() => {
     }
     // pass 2: verge, dirt shoulder, asphalt (one quad per strip; same colour per pass so no seams)
     const quad = (x0, x1, a, b, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(xl(x0, a), a.y); ctx.lineTo(xl(x1, a), a.y); ctx.lineTo(xl(x1, b), b.y + 1); ctx.lineTo(xl(x0, b), b.y + 1); ctx.fill(); };
+    const R = typeof ROUTE !== 'undefined' && ROUTE.on() ? ROUTE : null;
     for (const [zf, zn] of strips) {
-      const a = project(zf, 0), b = project(zn, 0), far = zn > 60;
-      quad(-2.2, -1.75, a, b, VERGE); quad(1.75, 2.2, a, b, VERGE);
+      const a = project(zf, 0), b = project(zn, 0), far = zn > 60, Z = R ? R.zoneAt(travel + (zf + zn) / 2) : null;
+      if (Z && Z.walk) { quad(-3.4, -1.75, a, b, far ? '#d9d2c2' : '#d2cab8'); quad(1.75, 3.4, a, b, far ? '#d9d2c2' : '#d2cab8'); quad(-1.86, -1.75, a, b, '#b8b0a0'); quad(1.75, 1.86, a, b, '#b8b0a0'); }
+      else { quad(-2.2, -1.75, a, b, VERGE); quad(1.75, 2.2, a, b, VERGE); }
+      if (Z && Z.canal) { quad(-2.5, -2.22, a, b, '#4f9fc4'); quad(2.22, 2.5, a, b, '#4f9fc4'); }
+      if (Z && Z.waterL) quad(-12, -3.5, a, b, far ? '#6fb2d2' : '#4b98c2');
       quad(-1.75, -1.6, a, b, DIRT); quad(1.6, 1.75, a, b, DIRT);
       quad(-1.6, 1.6, a, b, far ? ASPHALT_FAR : ASPHALT);
     }
@@ -4177,6 +4250,8 @@ const NEGROS = (() => {
     const items = [], post = artSprite('fence_post', 0.62) || fencePost(), rail = railImage(), STEP = 1.25;
     for (let wz = Math.ceil((travel - 2) / STEP) * STEP; wz < travel + 58; wz += STEP) {
       const z = wz - travel;
+      const R = typeof ROUTE !== 'undefined' && ROUTE.on() ? ROUTE : null;
+      if (R && !R.zoneAt(wz).fence) continue;
       for (const side of [-1, 1]) {
         const x = side * 1.98;
         items.push({ z, draw: () => {
@@ -4200,13 +4275,19 @@ const NEGROS = (() => {
     const DZ = QUALITY.level === 'low' ? 1.9 : 1.55, far = QUALITY.level === 'high' ? 62 : 48;
     for (let wz = Math.ceil((travel - 2) / DZ) * DZ; wz < travel + far; wz += DZ) {
       const z = wz - travel, row = Math.round(wz / DZ);
+      const Z = typeof ROUTE !== 'undefined' && ROUTE.on() ? ROUTE.zoneAt(wz) : null;
+      if (Z && !Z.cane) continue;
+      const sc = Z ? Z.cane : 1;
       for (const side of [-1, 1]) {
+        if (Z && Z.gap === side) continue;                   // a break in the cane: the lawn in front of a landmark
         const v = Math.floor(hash(row * 7 + (side > 0 ? 101 : 0)) * 6), dz = hash(row * 3 + side) * 0.3;
-        items.push({ z: z + dz, draw: () => { const p = project(z + dz, side * ROW_X), sp = caneRow(v); if (p.y < HZ - 2) return; blit(sp, p, 1, side > 0); } });
+        items.push({ z: z + dz, draw: () => { const p = project(z + dz, side * ROW_X), sp = caneRow(v); if (p.y < HZ - 2) return; blit(sp, p, sc, side > 0); } });
       }
     }
+    const RZ = typeof ROUTE !== 'undefined' && ROUTE.on() ? ROUTE : null;
     for (let wz = Math.ceil((travel - 3) / 25) * 25; wz < travel + 62; wz += 25) {   // a shade tree about every 35 m
       if (hash(wz * 0.31) < 0.3) continue;
+      if (RZ && (RZ.zoneAt(wz).veg !== 'cane' || RZ.zoneAt(wz).gap)) continue;   // keep the lawn in front of a landmark open
       const z = wz - travel, side = hash(wz) < 0.6 ? -1 : 1, x = side * 3.0;
       items.push({ z, draw: () => blit(artSprite('shade_tree', 3.6) || shadeTree(), project(z, x), 1, side > 0) });
     }
@@ -4215,6 +4296,7 @@ const NEGROS = (() => {
     const TS = QUALITY.level === 'low' ? 1.5 : 0.9, TR = QUALITY.level === 'low' ? 18 : 30;   // fewer roadside plants on Low
     if (tufts.length) for (let wz = Math.ceil((travel - 2) / TS) * TS; wz < travel + TR; wz += TS) {
       const i = Math.round(wz / TS);
+      if (RZ && !RZ.zoneAt(wz).tufts) continue;
       for (const side of [-1, 1]) {
         const hh = hash(i * 5.3 + side * 17); if (hh < 0.35) continue;
         const k = tufts[Math.floor(hh * 97) % tufts.length], z = wz - travel + hh * 0.4, x = side * (1.72 + hash(i + side) * 0.18);
@@ -4223,6 +4305,7 @@ const NEGROS = (() => {
     }
     if (ART.carabao) for (let wz = Math.ceil((travel - 3) / 29) * 29; wz < travel + 62; wz += 29) {   // a carabao about every 40 m
       if (hash(wz * 0.77) < 0.3) continue;
+      if (RZ && !RZ.zoneAt(wz).carabao) continue;
       const z = wz - travel + 0.6, side = hash(wz * 1.9) < 0.5 ? -1 : 1, x = side * (7.8 + hash(wz) * 1.5);
       items.push({ z, draw: () => blit(artSprite('carabao', 1.2), project(z, x), 1, side < 0) });
     }
@@ -4373,7 +4456,440 @@ const NEGROS = (() => {
     return { draw, pose: P };
   })();
 
-  return { drawSky, drawGround, sceneryItems, drawObstacle, KID, ART, _spr: SPR };
+  // helpers for the Negros Heritage Run: a shade tree anywhere, a leafy cluster (low branch), image lookup
+  const tree = (p, scale = 1, flip = false) => blit(artSprite('shade_tree', 3.6) || shadeTree(), p, scale, flip);
+  function leaves(p, wU) {
+    const im = ART.shade_tree, w = wU * p.u;
+    if (im) { const sh = im.naturalHeight * 0.5; ctx.drawImage(im, 0, 0, im.naturalWidth, sh, p.x - w / 2, p.y - w * sh / im.naturalWidth * 0.55, w, w * sh / im.naturalWidth); return; }
+    for (let i = 0; i < 7; i++) { ctx.fillStyle = i % 2 ? '#3f8a34' : '#5aa63f'; ctx.beginPath(); ctx.ellipse(p.x + (hash(i) - 0.5) * w * 0.8, p.y + (hash(i + 9) - 0.5) * w * 0.25, w * 0.22, w * 0.13, 0, 0, 7); ctx.fill(); }
+  }
+  return { drawSky, drawGround, sceneryItems, drawObstacle, KID, ART, _spr: SPR, load, BASE, img: (k) => ART[k] || null, tree, leaves, skyInfo };
+})();
+
+
+/* ================================================================
+   STRIDE RUN — Negros Heritage Run: a six-minute virtual route (and its 90-second preview)
+   Silay sunrise → Talisay → Bacolod → Bago via Ma-ao → La Carlota → La Castellana sunset
+   → starlit Kanlaon foothills → Canlaon City the next morning.
+
+   Everything is staged on the ACTIVE workout clock (g.t, which stops while paused or while the camera
+   can't see you). Route time rt runs 0..360 s; the preview runs the same route 4x faster.
+   Places sit at a planned world position wz = rt / k * VREF, so they arrive on time at the route's
+   steady pace, and the scenery band, landmarks, obstacles and bridges always agree with each other.
+   Obstacles are ordinary game objects (the game loop does lanes, hits and scoring); every one fills a
+   single lane, so a sidestep always gets past it. Pasted into the game by build.py (after NEGROS).
+   ================================================================ */
+const ROUTE = (() => {
+  const LEN = 360, VREF = 8.5, ZS = 64;                  // route seconds · route pace (units/s) · spawn distance
+  const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const STAGES = [
+    { key: 'silay', name: 'Silay', light: 'Sunrise', sub: 'Heritage houses and San Diego Pro-Cathedral', t0: 0 },
+    { key: 'talisay', name: 'Talisay', light: 'Morning', sub: 'The Ruins across the cane', t0: 40 },
+    { key: 'bacolod', name: 'Bacolod', light: 'Midday', sub: 'Plaza, inasal and the MassKara block', t0: 80 },
+    { key: 'bago', name: 'Bago via Ma-ao', light: 'Afternoon', sub: 'Ma-ao rice paddies', t0: 155 },
+    { key: 'lacarlota', name: 'La Carlota', light: 'Late afternoon', sub: 'Cane country and the plaza', t0: 205 },
+    { key: 'lacastellana', name: 'La Castellana', light: 'Sunset', sub: 'Mt. Kanlaon on the horizon', t0: 255 },
+    { key: 'foothills', name: 'Kanlaon foothills', light: 'Starlit night', sub: 'Fireflies and a timber bridge', t0: 305, notStop: true },
+    { key: 'canlaon', name: 'Canlaon City', light: 'Next morning', sub: 'Produce stands and the finish', t0: 345 },
+  ];
+  STAGES.forEach((s, i) => { s.t1 = i + 1 < STAGES.length ? STAGES[i + 1].t0 : LEN; });
+  const STOPS = STAGES.filter(s => !s.notStop).map(s => s.name);
+  const ASSETS = {
+    silay: ['silay_house', 'banderitas', 'cathedral_silay', 'pothole'], talisay: ['talisay_ruins', 'cut_cane'],
+    bacolod: ['bacolod_bandstand', 'church_bacolod', 'inasal_stall', 'masskara_dancer', 'capitol_lagoon', 'banderitas'],
+    bago: ['maao_rice_paddy', 'bridge_intact', 'bridge_gap'], lacarlota: ['locomotive', 'la_carlota_plaza', 'pothole', 'banderitas', 'maao_rice_paddy'],
+    lacastellana: [], foothills: ['firefly', 'bridge_intact', 'bridge_gap'], canlaon: ['produce_stall', 'banderitas'],
+  };
+  // stretches with nothing to dodge (recovery, views, the finish)
+  const CLEAR = [[0, 9], [30, 41], [108, 156], [242, 256], [280, 305], [344, 360]];
+  // obstacles (route second at which it reaches you · lane): all single-lane, so sidestepping always works
+  const OBST = [
+    { t: 20, ob: 'pothole', lane: 1 }, { t: 58, ob: 'cutcane', lane: 0 },
+    { t: 92, ob: 'barricade', lane: -1 }, { t: 100, ob: 'barricade', lane: 1 },
+    { t: 238, ob: 'pothole', lane: -1 }, { t: 262, ob: 'branch', lane: 1 },
+  ];
+  // fictional crossings: centre (route s), length (units), the damaged lane (art, warning cue and collision all use it)
+  const BRIDGES = [{ c: 185, len: 9, gap: 0, kind: 'farm' }, { c: 324, len: 11, gap: -1, kind: 'timber' }];
+  // landmarks (route second they reach you, side offset x in lanes, width in lanes)
+  const LANDS = [
+    { t: 36, key: 'cathedral_silay', x: 6.6, w: 6.4 }, { t: 65, key: 'talisay_ruins', x: -7.4, w: 7.2 },
+    { t: 106, key: 'bacolod_bandstand', x: 3.9, w: 3.5 }, { t: 111, key: 'church_bacolod', x: 8.4, w: 5.8 },
+    { t: 119, key: 'inasal_stall', x: -3.1, w: 2.7 }, { t: 126, key: 'masskara_dancer', x: 2.55, w: 1.2 },
+    { t: 148, key: 'capitol_lagoon', x: -9.2, w: 9.5 }, { t: 228, key: 'locomotive', x: -3.9, w: 4.4 },
+    { t: 250, key: 'la_carlota_plaza', x: 4.5, w: 4.6 },
+    { t: 348, key: 'produce_stall', x: 3.05, w: 2.5 }, { t: 351, key: 'produce_stall', x: -3.05, w: 2.5 },
+    { t: 354, key: 'produce_stall', x: 3.05, w: 2.5 }, { t: 357, key: 'produce_stall', x: -3.05, w: 2.5 },
+  ];
+  const FLAGS = [14, 116, 124, 132, 247, 358];            // banderitas strands across the road
+  // light: multiply colours for the sky (top / horizon) and the world, a warm glow at the horizon,
+  // stars, fireflies and the predawn gold strip — interpolated smoothly on route time
+  const LIGHT = [
+    { t: 0, top: [0.86, 0.78, 0.9], hz: [1, 0.78, 0.62], world: [1, 0.85, 0.74], glow: [255, 168, 112, 0.5], stars: 0, fire: 0, gold: 0 },
+    { t: 22, top: [0.96, 0.93, 0.97], hz: [1, 0.9, 0.8], world: [1, 0.94, 0.87], glow: [255, 190, 140, 0.25], stars: 0, fire: 0, gold: 0 },
+    { t: 45, top: [1, 1, 1], hz: [1, 0.98, 0.95], world: [1, 0.99, 0.96], glow: [255, 230, 190, 0.06], stars: 0, fire: 0, gold: 0 },
+    { t: 155, top: [1, 1, 1], hz: [1, 1, 1], world: [1, 1, 1], glow: [255, 240, 200, 0], stars: 0, fire: 0, gold: 0 },
+    { t: 180, top: [1, 0.98, 0.95], hz: [1, 0.93, 0.84], world: [1, 0.95, 0.85], glow: [255, 210, 150, 0.12], stars: 0, fire: 0, gold: 0 },
+    { t: 240, top: [0.98, 0.9, 0.86], hz: [1, 0.8, 0.6], world: [1, 0.86, 0.68], glow: [255, 175, 105, 0.28], stars: 0, fire: 0, gold: 0 },
+    { t: 272, top: [0.78, 0.6, 0.74], hz: [1, 0.58, 0.44], world: [1, 0.72, 0.54], glow: [255, 120, 80, 0.5], stars: 0, fire: 0, gold: 0 },
+    { t: 292, top: [0.36, 0.3, 0.6], hz: [0.86, 0.46, 0.46], world: [0.64, 0.52, 0.66], glow: [255, 110, 90, 0.22], stars: 0.35, fire: 0, gold: 0 },
+    { t: 306, top: [0.1, 0.12, 0.3], hz: [0.2, 0.22, 0.42], world: [0.4, 0.46, 0.74], glow: [120, 140, 255, 0], stars: 1, fire: 1, gold: 0 },
+    { t: 335, top: [0.1, 0.12, 0.3], hz: [0.22, 0.24, 0.44], world: [0.4, 0.46, 0.74], glow: [120, 140, 255, 0], stars: 1, fire: 1, gold: 0 },
+    { t: 341, top: [0.3, 0.3, 0.5], hz: [0.8, 0.64, 0.5], world: [0.56, 0.55, 0.7], glow: [255, 200, 120, 0.15], stars: 0.35, fire: 0.3, gold: 0.7 },
+    { t: 346, top: [0.9, 0.88, 0.95], hz: [1, 0.86, 0.68], world: [1, 0.92, 0.8], glow: [255, 200, 140, 0.32], stars: 0, fire: 0, gold: 0.25 },
+    { t: 360, top: [0.97, 0.96, 0.99], hz: [1, 0.94, 0.85], world: [1, 0.97, 0.92], glow: [255, 220, 170, 0.12], stars: 0, fire: 0, gold: 0 },
+  ];
+  const mix = (a, b, f) => Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * f) : a + (b - a) * f;
+  function lightAt(t) {
+    let i = 0; while (i < LIGHT.length - 2 && LIGHT[i + 1].t <= t) i++;
+    const A = LIGHT[i], B = LIGHT[i + 1], f = Math.max(0, Math.min(1, (t - A.t) / (B.t - A.t))), s = f * f * (3 - 2 * f);
+    const out = {}; for (const k in A) if (k !== 't') out[k] = mix(A[k], B[k], s);
+    return out;
+  }
+
+  /* ---------------- state ---------------- */
+  const on = () => !!(MODES[mode] && MODES[mode].route);
+  const k = () => LEN / ((MODES[mode] && MODES[mode].secs) || LEN);          // 1 for the full route, 4 for the preview
+  const live = () => g && state !== 'lobby';
+  const rt = () => (live() ? Math.min(LEN, g.t * k()) : 0);
+  const wzOf = (t) => t / k() * VREF;                                         // planned world position of a route time
+  const rtOf = (wz) => (state === 'lobby' ? 0 : wz * k() / VREF);
+  const stageIndex = (t) => { let i = 0; while (i + 1 < STAGES.length && STAGES[i + 1].t0 <= t) i++; return i; };
+  let S = null;                                                               // per-run state
+  function reset() {
+    S = { spawned: new Set(), stage: -1, finishToast: false, stops: [], flies: [] };
+    // collectible trails every ~4 real seconds, away from obstacles, bridges and the clear stretches
+    const K = k(), busy = (t) => CLEAR.some(([a, b]) => t > a - 1 && t < b) || BRIDGES.some(B => Math.abs(t - B.c) < 4 * K) || OBST.some(o => Math.abs(t - o.t) < 2.4 * K);
+    S.coins = [];
+    for (let t = 11, n = 0; t < LEN - 16; t += 4 * K) {
+      if (busy(t)) continue;
+      const near = OBST.filter(o => Math.abs(o.t - t) < 5 * K).map(o => o.lane), lanes = [-1, 0, 1].filter(l => !near.includes(l));
+      S.coins.push({ t, lane: lanes[Math.floor(hash(t * 3.1) * lanes.length)], mango: ++n % 4 === 0 });
+    }
+    preload(0); preload(1);
+  }
+  function preload(i) { const st = STAGES[i]; if (st && typeof NEGROS !== 'undefined') NEGROS.load(NEGROS.BASE.concat(ASSETS[st.key])); }
+
+  // what grows beside the road at a world position
+  function zoneAt(wz) {
+    const t = rtOf(wz);
+    if (t < 26) return { veg: 'town', walk: true, houses: true, lamps: true };
+    if (t < 40) return { veg: 'plaza', walk: true, lamps: true };
+    if (t < 80) return { veg: 'cane', cane: 1.25, gap: t > 57 && t < 72 ? -1 : 0, fence: true };
+    if (t < 155) return { veg: 'city', walk: true, lamps: true, waterL: t > 137, crowd: t > 119 && t < 134 };
+    if (t < 217) return { veg: 'paddy', canal: true, fence: true, carabao: true, tufts: true };
+    if (t < 255) return { veg: 'cane', cane: 1.2, gap: t > 241 ? 1 : 0, fence: true };
+    if (t < 305) { const f = Math.max(0, Math.min(1, (t - 258) / 24)); return { veg: 'cane', cane: 1.1 - 0.82 * f, fence: true, tufts: true }; }
+    if (t < 345) return { veg: 'forest', dense: t < 335 };
+    return { veg: 'town', walk: true, lamps: true };
+  }
+
+  /* ---------------- per frame (game loop): stages, obstacles, collectibles ---------------- */
+  function update(dt, v) {
+    const t = rt(), K = k(), travel = g.travel;
+    const si = stageIndex(t);
+    if (si !== S.stage) {
+      S.stage = si; const st = STAGES[si];
+      preload(si + 1); preload(si + 2);
+      if (!st.notStop) { S.stops.push(st.name); if (si > 0) { g.points += 100; sfx.discover(); } }
+      toast(si === 0 ? 'Negros Heritage Run · virtual route' : st.light + (st.notStop ? '' : ' · stop ' + S.stops.length + ' of 7'), st.name, st.sub);
+    }
+    if (!S.finishToast && t >= 350) { S.finishToast = true; toast('Finish ahead · all seven stops', 'Canlaon City', STOPS.join(' · ')); }
+    const due = (key, wz) => wz - travel <= ZS && !S.spawned.has(key) && (S.spawned.add(key), true);
+    for (const o of OBST) {
+      const wz = wzOf(o.t);
+      if (!due('o' + o.t, wz)) continue;
+      const kind = o.ob === 'branch' ? 'bar' : 'hurdle';
+      objs.push({ z: wz - travel, lane: o.lane, kind, art: o.ob, done: false, v: 0 });
+      const L = o.ob === 'branch' ? ['DUCK OR MOVE', '#18a9e0'] : o.ob === 'barricade' ? ['JUMP OR MOVE', '#ff9a1f'] : ['HOP OR MOVE', '#ff9a1f'];
+      rows.push({ z: wz - travel, text: L[0], color: L[1] });
+    }
+    for (const B of BRIDGES) {
+      const wc = wzOf(B.c), w0 = wc - B.len / 2, n = Math.max(3, Math.round(B.len / 2.2)), TL = B.len / n;
+      if (!due('b' + B.c, w0 - 2)) continue;
+      for (let i = 1; i < n - 1; i++) objs.push({ z: w0 + (i + 0.5) * TL - travel, lane: B.gap, kind: 'block', art: 'gap', done: false, v: 0 });
+      rows.push({ z: w0 + TL - travel, text: B.gap === 0 ? 'MOVE ← →' : B.gap < 0 ? 'MOVE →' : 'MOVE ←', color: '#2fd99e' });
+    }
+    for (const c of S.coins) {
+      const wz = wzOf(c.t);
+      if (!due('c' + c.t, wz)) continue;
+      for (let i = 0; i < 5; i++) objs.push({ z: wz - travel + i * 1.6, lane: c.lane, kind: 'coin', done: false, mango: c.mango && i === 4 ? true : undefined });
+    }
+    updateFlies(dt, t);
+  }
+
+  /* ---------------- drawing helpers ---------------- */
+  const narrow = () => W < H * 0.9;
+  const lat = (x) => (narrow() && Math.abs(x) > 2.3 ? Math.sign(x) * (2.3 + (Math.abs(x) - 2.3) * 0.62) : x);   // pull far-off landmarks in on phones
+  const img = (key) => NEGROS.img(key);
+  function blitImg(im, p, wU, flip) {
+    const w = wU * p.u, h = w * im.naturalHeight / im.naturalWidth;
+    if (w < 1 || p.x + w / 2 < 0 || p.x - w / 2 > W) return;
+    if (!flip) ctx.drawImage(im, p.x - w / 2, p.y - h, w, h);
+    else { ctx.save(); ctx.translate(p.x, p.y); ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }
+  }
+  const visible = (z) => z > -3 && z < 92;
+  function lamp(z, x) {
+    const p = project(z, x), top = project(z, x, 1.9), u = p.u;
+    ctx.fillStyle = '#2f3a3a'; ctx.fillRect(p.x - u * 0.025, top.y, u * 0.05, p.y - top.y);
+    ctx.fillRect(p.x - u * 0.06, top.y - u * 0.02, u * 0.12, u * 0.04);
+    ctx.fillStyle = '#fff2c4'; ctx.beginPath(); ctx.roundRect(p.x - u * 0.06, top.y - u * 0.18, u * 0.12, u * 0.16, u * 0.03); ctx.fill();
+    ctx.fillStyle = '#2f3a3a'; ctx.beginPath(); ctx.moveTo(p.x - u * 0.09, top.y - u * 0.18); ctx.lineTo(p.x, top.y - u * 0.27); ctx.lineTo(p.x + u * 0.09, top.y - u * 0.18); ctx.fill();
+  }
+  const SHIRTS = ['#ff4f73', '#ffd23f', '#3b82f6', '#22c55e', '#a855f7', '#ff7a1a', '#f472b6', '#14b8a6'], SKINS = ['#c98b5e', '#b97a4e', '#d9a173', '#a8693f'], PANTS = ['#2b3550', '#3a3a46', '#5b4636', '#1f4f6e'];
+  // a festival spectator (simple original figure): rounded body, arms (some waving a little flag), head with hair
+  function person(z, x, seed) {
+    const p = project(z, x), u = p.u * 0.9, h = (0.9 + hash(seed) * 0.28) * u, c = SHIRTS[Math.floor(hash(seed * 3) * SHIRTS.length)];
+    const skin = SKINS[Math.floor(hash(seed * 5) * SKINS.length)], pants = PANTS[Math.floor(hash(seed * 11) * PANTS.length)], wave = hash(seed * 7) > 0.5;
+    const bob = QUALITY.reduced ? 0 : Math.max(0, Math.sin(clock * 5 + seed)) * h * 0.03, y0 = p.y - bob;
+    ctx.fillStyle = 'rgba(20,15,10,.18)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, u * 0.16, u * 0.035, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = pants; ctx.lineCap = 'round'; ctx.lineWidth = u * 0.065;
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(p.x + s * u * 0.045, y0 - h * 0.44); ctx.lineTo(p.x + s * u * 0.055, y0 - h * 0.02); ctx.stroke(); }
+    ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(p.x, y0 - h * 0.6, u * 0.11, h * 0.2, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = skin; ctx.lineWidth = u * 0.045;
+    ctx.beginPath(); ctx.moveTo(p.x - u * 0.1, y0 - h * 0.72); ctx.lineTo(p.x - u * 0.15, y0 - h * 0.48); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.x + u * 0.1, y0 - h * 0.72); if (wave) ctx.lineTo(p.x + u * 0.19, y0 - h * 0.98); else ctx.lineTo(p.x + u * 0.15, y0 - h * 0.48); ctx.stroke();
+    if (wave) { const fx = p.x + u * 0.19, fy = y0 - h * 0.98; ctx.strokeStyle = '#6b5a40'; ctx.lineWidth = u * 0.015; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - u * 0.2); ctx.stroke();
+      ctx.fillStyle = SHIRTS[Math.floor(hash(seed * 13) * SHIRTS.length)]; ctx.beginPath(); ctx.moveTo(fx, fy - u * 0.2); ctx.lineTo(fx + u * 0.14, fy - u * 0.15); ctx.lineTo(fx, fy - u * 0.1); ctx.fill(); }
+    ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(p.x, y0 - h * 0.86, u * 0.075, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1d1a18'; ctx.beginPath(); ctx.arc(p.x, y0 - h * 0.88, u * 0.077, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+  }
+  function roadSign(z, x, lines, bg, fg, w = 1.3) {
+    const p = project(z, x), top = project(z, x, 1.55), u = p.u, bw = w * u, bh = 0.62 * u;
+    ctx.fillStyle = '#8c8c8c'; for (const s of [-0.35, 0.35]) ctx.fillRect(p.x + s * bw - u * 0.025, top.y, u * 0.05, p.y - top.y);
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(p.x - bw / 2, top.y - bh, bw, bh, u * 0.06); ctx.fill();
+    ctx.strokeStyle = fg; ctx.lineWidth = Math.max(1, u * 0.025); ctx.beginPath(); ctx.roundRect(p.x - bw / 2 + u * 0.04, top.y - bh + u * 0.04, bw - u * 0.08, bh - u * 0.08, u * 0.04); ctx.stroke();
+    ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    lines.forEach(([txt, s], i) => { ctx.font = `${Math.max(6, s * u)}px 'Lilita One', sans-serif`; ctx.fillText(txt, p.x, top.y - bh + bh * (lines.length === 1 ? 0.5 : 0.36 + i * 0.36)); });
+  }
+  function flags(z) {
+    const im = img('banderitas'), H2 = 2.55, X = 2.25;
+    const L = project(z, -X, H2), R = project(z, X, H2), g0L = project(z, -X), g0R = project(z, X), u = L.u;
+    ctx.fillStyle = '#b8863b'; for (const [a, b] of [[L, g0L], [R, g0R]]) ctx.fillRect(a.x - u * 0.035, a.y - u * 0.05, u * 0.07, b.y - a.y + u * 0.05);
+    if (!im) return;
+    const w = R.x - L.x, h = w * im.naturalHeight / im.naturalWidth, sway = QUALITY.reduced ? 0 : Math.sin(clock * 1.4 + z * 0.3) * 0.018;
+    ctx.save(); ctx.translate((L.x + R.x) / 2, L.y); ctx.rotate(sway); ctx.drawImage(im, -w / 2, -h * 0.2, w, h); ctx.restore();
+  }
+  // un-warp a perspective deck tile to a flat texture once (near edge = bottom), so it can be laid on any lane strip
+  const FLAT = {};
+  function flatTile(key) {
+    if (FLAT[key]) return FLAT[key];
+    const im = img(key); if (!im) return null;
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    let d; try { d = x.getImageData(0, 0, c.width, c.height).data; } catch (e) { return (FLAT[key] = im); }
+    const rows = [];
+    for (let y = 0; y < c.height; y++) {
+      let l = -1, r = -1, n = 0;
+      for (let xx = 0; xx < c.width; xx++) if (d[(y * c.width + xx) * 4 + 3] > 140) { if (l < 0) l = xx; r = xx; n++; }
+      if (l >= 0 && n > (r - l) * 0.9 && r - l > 40) rows.push([y, l, r]);     // a solid deck row (skips the legs below)
+    }
+    if (rows.length < 20) return (FLAT[key] = im);
+    const out = document.createElement('canvas'); out.width = 160; out.height = 160; const o = out.getContext('2d');
+    for (let j = 0; j < 160; j++) { const [y, l, r] = rows[Math.floor(j / 160 * rows.length)]; o.drawImage(c, l, y, r - l + 1, 1, 0, j, 160, 1); }
+    out.naturalWidth = 160; out.naturalHeight = 160;
+    return (FLAT[key] = out);
+  }
+  function deck(tex, lane, z0, z1) {                     // texture laid on one lane from z0 (near) to z1 (far), in slices
+    const m = 8;
+    for (let j = 0; j < m; j++) {
+      const za = z0 + (z1 - z0) * j / m, zb = z0 + (z1 - z0) * (j + 1) / m;
+      if (za < -1.6) continue;
+      const a = project(za, lane - 0.5), a2 = project(za, lane + 0.5), b = project(zb, lane - 0.5);
+      const sy = tex.naturalHeight * (1 - (j + 1) / m), sh = tex.naturalHeight / m;
+      ctx.drawImage(tex, 0, sy, tex.naturalWidth, sh, a.x, b.y, a2.x - a.x, a.y - b.y + 1);
+    }
+  }
+  function bridgeSpan(B, travel) {
+    const wc = wzOf(B.c), z0 = wc - B.len / 2 - travel, z1 = wc + B.len / 2 - travel, n = Math.max(3, Math.round(B.len / 2.2)), TL = B.len / n;
+    return { z0, z1, n, TL };
+  }
+
+  /* ---------------- world layers (called by the renderer) ---------------- */
+  function drawBridges(travel) {
+    for (const B of BRIDGES) {
+      const { z0, z1, n, TL } = bridgeSpan(B, travel);
+      if (z1 < -2 || z0 > 95) continue;
+      // water under the deck, then the deck: intact tiles, and gap tiles only in the damaged lane
+      const q = (x0, x1, za, zb, col) => { const a = project(za, x0), b = project(za, x1), c = project(zb, x1), d = project(zb, x0); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.fill(); };
+      q(-3.2, 3.2, Math.max(-1.6, z0 - 0.6), z1 + 0.6, '#2f7fa8'); q(-3.2, 3.2, Math.max(-1.6, z0 - 0.6), z0 + 0.3, '#5aa6c8');
+      const ok = flatTile('bridge_intact'), bad = flatTile('bridge_gap');
+      for (let i = 0; i < n; i++) {
+        const a = z0 + i * TL, b = a + TL; if (b < -1.6) continue;
+        for (const lane of [-1, 0, 1]) {
+          const damaged = lane === B.gap && i > 0 && i < n - 1, tex = damaged ? bad : ok;
+          if (tex) deck(tex, lane, a, b); else q(lane - 0.5, lane + 0.5, a, b, damaged ? '#1d4f6a' : '#8a5a2e');
+        }
+      }
+      // side beams + posts
+      for (const s of [-1, 1]) {
+        q(s * 1.5, s * 1.62, Math.max(-1.6, z0), z1, '#6b4423');
+        for (let i = 0; i <= n; i++) { const zz = z0 + i * TL; if (zz < -1.5) continue; const p = project(zz, s * 1.58), t2 = project(zz, s * 1.58, 0.55); ctx.fillStyle = '#5a3a1e'; ctx.fillRect(p.x - p.u * 0.04, t2.y, p.u * 0.08, p.y - t2.y); }
+        const a = project(Math.max(-1.6, z0), s * 1.58, 0.5), b = project(z1, s * 1.58, 0.5); ctx.strokeStyle = '#7a5230'; ctx.lineWidth = Math.max(1, a.u * 0.05); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+    }
+  }
+  function items(travel) {
+    const out = [], t = rt();
+    const push = (z, draw) => { if (visible(z)) out.push({ z, draw }); };
+    // grid-based decor from the zone at each world position
+    for (let wz = Math.ceil((travel - 3) / 8.5) * 8.5; wz < travel + 90; wz += 8.5) {
+      const Z = zoneAt(wz), z = wz - travel, i = Math.round(wz / 8.5);
+      if (Z.houses && img('silay_house')) for (const s of [-1, 1]) { const zz = z + (s > 0 ? 4.2 : 0); push(zz, () => blitImg(img('silay_house'), project(zz, s * lat(3.15)), narrow() ? 2.6 : 3.2, s < 0)); }
+      if (Z.lamps) for (const s of [-1, 1]) { const zz = z + (s > 0 ? 2 : 6); if (!Z.houses || true) push(zz, () => lamp(zz, s * 2.3)); }
+      if (Z.veg === 'paddy' && img('maao_rice_paddy')) for (const s of [-1, 1]) { const zz = z + (s > 0 ? 3 : 0); push(zz + 0.01, () => blitImg(img('maao_rice_paddy'), project(zz, s * lat(4.9)), 5.4, s < 0)); }
+      if (Z.veg === 'paddy' && hash(i * 1.7) > 0.45) { const s = hash(i * 2.3) > 0.5 ? 1 : -1, zz = z + 5; push(zz, () => NEGROS.tree(project(zz, s * 3.2), 1.15, s > 0)); }
+      if (Z.veg === 'city' && hash(i * 4.1) > 0.4) { const s = hash(i * 1.1) > 0.5 ? 1 : -1, zz = z + 3; push(zz, () => NEGROS.tree(project(zz, s * lat(3.6)), 0.9, s > 0)); }
+    }
+    for (let wz = Math.ceil((travel - 3) / 2.4) * 2.4; wz < travel + 80; wz += 2.4) {   // foothill forest: tall trees close on both verges
+      const Z = zoneAt(wz); if (Z.veg !== 'forest') continue;
+      const i = Math.round(wz / 2.4), z = wz - travel;
+      for (const s of [-1, 1]) { const h = hash(i * 3.3 + s); if (!Z.dense && h < 0.55) continue; const zz = z + h * 1.2; push(zz, () => NEGROS.tree(project(zz, s * (2.55 + h * 1.4)), 1.05 + h * 0.5, s > 0)); }
+    }
+    for (let wz = Math.ceil((travel - 2) / 1.9) * 1.9; wz < travel + 50; wz += 1.9) {   // festival spectators on the sidewalks
+      const Z = zoneAt(wz); if (!Z.crowd) continue;
+      const i = Math.round(wz / 1.9), z = wz - travel;
+      for (const s of [-1, 1]) for (let kk = 0; kk < 2; kk++) { const zz = z + kk * 0.9, x = s * (2.5 + hash(i * 5 + kk + s) * 0.6); push(zz, () => person(zz, x, i * 7 + kk * 3 + s)); }
+    }
+    for (const L of LANDS) {
+      const z = wzOf(L.t) - travel, im = img(L.key); if (!im) continue;
+      push(z, () => blitImg(im, project(z, lat(L.x)), L.w * (narrow() && Math.abs(L.x) > 5 ? 0.8 : 1)));
+    }
+    for (const f of FLAGS) { const z = wzOf(f) - travel; push(z, () => flags(z)); }
+    // signs: Ma-ao, and an advance warning before each damaged bridge lane
+    { const z = wzOf(160) - travel; push(z, () => roadSign(z, 2.5, [['MA-AO', 0.27], ['Bago City ▸', 0.15]], '#1f7a3f', '#ffffff', 1.4)); }
+    for (const B of BRIDGES) {
+      const z = wzOf(B.c) - B.len / 2 - 24 - travel, txt = B.gap === 0 ? 'MIDDLE LANE OUT' : B.gap < 0 ? 'LEFT LANE OUT' : 'RIGHT LANE OUT';
+      push(z, () => roadSign(z, B.gap > 0 ? -2.5 : 2.5, [['⚠ BRIDGE', 0.22], [txt, 0.13]], '#ffcc1f', '#2a2100', 1.45));
+    }
+    { const z = wzOf(LEN) - travel; push(z, () => drawFinish(z)); }
+    return out;
+  }
+  // flat route obstacles (potholes) and props drawn from the object list
+  function drawObstacle(o) {
+    const p = project(o.z, o.lane), u = p.u;
+    if (o.z < -2.5) return true;
+    if (o.art === 'gap') return true;                    // drawn as part of the bridge deck
+    if (o.art === 'pothole') {
+      const im = img('pothole'); if (!im) return false;
+      const a = project(o.z + 0.55, o.lane), b = project(o.z - 0.55, o.lane), w = u * 0.95;
+      ctx.drawImage(im, p.x - w / 2, a.y, w, Math.max(2, b.y - a.y)); return true;
+    }
+    if (o.art === 'cutcane') { const im = img('cut_cane'); if (!im) return false; ctx.fillStyle = 'rgba(20,15,10,.25)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, u * 0.48, u * 0.07, 0, 0, 7); ctx.fill(); blitImg(im, p, 1.0); return true; }
+    if (o.art === 'branch') {
+      // a low limb from the nearest verge over one lane, leaves from the existing tree art
+      const s = o.lane >= 0 ? 1 : -1, base = project(o.z, s * 2.35), top = project(o.z, s * 2.35, 1.6), tip = project(o.z, o.lane - s * 0.55, 1.02), mid = project(o.z, o.lane + s * 0.4, 1.12);
+      ctx.strokeStyle = '#5b3a1e'; ctx.lineCap = 'round'; ctx.lineWidth = u * 0.12; ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(top.x, top.y); ctx.stroke();
+      ctx.lineWidth = u * 0.07; ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.quadraticCurveTo(mid.x, mid.y - u * 0.1, tip.x, tip.y); ctx.stroke();
+      NEGROS.leaves(project(o.z, o.lane, 0.92), 1.25); NEGROS.leaves(project(o.z, s * 2.1, 1.35), 1.4);
+      return true;
+    }
+    if (o.art === 'barricade') return false;             // the existing barricade art
+    return false;
+  }
+
+  /* ---------------- light: sky, stars, world tint, glow, fireflies, a lit layer for lane edges ---------------- */
+  let starCv = null, starKey = '';
+  function stars(bgInfo) {
+    const key = bgInfo ? bgInfo.key : W + 'x' + H;
+    if (starCv && key === starKey) return starCv;
+    starKey = key; starCv = document.createElement('canvas');
+    const w = bgInfo ? bgInfo.bg.width : W, h = bgInfo ? bgInfo.bg.height : HZ; starCv.width = w; starCv.height = h;
+    const c = starCv.getContext('2d');
+    for (let i = 0; i < 260; i++) {                      // a fixed star field, drawn once
+      const x = hash(i * 1.3) * w, y = Math.pow(hash(i * 2.7), 1.4) * h * 0.95, r = (0.8 + hash(i * 5.1) * 1.6) * Math.max(1, h / 420);
+      c.globalAlpha = 0.45 + hash(i * 9.7) * 0.55; c.fillStyle = hash(i) > 0.85 ? '#ffe9b8' : '#ffffff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    }
+    if (bgInfo && bgInfo.mask) { c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in'; c.drawImage(bgInfo.mask, 0, 0); }
+    return starCv;
+  }
+  const rgb = (a, s = 255) => `rgb(${Math.round(Math.min(1, a[0]) * s)},${Math.round(Math.min(1, a[1]) * s)},${Math.round(Math.min(1, a[2]) * s)})`;
+  const div = (a, b) => a.map((v, i) => Math.min(1, v / Math.max(0.05, b[i])));
+  let L = lightAt(0);
+  function skyPass() {
+    L = lightAt(rt());
+    // the world tint is applied to everything later; the sky gets the rest of its colour now
+    const top = div(L.top, L.world), hz = div(L.hz, L.world);
+    if (top.some(v => v < 0.995) || hz.some(v => v < 0.995)) {
+      ctx.save(); ctx.globalCompositeOperation = 'multiply';
+      const gr = ctx.createLinearGradient(0, 0, 0, HZ + 2); gr.addColorStop(0, rgb(top)); gr.addColorStop(1, rgb(hz));
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, HZ + 2); ctx.restore();
+    }
+    if (L.stars > 0.01) {
+      const info = NEGROS.skyInfo(), sc = stars(info);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, L.stars);
+      ctx.drawImage(sc, info ? info.x : 0, 0); ctx.drawImage(sc, info ? info.x : 0, 0);   // twice: they stay bright under the night tint
+      ctx.restore();
+    }
+  }
+  function updateFlies(dt, t) {
+    const want = lightAt(t).fire > 0.01 ? 12 : 0, fl = S.flies, travel = g.travel;
+    while (fl.length < want) fl.push({ wz: travel + 4 + hash(fl.length * 3.7 + travel) * 22, s: fl.length % 2 ? 1 : -1, x: 2.05 + hash(fl.length * 1.9 + travel) * 1.6, y: 0.35 + hash(fl.length * 7.1) * 1.3, ph: hash(fl.length * 4.4) * 6.3, sp: 0.6 + hash(fl.length * 8.8) * 1.1 });
+    if (!want) fl.length = 0;
+    for (const f of fl) if (f.wz - travel < 1) { f.wz = travel + 16 + hash(f.ph * 13 + travel) * 10; f.x = 2.05 + hash(f.ph + travel) * 1.6; }
+  }
+  function lightPass(travel) {
+    const w = L.world;
+    if (w.some(v => v < 0.995)) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = rgb(w); ctx.fillRect(0, 0, W, H); ctx.restore(); }
+    if (L.glow[3] > 0.01) {                              // warm (or cool) light pooled at the horizon
+      ctx.save(); ctx.globalCompositeOperation = 'screen';
+      const gr = ctx.createLinearGradient(0, HZ - H * 0.3, 0, HZ + H * 0.12), c = L.glow;
+      gr.addColorStop(0, `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},0)`); gr.addColorStop(0.72, `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${c[3]})`); gr.addColorStop(1, `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},0)`);
+      ctx.fillStyle = gr; ctx.fillRect(0, HZ - H * 0.3, W, H * 0.42); ctx.restore();
+    }
+    if (L.gold > 0.01) {                                  // predawn: a pale gold strip widening at the horizon
+      ctx.save(); ctx.globalCompositeOperation = 'screen'; const hh = H * 0.05 * (0.6 + L.gold);
+      const gr = ctx.createLinearGradient(0, HZ - hh, 0, HZ + hh * 0.3); gr.addColorStop(0, 'rgba(255,214,140,0)'); gr.addColorStop(0.8, `rgba(255,214,140,${0.7 * L.gold})`); gr.addColorStop(1, 'rgba(255,214,140,0)');
+      ctx.fillStyle = gr; ctx.fillRect(0, HZ - hh, W, hh * 1.3); ctx.restore();
+    }
+    // separately lit layer: lane edges, moonlit bridge edges and the damaged-lane warning stay readable after dark.
+    // It never paints over the runner (clipped around them).
+    const dark = 1 - (w[0] + w[1] + w[2]) / 3;
+    { const rp = project(0, player.x), u = rp.u; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(rp.x - u * 0.42, rp.y - u * (1.22 + player.jy), u * 0.84, u * (1.32 + player.jy)); ctx.clip('evenodd'); }
+    if (dark > 0.12) {
+      const a = Math.min(0.85, dark * 1.4);
+      ctx.fillStyle = `rgba(235,240,255,${a * 0.75})`;
+      for (const lx of [-1.55, 1.55]) { const p0 = project(60, lx), p1 = project(-1.6, lx); ctx.beginPath(); ctx.moveTo(p0.x - 0.02 * p0.u, p0.y); ctx.lineTo(p0.x + 0.02 * p0.u, p0.y); ctx.lineTo(p1.x + 0.02 * p1.u, p1.y); ctx.lineTo(p1.x - 0.02 * p1.u, p1.y); ctx.fill(); }
+      const off = travel % 4.5;
+      for (let z2 = 50 - off; z2 > -2; z2 -= 4.5) for (const lx of [-0.5, 0.5]) { const p0 = project(z2, lx), p1 = project(z2 - 2, lx); ctx.beginPath(); ctx.moveTo(p0.x - 0.025 * p0.u, p0.y); ctx.lineTo(p0.x + 0.025 * p0.u, p0.y); ctx.lineTo(p1.x + 0.025 * p1.u, p1.y); ctx.lineTo(p1.x - 0.025 * p1.u, p1.y); ctx.fill(); }
+    }
+    for (const B of BRIDGES) {
+      const { z0, z1 } = bridgeSpan(B, travel); if (z1 < -2 || z0 > 70) continue;
+      if (dark > 0.12) {                                  // moonlit deck edges
+        ctx.strokeStyle = `rgba(210,225,255,${Math.min(0.9, dark * 1.3)})`;
+        for (const s of [-1, 1]) { const a = project(Math.max(-1.6, z0), s * 1.52), b = project(z1, s * 1.52); ctx.lineWidth = Math.max(1, a.u * 0.03); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      }
+      // warning chevrons painted in the damaged lane all along the approach (same lane value as the art and the hits)
+      for (let zz = z0 - 14; zz < z0 - 0.5; zz += 2.2) {
+        if (zz < 3 || zz > 60) continue;                  // never painted over the runner
+        const p = project(zz, B.gap), q = project(zz + 0.9, B.gap), u = p.u;
+        ctx.fillStyle = `rgba(255,204,31,${0.85})`; ctx.beginPath(); ctx.moveTo(p.x - u * 0.3, p.y); ctx.lineTo(p.x, q.y); ctx.lineTo(p.x + u * 0.3, p.y); ctx.lineTo(p.x + u * 0.18, p.y); ctx.lineTo(p.x, q.y + (p.y - q.y) * 0.45); ctx.lineTo(p.x - u * 0.18, p.y); ctx.fill();
+      }
+    }
+    ctx.restore();
+    // fireflies: tiny yellow-green lights drifting between the trunks on both verges (never in the lanes)
+    const fire = L.fire;
+    if (fire > 0.01 && S && S.flies.length) {
+      const im = img('firefly');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const f of S.flies) {
+        const z = f.wz - travel, still = QUALITY.reduced;
+        const dx = still ? 0 : Math.sin(clock * 0.5 * f.sp + f.ph) * 0.25, dy = still ? 0 : Math.sin(clock * 0.8 * f.sp + f.ph * 2) * 0.12;
+        const p = project(z, f.s * (f.x + dx), f.y + dy); if (p.u < 2) continue;
+        const glow = fire * (still ? 0.85 : 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(clock * f.sp * 1.7 + f.ph), 2)), r = Math.max(2, Math.min(9, p.u * 0.035));
+        const gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.4); gr.addColorStop(0, `rgba(226,255,120,${glow})`); gr.addColorStop(1, 'rgba(226,255,120,0)');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.4, 0, 7); ctx.fill();
+        if (im) { ctx.globalAlpha = glow; const w = r * 2.2; ctx.drawImage(im, p.x - w / 2, p.y - w * 0.33, w, w * 0.66); ctx.globalAlpha = 1; }
+      }
+      ctx.restore();
+    }
+  }
+
+  function hud() {
+    const t = rt(), si = stageIndex(t), st = STAGES[si];
+    return { dest: `${st.name} · ${st.light}`, dots: STAGES.map((x, i) => `<i class="${i < si ? 'done' : i === si ? 'now' : ''}"></i>`).join('') };
+  }
+  return { on, rt, reset, update, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
+    STAGES, STOPS, OBST, BRIDGES, LANDS, CLEAR, wzOf, get stops() { return S ? S.stops : []; }, get flies() { return S ? S.flies : []; } };
 })();
 
 
@@ -4855,6 +5371,7 @@ function drawAuras(p, u, yb) {
   if (g.powers.double > 0 && Math.random() < 0.3) parts.push({ x: p.x + (Math.random() - 0.5) * u * 0.6, y: cy + (Math.random() - 0.5) * u * 0.6, vx: 0, vy: -u * 0.6, life: 0.5, c: '#ffd23f', s: u * 0.03, round: true, g: 0 });
 }
 function drawObjNegros(o) {
+  if (o.art && ROUTE.on() && ROUTE.drawObstacle(o)) return;
   if (o.kind !== 'gem' && o.gemK == null && o.kind !== 'power' && NEGROS.drawObstacle(o, clock)) return;
   drawObjKanlaon(o);
 }
@@ -4996,8 +5513,8 @@ function drawLabel(r) {
   if (r.z > 34) return;
   if (r.z < 5) return;
   const p = project(r.z, 0, 1.35), size = Math.min(H * (r.big ? 0.065 : 0.05), Math.max(14, p.u * (r.big ? 0.3 : 0.22)));
-  const KEYS = { 'HANDS UP FOR MANGOES': 'HANDS UP FOR MANGOES  (H)', 'JUMP': 'JUMP  ↑', 'SQUAT': 'SQUAT  ↓', 'DUCK': 'DUCK  ↓', 'MOVE': 'MOVE  ← →', 'HANDS UP!': 'HANDS UP!  (H)', 'JUMP FOR MANGOES': 'JUMP FOR MANGOES  ↑' };
-  const SEAT = { 'JUMP': 'HANDS UP!', 'JUMP FOR MANGOES': 'HANDS UP FOR MANGOES' };
+  const KEYS = { 'HANDS UP FOR MANGOES': 'HANDS UP FOR MANGOES  (H)', 'JUMP': 'JUMP  ↑', 'SQUAT': 'SQUAT  ↓', 'DUCK': 'DUCK  ↓', 'MOVE': 'MOVE  ← →', 'HANDS UP!': 'HANDS UP!  (H)', 'JUMP FOR MANGOES': 'JUMP FOR MANGOES  ↑', 'JUMP OR MOVE': 'JUMP ↑  OR  MOVE ← →', 'HOP OR MOVE': 'HOP ↑  OR  MOVE ← →', 'DUCK OR MOVE': 'DUCK ↓  OR  MOVE ← →' };
+  const SEAT = { 'JUMP': 'HANDS UP!', 'JUMP FOR MANGOES': 'HANDS UP FOR MANGOES', 'JUMP OR MOVE': 'LEAN TO MOVE', 'HOP OR MOVE': 'LEAN TO MOVE', 'DUCK OR MOVE': 'DUCK OR LEAN', 'MOVE ← →': 'LEAN ← →', 'MOVE →': 'LEAN →', 'MOVE ←': 'LEAN ←' };
   const base = r.text === 'SQUAT' && duckMode() === 'head' ? 'DUCK' : opts.seated && SEAT[r.text] ? SEAT[r.text] : r.text;
   const text = !camStatus && KEYS[base] ? KEYS[base] : base;   // keyboard players see which key to press
   ctx.font = `${size}px 'Lilita One', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -5119,14 +5636,16 @@ function render() {
       .concat([{ z: 0.001, draw: drawPlayer }]).concat(raceItems());
     items.sort((a, b) => b.z - a.z).forEach(i => i.draw());
   } else if (upgraded()) {        // Negros route, upgraded art: same project(), same objects, same order
-    const tv = worldTravel();
-    NEGROS.drawSky(); NEGROS.drawGround(tv);
-    const items = NEGROS.sceneryItems(tv)
+    const tv = worldTravel(), route = ROUTE.on();
+    NEGROS.drawSky(); if (route) ROUTE.skyPass();
+    NEGROS.drawGround(tv); if (route) ROUTE.drawBridges(tv);
+    const items = NEGROS.sceneryItems(tv).concat(route ? ROUTE.items(tv) : [])
       .concat(objs.map(o => ({ z: o.z, draw: () => drawObjNegros(o) })))
       .concat([{ z: 0.001, draw: drawRunnerNow }]).concat(raceItems());
     items.sort((a, b) => b.z - a.z);
     for (const it of items) { ctx.globalAlpha = it.z > 34 ? Math.max(0.45, 1 - (it.z - 34) / 50) : 1; it.draw(); }
     ctx.globalAlpha = 1;
+    if (route) ROUTE.lightPass(tv);   // time-of-day light on the world; labels, warnings and the HUD stay on their own lit layer
   } else {
     const tv = worldTravel();
     KANLAON.drawSky(tv, clock);
@@ -5200,7 +5719,7 @@ requestAnimationFrame(frame);
 boot();
 
 // test hooks (used by the automated check; harmless in normal play)
-window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
+window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, ROUTE, ROUTE_MUSIC, get mode() { return mode; }, set mode(m) { mode = m; }, endRun, beginCountdown, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
 }
 </script>
 </body>
