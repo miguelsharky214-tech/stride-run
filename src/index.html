@@ -237,13 +237,30 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .menucam{display:flex;gap:1em;align-items:center;margin-top:1em}
 .menucam .pip.docked{max-width:220px;margin:0}
 @media (max-width:900px){.camgrid,.menugrid,.tutgrid{grid-template-columns:1fr}.panel{overflow:auto;place-items:start center}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* iWarehouse hidden gems & coupon (brand colours: black / orange / white) */
+.hud .gems{color:#f57e24;font-weight:900;text-shadow:0 1px 0 #000}
+.hud .gems.all{color:#fff;background:#f57e24;border-radius:.6em;padding:0 .35em;text-shadow:none}
+#couponPanel{background:rgba(0,0,0,.9);backdrop-filter:blur(6px);z-index:30}
+#couponPanel .iwc .code{color:#fff}
+#couponPanel .wrap{display:grid;gap:14px;justify-items:center}
+#couponPanel .iwc{font-size:clamp(14px,1.05vw,24px);width:min(34em,92vw)}
+#couponPanel .iwc .logo{height:2.3em}
+#couponPanel .iwc .codebox .qr svg{width:8.5em;height:8.5em}
+#couponPanel .msg{background:#000;color:#fff;border:2px solid #f57e24;border-radius:18px;padding:18px 22px;max-width:min(560px,92vw);text-align:center;font-weight:700}
+#couponPanel .msg b{color:#f57e24;display:block;font-size:1.3em;margin-bottom:.3em}
+#couponPanel .row button{background:#000;color:#fff;border:2px solid #f57e24}
+#couponPanel .row button.big{background:#f57e24;color:#000;border-color:#f57e24}
+#couponPanel .scan{color:#fff;font-weight:800;text-shadow:0 1px 3px #000;font-size:.95em;text-align:center}
+#mCoupon{background:#000;color:#fff;border:2px solid #f57e24}
+.gemhint{font-size:.85em;font-weight:800;color:#4b6584;margin:.4em 0 0}
+.gemhint i{color:#f57e24;font-style:normal}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 
 <div class="hud" id="hud" hidden>
-  <div class="tl"><div class="score" id="hScore">0</div><div class="sub"><span id="hBest">Best 0</span> · <span id="hCoins">● 0</span></div><div class="combo" id="hCombo" hidden></div></div>
+  <div class="tl"><div class="score" id="hScore">0</div><div class="sub"><span id="hBest">Best 0</span> · <span id="hCoins">● 0</span> · <span class="gems" id="hGems" title="Hidden iWarehouse gems">◆ 0/5</span></div><div class="combo" id="hCombo" hidden></div></div>
   <div class="tc"><div class="time" id="hTime">0:00</div><div class="dest" id="hDest">Mount Kanlaon</div><div class="route" id="hRoute"></div></div>
   <div class="tr"><span id="hLives"></span><button class="pbtn" id="pauseBtn" aria-label="Pause">❚❚</button></div>
   <div class="bottom"><div class="move" id="hMove"></div><div class="powers" id="hPowers"></div></div>
@@ -424,8 +441,10 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
         <button id="mCamera">Camera setup</button>
         <button id="mSwitch">Switch player</button>
         <button id="mSettings">Settings</button>
+        <button id="mCoupon" hidden>🎟 My coupon</button>
         <button id="fsBtn">Full screen</button>
       </div>
+      <p class="gemhint" id="gemHint"><i>◆</i> Find all 5 hidden iWarehouse gems in one run to win a store coupon (5-min or Endless).</p>
       <div class="menucam"><div class="pipslot" id="slotMenu"></div><div class="camstate small" id="menuCam"></div></div>
     </div>
     <div class="card">
@@ -478,6 +497,14 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   </div>
 </section>
 
+<section class="panel" id="couponPanel" hidden>
+  <div class="wrap">
+    <div id="couponBody"></div>
+    <div class="scan" id="couponScan" hidden>Scan the code with your phone to keep the coupon</div>
+    <div class="row" style="justify-content:center"><button class="big" id="couponDone">Done</button><button id="couponRetry" hidden>Try again</button></div>
+  </div>
+</section>
+
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
@@ -523,7 +550,10 @@ const bestOf = (name, m) => store.get('sr.board', []).filter(r => r.name === nam
 
 /* ---------------- leaderboards ---------------- */
 // World board: fill in a free Supabase project's URL and public "anon" key to switch it on (see README).
-const ONLINE = { url: '', key: '' };
+/*@@CONFIG@@*/
+/*@@COUPONCARD@@*/
+{ const st = document.createElement('style'); st.textContent = COUPON_CSS; document.head.appendChild(st); }
+const ONLINE = { url: SR_CONFIG.worldBoard ? SR_CONFIG.supabaseUrl : '', key: SR_CONFIG.worldBoard ? SR_CONFIG.supabaseKey : '' };
 const onlineOn = () => !!(ONLINE.url && ONLINE.key);
 let boardMode = 'endless', boardPeriod = 'all', worldCache = {};
 function bestPerPlayer(list) {
@@ -757,7 +787,9 @@ function newRun() {
   const seed = window.__srSeed != null ? window.__srSeed : (Math.random() * 1e9) >>> 0;
   g = { t: 0, travel: 0, strides: 0, dist: 0, coins: 0, mangoes: 0, smashed: 0, lives: 3, points: 0, jumps: 0, squats: 0, steps: 0, hands: 0, nextRow: 14, rowN: 0, last: [],
     level: 1, speed: 4, slowF: 1, powers: { magnet: 0, shield: 0, double: 0, slow: 0 }, powerN: 0, nextPower: 14, hudT: 0, hurt: 0,
-    combo: 0, comboBest: 0, clears: 0, dodges: 0, sec: -1, newMarks: [], seed, rand: seededRand(seed), shownScore: 0, moveT: 0 };
+    combo: 0, comboBest: 0, clears: 0, dodges: 0, sec: -1, newMarks: [], seed, rand: seededRand(seed), shownScore: 0, moveT: 0,
+    gems: [false, false, false, false, false], gemSpawned: {}, gemOff: [], gemsAll: false };
+  for (let i = 0; i < GEM_COUNT; i++) g.gemOff.push(140 + Math.floor(g.rand() * 160));
   Object.assign(player, { x: 0, target: 0, jy: 0, jv: 0, duck: false, duckOff: -9, smash: 0, inv: 0, lean: 0, land: 0, take: 0, hitT: 0, prevLane: 0, laneT: -9 });
   objs = []; rows = []; strideTimes = []; runFactor = opts.march ? 0 : 1;
   KANLAON.reset();
@@ -774,7 +806,7 @@ function startCountdown() {
     return;
   }
   if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  hideScenes(); $('over').hidden = true;
+  hideScenes(); $('over').hidden = true; $('couponPanel').hidden = true;
   if (opts.warm && !warmedUp) startStretch('warm', () => { warmedUp = true; beginCountdown(); }); else beginCountdown();
 }
 function beginCountdown() {
@@ -825,13 +857,14 @@ function endRun() {
   $('shareNote').hidden = !onlineOn(); $('shareNote').textContent = 'Posting shares your name and score publicly on the world board.';
   renderBoard();
   showOver();
+  if (g.gemsAll && SR_CONFIG.coupon.enabled) setTimeout(() => { if (state === 'over') openCoupon(true); }, 1200);
 }
 function showOver() {
   state = 'over'; overAt = performance.now();
   $('over').hidden = false; dockPip();
   sendPhone({ type: 'mode', mode: 'over' });
 }
-function toLobby(to) { MUSIC.stop(); $('toast').hidden = true; if (g) attractTravel = g.travel; state = 'lobby'; st = null; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true; $('stretch').hidden = true; $('countWrap').hidden = true; showPause(''); $('over').hidden = true; $('hud').hidden = true; show(to || (me ? 'menu' : 'profiles')); sendPhone({ type: 'mode', mode: 'lobby' }); }
+function toLobby(to) { $('couponPanel').hidden = true; MUSIC.stop(); $('toast').hidden = true; if (g) attractTravel = g.travel; state = 'lobby'; st = null; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true; $('stretch').hidden = true; $('countWrap').hidden = true; showPause(''); $('over').hidden = true; $('hud').hidden = true; show(to || (me ? 'menu' : 'profiles')); sendPhone({ type: 'mode', mode: 'lobby' }); }
 const scoreOf = () => Math.max(0, Math.floor(g.points));
 const mult = () => (g.powers.double > 0 ? 2 : 1);
 function addPts(n, x, y, color = '#ffd23f') {
@@ -859,7 +892,7 @@ function input(e) {
     if (!used && e.type === 'hands') { sceneHands(); return; }
     if (scene === 'boot' || scene === 'profiles') return;
   }
-  if (state === 'over') { if (e.type === 'hands' && performance.now() - overAt > 2500) startCountdown(); return; }
+  if (state === 'over') { if (e.type === 'hands' && performance.now() - overAt > 2500 && $('couponPanel').hidden) startCountdown(); return; }
   if (state === 'play' && paused) { if (e.type === 'hands') resumeGame(); return; }
   if (state === 'over') return;
   const counting = state === 'play' && !paused;
@@ -1030,6 +1063,7 @@ function show(name) {
   });
   dockPip();
   if (name === 'profiles') renderProfiles();
+  if (name === 'menu') updateCouponBtn();
   if (name === 'name') enterName();
   if (name === 'camera') enterCamera();
   if (name === 'tutorial') enterTutorial();
@@ -1417,6 +1451,150 @@ function pickPattern() {
   return p;
 }
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------------- iWarehouse hidden gems ----------------
+   One gem hides in each of the first 5 journey sections, somewhere 140–300 m in (different every run).
+   Odd sections: it floats above a hurdle row (be in its lane and jump). Even sections: it's inside one of a row of
+   crates (hands up). A missed gem comes back on the next lap. All 5 in one run = a store coupon. */
+const GEM_COUNT = 5, IW_ORANGE = '#f57e24';
+function gemDue(z) {
+  if (!g || g.rowN < TUTORIAL.length) return -1;
+  const L = KANLAON.SECTION_LEN, n = KANLAON.SECTIONS.length, at = g.travel + z;
+  const loop = Math.floor(at / (L * n)), k = Math.floor(at / L) % n;
+  if (k >= GEM_COUNT || g.gems[k] || g.gemSpawned[loop * n + k]) return -1;
+  return at - Math.floor(at / L) * L >= g.gemOff[k] ? k : -1;
+}
+function spawnGemRow(z, k) {
+  const L = KANLAON.SECTION_LEN, n = KANLAON.SECTIONS.length, at = g.travel + z;
+  g.gemSpawned[Math.floor(at / (L * n)) * n + k] = true;
+  let type = k % 2 ? 'crate' : 'high';
+  if (type === 'crate' && g.last[g.last.length - 1] === 'crateAll') type = 'high';
+  const pat = type === 'crate' ? 'crateAll' : 'hurdleAll';
+  g.last.push(pat); if (g.last.length > 10) g.last.shift(); g.rowN++;
+  const lane = Math.floor(rnd() * 3) - 1, vseed = g.rowN;
+  if (type === 'high') {
+    [-1, 0, 1].forEach(l => objs.push({ z, lane: l, kind: 'hurdle', done: false, v: KANLAON.variantFor('hurdle', at, vseed) }));
+    objs.push({ z: z + 1.4, lane, kind: 'gem', gemK: k, h: 0.62, done: false });
+    rows.push({ z, text: LABEL.hurdle[0], color: LABEL.hurdle[1] });
+  } else {
+    [-1, 0, 1].forEach(l => objs.push({ z, lane: l, kind: 'crate', done: false, v: KANLAON.variantFor('crate', at, vseed), gemK: l === lane ? k : undefined }));
+    rows.push({ z, text: LABEL.crateAll[0], color: LABEL.crateAll[1] });
+  }
+}
+function collectGem(k, pt) {
+  if (!g || g.gems[k]) return;
+  g.gems[k] = true;
+  const n = g.gems.filter(Boolean).length;
+  sfx.discover(); addPts(100, pt.x, pt.y, IW_ORANGE); burst(pt, IW_ORANGE, 22);
+  if (n >= GEM_COUNT) {
+    g.gemsAll = true; g.points += 400; sfx.cheer(); if (!QUALITY.reduced) confetti();
+    toast('iWarehouse hidden gems · 5 of 5', 'All gems found!', SR_CONFIG.coupon.enabled ? 'Your store coupon is waiting after this run' : '+500 bonus');
+  } else toast('iWarehouse hidden gem · ' + n + ' of ' + GEM_COUNT, 'Gem found! +100', 'Find all ' + GEM_COUNT + ' in one run for a store coupon');
+}
+// a faceted iWarehouse-orange gem with a soft glow
+function drawGem(x, y, r, t) {
+  const glow = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * 2.4);
+  glow.addColorStop(0, 'rgba(245,126,36,.55)'); glow.addColorStop(1, 'rgba(245,126,36,0)');
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, 7); ctx.fill();
+  const tw = QUALITY.reduced ? 1 : 0.85 + 0.15 * Math.cos(t * 3);
+  ctx.save(); ctx.translate(x, y); ctx.scale(tw, 1);
+  const top = -r * 0.55, mid = -r * 0.15, bot = r * 0.95, wT = r * 0.55, wM = r;
+  ctx.fillStyle = '#c85a0c'; ctx.beginPath(); ctx.moveTo(-wM, mid); ctx.lineTo(0, bot); ctx.lineTo(wM, mid); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = IW_ORANGE; ctx.beginPath(); ctx.moveTo(-wM * 0.45, mid); ctx.lineTo(0, bot); ctx.lineTo(wM * 0.45, mid); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffa25a'; ctx.beginPath(); ctx.moveTo(-wT, top); ctx.lineTo(wT, top); ctx.lineTo(wM, mid); ctx.lineTo(-wM, mid); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffd2ad'; ctx.beginPath(); ctx.moveTo(-wT * 0.5, top); ctx.lineTo(wT * 0.5, top); ctx.lineTo(wM * 0.35, mid); ctx.lineTo(-wM * 0.35, mid); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1, r * 0.08); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-wT, top); ctx.lineTo(wT, top); ctx.lineTo(wM, mid); ctx.lineTo(0, bot); ctx.lineTo(-wM, mid); ctx.closePath(); ctx.stroke();
+  ctx.restore();
+  if (!QUALITY.reduced) { const sp = (t * 1.7) % 1; ctx.fillStyle = `rgba(255,255,255,${1 - sp})`; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.4, r * 0.12 * (1 + sp), 0, 7); ctx.fill(); }
+}
+function drawGemObj(o) {
+  const p = project(o.z, o.lane); if (o.z < -2.5) return;
+  if (o.kind === 'gem') {
+    const cy = p.y - p.u * (o.h + Math.sin(clock * 3 + o.z) * 0.03);
+    ctx.fillStyle = 'rgba(30,30,20,.2)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.u * 0.16, p.u * 0.04, 0, 0, 7); ctx.fill();
+    drawGem(p.x, cy, p.u * 0.11, clock);
+  } else {   // a crate with a gem inside: an orange glint peeks out of the top
+    const cy = p.y - p.u * 0.74;
+    ctx.save(); ctx.globalAlpha *= 0.6 + 0.4 * Math.sin(clock * 5); drawGem(p.x, cy, p.u * 0.1, clock); ctx.restore();
+  }
+}
+
+/* ---------------- iWarehouse coupon (unlocked by all 5 gems) ---------------- */
+const couponOn = () => !!(SR_CONFIG.supabaseUrl && SR_CONFIG.supabaseKey);
+function deviceId() {
+  let d = store.get('sr.device', '');
+  if (!/^[A-Za-z0-9-]{16,64}$/.test(d)) {
+    const r = crypto.getRandomValues(new Uint8Array(12)); d = 'sr-' + Array.from(r, b => b.toString(16).padStart(2, '0')).join('');
+    store.set('sr.device', d);
+  }
+  return d;
+}
+const myCoupon = () => { const c = store.get('sr.coupon', null); return c && c.code && (!c.expires || new Date(c.expires) > new Date()) ? c : null; };
+function couponLink(c) {
+  const q = new URLSearchParams({ n: c.number, c: c.code, e: c.expires || '', p: c.player || '' }); if (c.preview) q.set('preview', '1');
+  return new URL('coupon.html#' + q.toString(), location.href).href;
+}
+function qrSvg(text) {
+  try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) { return ''; }
+}
+function couponMsg(title, text, retry) {
+  $('couponBody').innerHTML = `<div class="msg"><b>${esc(title)}</b>${esc(text)}</div>`;
+  $('couponScan').hidden = true; $('couponRetry').hidden = !retry;
+}
+function renderCoupon(c, note) {
+  $('couponBody').innerHTML = (note ? `<div class="msg" style="margin-bottom:12px">${esc(note)}</div>` : '') + couponCardHTML(c, SR_CONFIG, qrSvg(couponLink(c)));
+  $('couponScan').hidden = false; $('couponRetry').hidden = true;
+}
+async function claimCoupon() {
+  const r = await fetch(`${SR_CONFIG.supabaseUrl}/rest/v1/rpc/claim_coupon`, {
+    method: 'POST', headers: { apikey: SR_CONFIG.supabaseKey, Authorization: 'Bearer ' + SR_CONFIG.supabaseKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_device: deviceId(), p_player: me ? me.name : '' }) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+let couponBusy = false;
+async function openCoupon(fresh) {
+  $('couponPanel').hidden = false;
+  const have = myCoupon();
+  if (have && !have.preview) { renderCoupon(have, fresh ? "You've already got this month's coupon, so here it is again. Thanks for playing!" : ''); return; }
+  if (!fresh && !store.get('sr.couponPending', false)) { if (have) renderCoupon(have); else couponMsg('No coupon yet', 'Find all 5 hidden iWarehouse gems in one run to win one.'); return; }
+  if (!couponOn()) {   // not connected to the coupon database yet: show what it will look like, clearly marked
+    const c = { number: 'IW-SR-0000', code: 'PREVIEW-ONLY', player: me ? me.name : '', expires: new Date(Date.now() + 30 * 864e5).toISOString(), preview: true };
+    store.set('sr.coupon', c); renderCoupon(c); return;
+  }
+  if (couponBusy) return;
+  couponBusy = true; store.set('sr.couponPending', true);
+  couponMsg('Getting your coupon…', 'One moment.');
+  try {
+    const res = await claimCoupon();
+    if (res.ok || res.reason === 'monthly_limit') {
+      const c = { number: res.coupon_number, code: res.code, expires: res.expires_at, player: me ? me.name : '' };
+      store.set('sr.coupon', c); store.set('sr.couponPending', false);
+      renderCoupon(c, res.ok ? '' : "This device already got this month's coupon, so here it is again.");
+      updateCouponBtn();
+    } else {
+      store.set('sr.couponPending', false);
+      const M = { daily_limit: ["Today's coupons are all gone", 'Come back tomorrow: find all 5 gems again for a new chance.'],
+        sold_out: ['All coupons have been claimed', 'Thanks for playing! Keep an eye out for the next promo.'],
+        paused: ['The coupon promo is paused', 'Your gems still earned you +500 points.'] };
+      const m = M[res.reason] || ['Coupon not available', 'Please try again later.'];
+      couponMsg(m[0], m[1], false);
+    }
+  } catch (e) {
+    couponMsg("Couldn't reach the coupon server", 'Check the internet connection and tap Try again. Your win is saved, so you can also get it later from "My coupon" on the main menu.', true);
+    updateCouponBtn();
+  } finally { couponBusy = false; }
+}
+function updateCouponBtn() {
+  const c = myCoupon(); $('mCoupon').hidden = !(c || store.get('sr.couponPending', false));
+  $('mCoupon').textContent = c ? (c.preview ? '🎟 Coupon (preview)' : '🎟 My coupon') : '🎟 Claim my coupon';
+  $('gemHint').hidden = !SR_CONFIG.coupon.enabled || !!(c && !c.preview);
+}
+$('couponDone').onclick = () => { $('couponPanel').hidden = true; updateCouponBtn(); };
+$('couponRetry').onclick = () => openCoupon(true);
+$('mCoupon').onclick = () => openCoupon(false);
+
 function spawnRow(z) {
   const p = pickPattern(); g.last.push(p); if (g.last.length > 10) g.last.shift(); g.rowN++;
   const at = g.travel + z, vseed = g.rowN;
@@ -1458,6 +1636,7 @@ function clearMove(kind) {
 function breakCrate(o) {
   o.done = true; o.broken = true; g.smashed++; sfx.smash(); clearMove('smash');
   const p = project(o.z, o.lane);
+  if (o.gemK != null) collectGem(o.gemK, { x: p.x, y: p.y - p.u * 0.5, u: p.u });
   flash('+' + addPts(25) + ' SMASH!', '#ffd23f');
   for (let i = 0; i < 26; i++) parts.push({ x: p.x, y: p.y - p.u * 0.3, vx: (Math.random() - 0.5) * p.u * 4, vy: -Math.random() * p.u * 4, life: 0.9, c: i % 3 ? '#c98a46' : '#8a5a2b', s: p.u * (0.04 + Math.random() * 0.06) });
 }
@@ -1608,7 +1787,8 @@ function updateGame(dt) {
   // spawn
   g.nextRow -= v * dt;
   if (g.nextRow <= 0) {
-    spawnRow(SPAWN_Z);
+    const gk = gemDue(SPAWN_Z);
+    if (gk >= 0) spawnGemRow(SPAWN_Z, gk); else spawnRow(SPAWN_Z);
     const gap = g.rowN <= TUTORIAL.length ? 2.8 : Math.max(1.25, 2.5 - (g.level - 1) * 0.17);
     g.nextRow = levelSpeed(g.level) * gap;
     if (g.rowN > TUTORIAL.length && g.t >= g.nextPower) {      // a power-up floats between two rows
@@ -1642,6 +1822,7 @@ function updateGame(dt) {
       if (o.mango) { g.mangoes++; sfx.mango(); addPts(15, cp.x, cp.y, '#ffc928'); burst(cp, '#ffc928', 12); }
       else { g.coins++; sfx.coin(); addPts(10, cp.x, cp.y); burst(cp, '#ffd84a', 8); }
     }
+    else if (o.kind === 'gem') { if (player.jy < 0.2) continue; o.taken = true; collectGem(o.gemK, project(0.2, o.lane, o.h)); }   // floats high: jump for it
     else if (o.kind === 'power') { o.taken = true; activatePower(o.ptype); }
     else if (o.kind === 'hurdle') { if (player.jy < CLEAR_JUMP) o.pending = g.t; else clearMove('jump'); }
     else if (o.kind === 'bar') { if (!cleared(o)) o.pending = g.t; else clearMove('squat'); }
@@ -1656,7 +1837,8 @@ function updateGame(dt) {
   // HUD (TV layout: score + best + combo · time + route · lives + pause · power-ups + move feedback)
   g.shownScore += (scoreOf() - g.shownScore) * Math.min(1, dt * 10);
   $('hScore').textContent = Math.round(g.shownScore);
-  $('hCoins').textContent = '● ' + (g.coins + g.mangoes); $('hLevel').textContent = 'Level ' + g.level;
+  $('hCoins').textContent = '● ' + (g.coins + g.mangoes);
+  { const n = g.gems.filter(Boolean).length, el = $('hGems'); el.textContent = '◆ ' + n + '/' + GEM_COUNT; el.classList.toggle('all', g.gemsAll); } $('hLevel').textContent = 'Level ' + g.level;
   if ((g.hudT -= dt) <= 0) {
     g.hudT = 0.1;
     $('hPowers').innerHTML = Object.keys(POWERS).filter(k => g.powers[k] > 0).map(k => `<div class="pw" style="color:${POWERS[k].color}"><span>${POWERS[k].name}</span><i><u style="width:${Math.round(g.powers[k] / POWERS[k].dur * 100)}%"></u></i></div>`).join('');
@@ -1724,7 +1906,8 @@ function drawAuras(p, u, yb) {
   if (g.powers.double > 0 && Math.random() < 0.3) parts.push({ x: p.x + (Math.random() - 0.5) * u * 0.6, y: cy + (Math.random() - 0.5) * u * 0.6, vx: 0, vy: -u * 0.6, life: 0.5, c: '#ffd23f', s: u * 0.03, round: true, g: 0 });
 }
 function drawObjKanlaon(o) {
-  if (o.kind !== 'power') return KANLAON.drawObstacle(o, clock);
+  if (o.kind === 'gem') return drawGemObj(o);
+  if (o.kind !== 'power') { KANLAON.drawObstacle(o, clock); if (o.gemK != null && !o.broken) drawGemObj(o); return; }
   const p = project(o.z, o.lane), u = p.u;
   if (o.z < -2.5) return;
   const P = POWERS[o.ptype], r = u * 0.2, cy = p.y - u * (0.55 + 0.06 * Math.sin(clock * 3 + o.z));
@@ -1800,6 +1983,8 @@ function drawTree(z, lane) {
 }
 
 function drawObj(o) {
+  if (o.kind === 'gem') return drawGemObj(o);
+  if (o.gemK != null && !o.broken) { drawObj(Object.assign({}, o, { gemK: null })); return drawGemObj(o); }
   const p = project(o.z, o.lane), u = p.u;
   if (o.z < -2.5) return;
   ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, u * 0.42, u * 0.08, 0, 0, 7); ctx.fill();
@@ -2019,7 +2204,7 @@ requestAnimationFrame(frame);
 boot();
 
 // test hooks (used by the automated check; harmless in normal play)
-window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun };
+window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG };
 }
 </script>
 </body>

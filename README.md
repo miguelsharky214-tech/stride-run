@@ -16,6 +16,7 @@
 - **Fairer tracks:** patterns are made from a seeded random generator, with no triple repeats, a recovery row after two hard rows, and an easy tutorial opening.
 - **Low-light hint:** if the room is too dark, the camera check suggests turning on a light.
 - A few subtle **iWarehouse** nods hidden in the barangay (a store sign, a jeepney sticker, a passing van), using the official logo.
+- **iWarehouse hidden gems & store coupon:** an orange gem hides in each of the first five sections. Some float above a hurdle row (be in that lane and jump), others are inside a crate (hands up). Each gem is worth +100. Finding **all 5 in one run** (+500) unlocks an iWarehouse coupon: **₱100 off a purchase of ₱10,000–₱19,999, ₱200 off ₱20,000 and up** (₱200 maximum). It's one per device per month, and the gems take about 3 minutes of running, so they need a 5-min or Endless game. See "iWarehouse coupons" below to switch it on.
 
 The previous version is kept unchanged on the `v1-baseline` branch. **Classic** in Settings brings back the original look.
 
@@ -118,6 +119,29 @@ The 🌍 World tab shares scores between everyone who plays your link. It needs 
 
 Nothing is posted automatically. A player taps **Post to world board** on the results screen, which publishes their name and score. Anyone can post to a public board like this, so treat it as a fun board rather than a cheat-proof one.
 
+## iWarehouse coupons (setup, about 15 minutes, free)
+
+Until this is set up, a player who finds all 5 gems sees a coupon marked **PREVIEW ONLY · not valid in store yet**, so nobody can get a discount before you're ready.
+
+**Why a database?** The game is a public website, so anything inside it can be read by anyone. The 1,000 real codes therefore live in a free Supabase database. The game can only ask it for *one* code at a time, and staff check and use codes on a separate page with a PIN. The discount is calculated by the database from the purchase amount.
+
+1. Create a free project at https://supabase.com (or reuse the World leaderboard one).
+2. **SQL Editor → New query:** paste all of `supabase/coupons.sql` and click **Run**.
+3. **SQL Editor → New query:** paste the private file **`stride_run_coupons_seed.sql`** (sent separately; it contains your 1,000 codes) and click **Run**. It should show `UNISSUED | 1000`. **Never upload that file or the CSV to GitHub or the website.**
+4. Add a staff PIN for each branch (6+ digits), for example:
+   ```sql
+   insert into public.staff_pins (pin_hash, label) values (extensions.crypt('482913', extensions.gen_salt('bf')), 'SM North EDSA');
+   ```
+5. **Project Settings → API:** copy the **Project URL** and the **anon public** key into `src/config.js` (`supabaseUrl`, `supabaseKey`). If you have one, also add your DTI sales-promo permit number and promo period there. Then run `python3 build.py` and upload the pages.
+
+**At the counter:** the customer shows the coupon, either on the TV or on their phone after scanning the QR code. Staff open **`staff.html`**, enter the PIN, the branch, the code and the purchase amount, then tap **Check** and **Redeem**. The page says exactly how much to take off: ₱100, ₱200, or "below ₱10,000". A code can only be used once, and expired or reused codes are refused.
+
+**Limits** (change them in the SQL Editor): one coupon per device per 30 days, 30 coupons a day for everyone together, and each coupon is valid for 30 days. `update coupon_settings set active = false;` pauses the promo. `select status, count(*) from coupons group by status;` shows how many are left, and **Table Editor → coupons → Export to CSV** gives the full redemption log (number, code, status, reward, issued, redeemed, branch).
+
+Good to know:
+- A determined person could fake a "5 gems" win in the browser, or clear their browser to get another code. The daily cap limits how fast codes can go, and every code still needs a real purchase of ₱10,000 or more at the counter.
+- In the Philippines, sales promotions with discounts generally need a DTI sales-promo permit, and ads should show "Per DTI Fair Trade Permit No. …". Check with DTI before launching. The permit number field in `src/config.js` prints it on every coupon.
+
 ## How it works (for the curious)
 
 - The tracking code (built into both pages) uses Google's **MediaPipe Pose Landmarker** to find 33 body points in each camera frame, entirely on the device doing the tracking (phone or laptop). It only needs your head and shoulders. First you hold still and it records your normal shoulder height, position and width (S). After that it compares every frame to that baseline:
@@ -135,4 +159,8 @@ Nothing is posted automatically. A player taps **Post to world board** on the re
 - `index.html`: the TV/laptop game, complete in one file (works even when opened straight from the zip)
 - `phone.html`: the phone controller, also one file
 - `src/`: editable source. `motion.js` is the body tracker, `world.js` draws the Mount Kanlaon world, `runner.js` draws the runner, and `assets/` holds images that get built in. Run `python3 build.py` to rebuild the two pages after changing anything in `src/` (or `python3 build.py some/folder` to build into another folder).
+- `coupon.html`: shows a player's coupon on their phone (opened from the QR code on the TV)
+- `staff.html`: iWarehouse staff page to check and redeem coupons (needs a staff PIN)
+- `supabase/coupons.sql`: the coupon database (tables, limits and the claim / check / redeem functions). It contains no codes.
+- `src/config.js`: Supabase URL and key, and the DTI permit number. Rebuild after changing it.
 - `v2/`: the v2.0 preview build, while it's being reviewed.
