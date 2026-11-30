@@ -88,6 +88,8 @@ h2{font:1.5em/1.1 'Lilita One',sans-serif;margin:0 0 .3em}
 .pipmsg{position:absolute;left:0;right:0;bottom:0;padding:.35em .6em;overflow-wrap:anywhere;background:rgba(16,35,58,.78);color:#fff;font-weight:900;font-size:.85em;text-align:center}
 .pipmsg.ok{background:rgba(20,150,100,.85)}
 body:not(.v4) .v4only{display:none!important}
+/* V4: if a phone ever drops a frame, show sky over fields rather than a flat blue screen */
+body.v4,body.v4 #game{background:linear-gradient(#6fb3ec 0,#cfe8f6 39%,#86bd4a 39.5%,#5f9a35 100%)}
 .v4tag{display:inline-block;font-size:.4em;vertical-align:super;background:#f57e24;color:#fff;padding:.1em .45em;border-radius:.4em;letter-spacing:0}
 .lvlnote{font-size:.8em;color:#5a6b80;font-weight:700}
 .mission{display:inline-block;margin-top:.25em;padding:.15em .6em;border-radius:99px;background:rgba(255,210,63,.95);color:#3a2600;font-weight:900;font-size:.78em}
@@ -1096,9 +1098,19 @@ function resize() {
   let d = QUALITY.dpr; const px = innerWidth * innerHeight * d * d, max = QUALITY.maxPx || 2.4e6;
   if (px > max) d *= Math.sqrt(max / px);
   d *= QUALITY.scale || 1;              // rescue scale: lowered step by step when even Low graphics can't keep up
-  QUALITY.rdpr = d; W = cvs.width = Math.round(innerWidth * d); H = cvs.height = Math.round(innerHeight * d);
+  QUALITY.rdpr = d;
+  const w = Math.max(1, Math.round(innerWidth * d)), h = Math.max(1, Math.round(innerHeight * d));
+  // setting a canvas size wipes it: skip when nothing changed (phones fire resize for every toolbar
+  // move), and when it did change draw the new frame straight away so a blank canvas is never shown
+  if (W && w === cvs.width && h === cvs.height) return;
+  W = cvs.width = w; H = cvs.height = h;
+  if (drawReady) try { render(); } catch (e) { console.warn(e); }
 }
+let drawReady = false;                  // set after the first normal frame (render() needs the game set up)
 addEventListener('resize', () => resize());
+// if the browser drops the canvas (iPhones do this under memory pressure), rebuild the cached pictures and redraw
+cvs.addEventListener('contextlost', (e) => { e.preventDefault(); });
+cvs.addEventListener('contextrestored', () => { if (typeof NEGROS !== 'undefined' && NEGROS.flush) NEGROS.flush(); if (typeof ROUTE !== 'undefined' && ROUTE.flush) ROUTE.flush(); if (drawReady) try { render(); } catch (e) {} });
 
 /* ---------------- storage & player profiles ---------------- */
 const store = {
@@ -1392,15 +1404,18 @@ function trackPerf(frameMs, dt) {
     if (perfStat.fps < 40) perfStat.slow += dt; else perfStat.slow = 0;
     if (perfStat.fps > 57) perfStat.fast += dt; else perfStat.fast = 0;
     const slowFor = V4 && g && g.t < 20 ? 1.5 : 3;           // V4: react faster in the first 20 s, when the first impression is made
-    if (perfStat.slow > slowFor && i > 0) { autoLevel = order[i - 1]; perfStat.slow = 0; applyQuality(); }
+    // once a run has stepped down it never steps back up until the next run: going up and down
+    // every few seconds rebuilt the whole picture each time (and flashed the screen on iPhones)
+    const mayRise = perfStat.dropped !== g;
+    if (perfStat.slow > slowFor && i > 0) { autoLevel = order[i - 1]; perfStat.slow = 0; perfStat.dropped = g; applyQuality(); }
     else if (perfStat.slow > 3 && (QUALITY.scale || 1) > 0.6) {
       // already on Low and still slow: draw fewer pixels and check the body less often, a step at a time
-      perfStat.slow = 0; QUALITY.scale = Math.max(0.6, +((QUALITY.scale || 1) - 0.15).toFixed(2));
+      perfStat.slow = 0; perfStat.dropped = g; QUALITY.scale = Math.max(0.6, +((QUALITY.scale || 1) - 0.15).toFixed(2));
       if (webcam && webcam.setMaxHz) webcam.setMaxHz(20); resize();
     }
     else if (perfStat.slow > 3 && use3D()) { perfStat.slow = 0; set3D(false, 'auto'); }   // 3D still too slow at the lowest settings: back to 2D
-    else if (perfStat.fast > 10 && (QUALITY.scale || 1) < 1) { perfStat.fast = 0; QUALITY.scale = Math.min(1, +((QUALITY.scale || 1) + 0.15).toFixed(2)); if (QUALITY.scale >= 1 && webcam && webcam.setMaxHz) webcam.setMaxHz(0); resize(); }
-    else if (perfStat.fast > 25 && i < 2) { autoLevel = order[i + 1]; perfStat.fast = 0; applyQuality(); }
+    else if (mayRise && perfStat.fast > 10 && (QUALITY.scale || 1) < 1) { perfStat.fast = 0; QUALITY.scale = Math.min(1, +((QUALITY.scale || 1) + 0.15).toFixed(2)); if (QUALITY.scale >= 1 && webcam && webcam.setMaxHz) webcam.setMaxHz(0); resize(); }
+    else if (mayRise && perfStat.fast > 25 && i < 2) { autoLevel = order[i + 1]; perfStat.fast = 0; applyQuality(); }
   }
   if ((perfStat.t -= dt) <= 0 && SETTINGS.perf) {
     perfStat.t = 0.5;
@@ -4335,10 +4350,11 @@ const NEGROS = (() => {
   const rng = (s) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
   const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const SPR = {};
-  let RES = 180;
+  let RES = 180, sprR = 0;
   function sprite(key, wU, hU, draw) {
     const r = Math.round(QUALITY.res * 0.9), k = key + '@' + r;
     if (SPR[k]) return SPR[k];
+    if (r !== sprR) { for (const q in SPR) delete SPR[q]; sprR = r; }   // quality changed: let the old set go instead of keeping every size
     const cv = document.createElement('canvas');
     cv.width = Math.ceil(wU * r); cv.height = Math.ceil(hU * r);
     const c = cv.getContext('2d'); c.translate(cv.width / 2, cv.height - 1); c.scale(r, r); c.lineCap = 'round'; c.lineJoin = 'round';
@@ -4486,9 +4502,12 @@ const NEGROS = (() => {
     return cv;
   }
   let bgX = 0, mask = null, maskKey = '';
+  // iPhones keep a dropped canvas's memory until it is shrunk; there is a hard cap on canvas memory per page
+  const free = (cv) => { if (cv) { cv.width = 0; cv.height = 0; } };
+  function flush() { free(bg); free(mask); bg = mask = null; bgKey = maskKey = ''; for (const q in SPR) delete SPR[q]; }
   function drawSky() {
     const key = `${W}x${H}x${Math.round(HZ)}`;
-    if (key !== bgKey) { bgKey = key; bg = ART.backdrop ? artBackdrop(Math.ceil(W * 1.06), H, HZ) : paintBackdrop(Math.ceil(W * 1.06), H, HZ); }
+    if (key !== bgKey) { bgKey = key; free(bg); bg = ART.backdrop ? artBackdrop(Math.ceil(W * 1.06), H, HZ) : paintBackdrop(Math.ceil(W * 1.06), H, HZ); }
     bgX = -W * 0.03 - camX * W * 0.01;
     ctx.drawImage(bg, bgX, 0);
   }
@@ -4497,10 +4516,11 @@ const NEGROS = (() => {
     if (!bg) return null;
     const key = bgKey + (ART.backdrop ? 'a' : 'p');
     if (maskKey !== key) {
-      maskKey = key; mask = null;
+      maskKey = key; free(mask); mask = null;
       try {
-        const c = document.createElement('canvas'); c.width = bg.width; c.height = bg.height; const x = c.getContext('2d', { willReadFrequently: true });
-        x.drawImage(bg, 0, 0); const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+        // a quarter-size mask is plenty for a soft star cut-out, and reading it back is 16x cheaper
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bg.width / 4)); c.height = Math.max(1, Math.round(bg.height / 4)); const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(bg, 0, 0, c.width, c.height); const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
         for (let i = 0; i < d.length; i += 4) { const r = d[i], gg = d[i + 1], b = d[i + 2], skyish = (b > r + 18 && b > gg - 6 && b > 120) || (r > 215 && gg > 215 && b > 215); d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = skyish ? 255 : 0; }
         x.putImageData(im, 0, 0); mask = c;
       } catch (e) { mask = null; }
@@ -4914,7 +4934,7 @@ const NEGROS = (() => {
     if (im) { const sh = im.naturalHeight * 0.5; ctx.drawImage(im, 0, 0, im.naturalWidth, sh, p.x - w / 2, p.y - w * sh / im.naturalWidth * 0.55, w, w * sh / im.naturalWidth); return; }
     for (let i = 0; i < 7; i++) { ctx.fillStyle = i % 2 ? '#3f8a34' : '#5aa63f'; ctx.beginPath(); ctx.ellipse(p.x + (hash(i) - 0.5) * w * 0.8, p.y + (hash(i + 9) - 0.5) * w * 0.25, w * 0.22, w * 0.13, 0, 0, 7); ctx.fill(); }
   }
-  return { drawSky, drawGround, sceneryItems, drawObstacle, KID, ART, _spr: SPR, load, BASE, img: (k) => ART[k] || null, tree, leaves, skyInfo, paddyRow, blit };
+  return { drawSky, drawGround, sceneryItems, drawObstacle, KID, ART, _spr: SPR, load, BASE, img: (k) => ART[k] || null, tree, leaves, skyInfo, paddyRow, blit, flush };
 })();
 
 
@@ -5612,7 +5632,7 @@ const ROUTE = (() => {
     // open the far-right horizon: the backdrop's far shore gives way to haze over the sea (feathered on the left and top)
     const bh = Math.ceil(H * 0.085), key = W + 'x' + bh;
     if (hazeKey !== key) {                                // cached: vertical haze, feathered on the left
-      hazeKey = key; haze = document.createElement('canvas'); haze.width = Math.ceil(W * 0.52); haze.height = bh + 2; const c = haze.getContext('2d');
+      hazeKey = key; if (haze) haze.width = haze.height = 0; haze = document.createElement('canvas'); haze.width = Math.ceil(W * 0.52); haze.height = bh + 2; const c = haze.getContext('2d');
       const hg = c.createLinearGradient(0, 0, 0, bh + 2); hg.addColorStop(0, 'rgba(198,222,236,0)'); hg.addColorStop(0.45, 'rgba(198,222,236,.92)'); hg.addColorStop(1, '#c6dcea'); c.fillStyle = hg; c.fillRect(0, 0, haze.width, haze.height);
       const xg = c.createLinearGradient(0, 0, W * 0.1, 0); xg.addColorStop(0, 'rgba(0,0,0,0)'); xg.addColorStop(1, '#000'); c.globalCompositeOperation = 'destination-in'; c.fillStyle = xg; c.fillRect(0, 0, haze.width, haze.height);
     }
@@ -5895,14 +5915,14 @@ const ROUTE = (() => {
   function stars(bgInfo) {
     const key = bgInfo ? bgInfo.key : W + 'x' + H;
     if (starCv && key === starKey) return starCv;
-    starKey = key; starCv = document.createElement('canvas');
+    starKey = key; if (starCv) starCv.width = starCv.height = 0; starCv = document.createElement('canvas');
     const w = bgInfo ? bgInfo.bg.width : W, h = bgInfo ? bgInfo.bg.height : HZ; starCv.width = w; starCv.height = h;
     const c = starCv.getContext('2d');
     for (let i = 0; i < 260; i++) {                      // a fixed star field, drawn once
       const x = hash(i * 1.3) * w, y = Math.pow(hash(i * 2.7), 1.4) * h * 0.95, r = (0.8 + hash(i * 5.1) * 1.6) * Math.max(1, h / 420);
       c.globalAlpha = 0.45 + hash(i * 9.7) * 0.55; c.fillStyle = hash(i) > 0.85 ? '#ffe9b8' : '#ffffff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
     }
-    if (bgInfo && bgInfo.mask) { c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in'; c.drawImage(bgInfo.mask, 0, 0); }
+    if (bgInfo && bgInfo.mask) { c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in'; c.drawImage(bgInfo.mask, 0, 0, w, h); }
     return starCv;
   }
   const rgb = (a, s = 255) => `rgb(${Math.round(Math.min(1, a[0]) * s)},${Math.round(Math.min(1, a[1]) * s)},${Math.round(Math.min(1, a[2]) * s)})`;
@@ -6010,7 +6030,8 @@ const ROUTE = (() => {
     const err = wzOf(rt()) - g.travel;
     return v * Math.max(0.8, Math.min(1.25, 1 + err / (v * 3)));
   }
-  return { drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
+  function flush() { starCv = haze = null; starKey = hazeKey = ''; }
+  return { flush, drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
     STAGES, STOPS, OBST, BRIDGES, LANDS, CLEAR, wzOf, get stops() { return S ? S.stops : []; }, get flies() { return S ? S.flies : []; } };
 })();
 
@@ -6820,7 +6841,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const t0 = performance.now();
   if (g || state === 'lobby') { if (!g) newRun(); update(dt); }
-  render();
+  render(); drawReady = true;
   trackPerf(performance.now() - t0, dt);
   requestAnimationFrame(frame);
 }
