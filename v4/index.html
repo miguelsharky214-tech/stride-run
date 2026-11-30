@@ -346,6 +346,18 @@ body.touchui #game,body.tgest,body.tgest *{touch-action:none}
 .teach small{display:block;font:900 .85em Nunito,sans-serif;color:#ffd23f}
 .teach b{display:block;font:400 2.3em/1.05 'Lilita One',sans-serif}
 .teach span{display:block;font:800 1.05em Nunito,sans-serif;margin-top:.25em}
+/* V4 challenges: a friend's score to beat (from a shared link) and the share card */
+.hud .vs{display:inline-block;margin:.2em 0 .1em;padding:.1em .55em;border-radius:99px;background:#ffd23f;color:#3a2600;text-shadow:none;font:900 clamp(13px,1vw,22px) Nunito,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.hud .vs.ahead{background:#2fd99e;color:#06301f}
+.overvs{display:inline-block;margin:.4em 0;padding:.3em .9em;border-radius:99px;background:#ffd23f;color:#3a2600;font:400 1.4em 'Lilita One',sans-serif}
+.overvs.won{background:#2fd99e;color:#06301f}
+#sharePanel{z-index:70}
+.sharecard{width:min(520px,100%);text-align:center}
+.sharecard img{width:min(100%,340px);aspect-ratio:4/5;border-radius:14px;box-shadow:0 .4em 1.2em rgba(0,0,0,.25);background:#234}
+.sharecard p{margin:.6em auto;max-width:30em}
+.sharecard input{width:100%;font:600 15px Nunito,sans-serif;padding:.6em .8em;border-radius:.6em;border:2px solid #cfd8e3;margin:.4em 0}
+.btnlike{display:inline-flex;align-items:center;justify-content:center;padding:.7em 1.1em;border-radius:.8em;background:#fff;color:#16324f;font-weight:900;text-decoration:none;border:2px solid #16324f}
+button.chal{background:#ff6a3d;color:#fff}
 </style>
 </head>
 <body>
@@ -357,7 +369,7 @@ body.touchui #game,body.tgest,body.tgest *{touch-action:none}
 </div>
 
 <div class="hud" id="hud" hidden>
-  <div class="tl"><div class="score" id="hScore">0</div><div class="sub"><span id="hBest">Best 0</span> · <span id="hCoins">● 0</span> · <span class="gems" id="hGems" title="Hidden iWarehouse gems">◆ 0/5</span></div><div class="combo" id="hCombo" hidden></div></div>
+  <div class="tl"><div class="score" id="hScore">0</div><div class="vs" id="hVs" hidden></div><div class="sub"><span id="hBest">Best 0</span> · <span id="hCoins">● 0</span> · <span class="gems" id="hGems" title="Hidden iWarehouse gems">◆ 0/5</span></div><div class="combo" id="hCombo" hidden></div></div>
   <div class="tc"><div class="time" id="hTime">0:00</div><div class="dest" id="hDest">Mount Kanlaon</div><div class="route" id="hRoute"></div><div class="mission" id="hMission" hidden></div></div>
   <div class="tr"><span id="hLives"></span><button class="pbtn" id="pauseBtn" aria-label="Pause">❚❚</button></div>
   <button class="gfxbtn" id="gfxBtn" hidden aria-label="Switch graphics">🎨 Upgraded</button>
@@ -610,14 +622,31 @@ body.touchui #game,body.tgest,body.tgest *{touch-action:none}
   </div>
 </section>
 
+<section class="panel" id="sharePanel" hidden>
+  <div class="card sharecard">
+    <h2 class="h">Challenge a friend</h2>
+    <img id="shareImg" alt="Your Stride Run score card">
+    <p id="shareText"></p>
+    <div class="row" style="justify-content:center">
+      <button class="big" id="shareGo">📤 Share</button>
+      <a class="btnlike" id="shareSave" download="stride-run-challenge.png">⬇ Save picture</a>
+      <button id="shareCopy">🔗 Copy link</button>
+    </div>
+    <input id="shareLink" readonly aria-label="Challenge link">
+    <p class="sharenote">The link carries only your player name, score, mode and intensity.</p>
+    <button class="linkbtn" id="shareClose">Close</button>
+  </div>
+</section>
 <section class="panel" id="over" hidden>
   <div class="card over">
     <div class="record" id="overRecord" hidden></div>
     <h2 id="overTitle" style="font-size:2.2em">Nice run!</h2>
     <div class="bigscore" id="overScore">0</div>
     <div id="overRank" style="font-weight:900;font-size:1.2em"></div>
+    <div class="overvs" id="overVs" hidden></div>
     <div class="stats" id="overStats"></div>
     <div class="row" style="justify-content:center">
+      <button class="big v4only chal" id="challengeBtn" hidden>📣 Challenge a friend</button>
       <button class="big v4only" id="fullRunBtn" hidden>▶ Full 6-minute run</button>
       <button class="big" id="againBtn">↻ Play again</button>
       <button class="v4only" id="camSetupBtn" hidden>📷 Play with your body</button>
@@ -1064,6 +1093,18 @@ const PREVIEW = window.SR_PREVIEW === 'negros' ? 'negros' : null;   // negros.ht
 const P3D = window.SR_PREVIEW === '3d';
 const V4 = window.SR_EDITION === 'v4';                                // /v4/: the Negros edition — painted look everywhere, the 6-minute run first, more challenges                               // 3d.html: the 3D renderer prototype (2D/3D switch)
 const TOUCH = V4 && ((window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0);   // phones/tablets: swipe + buttons
+// V4 challenge links: ?vs=<base64 of {n: name, s: score, m: mode, i: intensity}>. Nothing else travels in the link.
+const VS = V4 ? (() => { try {
+  const q = new URLSearchParams(location.search).get('vs'); if (!q) return null;
+  const o = JSON.parse(decodeURIComponent(escape(atob(q.replace(/-/g, '+').replace(/_/g, '/')))));
+  const n = String(o.n || '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 14) || 'A friend';
+  const s = Math.max(0, Math.min(9999999, Math.floor(+o.s || 0)));
+  const m = ['negros', 'route', 'sprint', 'endless', 'w2', 'w5'].includes(o.m) ? o.m : 'negros';
+  const i = ['easy', 'normal', 'hard'].includes(o.i) ? o.i : 'normal';
+  return { n, s, m, i };
+} catch (e) { return null; } })() : null;
+let vsPending = !!VS;
+const vsCode = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 if (V4) { const addEd4 = () => document.body && document.body.classList.add('ed4'); addEd4(); document.addEventListener('DOMContentLoaded', addEd4); }   // V4-only styles (phone HUD)
 MODES.route = { label: 'Negros Heritage Run', secs: 360, route: true };     // six-minute virtual route, Silay to Canlaon City
 MODES.negros = { label: V4 ? 'Quick Negros route' : 'Negros preview', secs: 90, route: true };   // the same route and light, four times faster
@@ -1589,6 +1630,12 @@ function endRun() {
   $('overScore').textContent = low ? fmtRace(score) : score;
   $('overRank').textContent = `#${rank} of ${ranked.length} on the ${MODES[mode].label} board · Your best: ${low ? fmtRace(mine.length ? Math.min(prevBest, score) : score) : Math.max(prevBest, score)}`;
   const stat = (n, l) => `<div><b>${n}</b>${l}</div>`;
+  if (V4) {
+    const vsOn = !!(VS && mode === VS.m && !low), d = score - (VS ? VS.s : 0);
+    $('overVs').hidden = !vsOn;
+    if (vsOn) { $('overVs').textContent = d > 0 ? `You beat ${VS.n} by ${d.toLocaleString('en-US')}! 🎉` : d === 0 ? `A tie with ${VS.n}!` : `${VS.n} wins by ${(-d).toLocaleString('en-US')}. Try again!`; $('overVs').classList.toggle('won', d > 0); if (d > 0) confetti(); }
+    lastRun = { name, score, mode, low, intensity: opts.intensity || 'normal', escapes: g.escapes, km: g.travel * M_PER_UNIT / 1000, t: g.t };
+  }
   if (low) {
     const r = g.race, kmh = (MODES[mode].m / 1000) / (score / 3600000);
     $('overTitle').textContent = record ? `What a race, ${name}!` : `Finished, ${name}!`;
@@ -1603,6 +1650,7 @@ function endRun() {
     $('overStats').innerHTML = stat(fmtTime(g.t), 'active time') + stat((g.travel * M_PER_UNIT / 1000).toFixed(2) + ' km', 'virtual route') + stat(g.coins + g.mangoes, 'coins & mangoes') + stat(g.steps, opts.small || opts.seated ? 'side leans' : 'side steps') + stat(g.jumps + g.hands, opts.seated ? 'hands up' : 'jumps & hands up') + stat(g.squats, duckMode() === 'head' ? 'ducks' : 'squats') + (opts.march ? stat(opts.seated ? g.pumps : g.strides, opts.seated ? 'arm pumps' : 'running steps') : '');
     const stars = ROUTE.finish();
     $('overStats').innerHTML += `<div class="stops">${ROUTE.STOPS.map((n) => `<span class="${stops.includes(n) ? 'on' : ''}">${stops.includes(n) ? '✓ ' : ''}${n}${stars ? `<b class="st">${'★'.repeat(stars[n] || 0)}${'☆'.repeat(3 - (stars[n] || 0))}</b>` : ''}</span>`).join('<i>›</i>')}</div>`;
+    if (stars && V4 && lastRun) { lastRun.stars = Object.values(stars).reduce((a, b) => a + b, 0); lastRun.starMax = ROUTE.STOPS.length * 3; lastRun.stops = stops.length; }
     if (stars) { const tot = Object.values(stars).reduce((a, b) => a + b, 0); $('overStats').innerHTML += `<div class="stops"><span class="on">★ ${tot} / ${ROUTE.STOPS.length * 3} stars · ${ROUTE.missionsDone()} of ${ROUTE.missionCount()} missions · ${{ easy: 'Easy', normal: 'Normal', hard: 'Hard' }[opts.intensity || 'normal']}</span></div>`; }
   }
   $('coolBtn').hidden = false;
@@ -1615,10 +1663,61 @@ function endRun() {
 function showOver() {
   state = 'over'; overAt = performance.now();
   $('over').hidden = false; dockPip();
-  if (V4) { $('fullRunBtn').hidden = mode !== 'negros'; $('camSetupBtn').hidden = !(me && me.controller === 'keyboard' && !phone); }
+  if (V4) { $('fullRunBtn').hidden = mode !== 'negros'; $('camSetupBtn').hidden = !(me && me.controller === 'keyboard' && !phone); $('challengeBtn').hidden = !(lastRun && !lastRun.low && lastRun.score > 0); }
   sendPhone({ type: 'mode', mode: 'over' });
 }
-function toLobby(to) { if ($('teach')) $('teach').hidden = true; $('couponPanel').hidden = true; $('chaseHud').hidden = true; MUSIC.stop(); ROUTE_MUSIC.stop(); $('toast').hidden = true; if (g) attractTravel = g.travel; state = 'lobby'; st = null; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true; $('stretch').hidden = true; $('countWrap').hidden = true; showPause(''); $('over').hidden = true; $('hud').hidden = true; show(to || (me ? 'menu' : 'profiles')); sendPhone({ type: 'mode', mode: 'lobby' }); }
+/* ---- V4: share card + challenge link ---- */
+let lastRun = null;
+function challengeLink(r) {
+  const base = location.origin + location.pathname.replace(/index\.html$/, '');
+  return base + '?vs=' + vsCode({ n: r.name, s: r.score, m: r.mode, i: r.intensity });
+}
+async function makeCard(r) {
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  try { await Promise.all([document.fonts.load("120px 'Lilita One'"), document.fonts.load("900 48px Nunito")]); } catch (e) {}
+  const gc = document.getElementById('game');           // the last frame of the run, as the background
+  x.fillStyle = '#2f7fd0'; x.fillRect(0, 0, W, H);
+  if (gc && gc.width) { const s = Math.max(W / gc.width, H / gc.height), w = gc.width * s, h = gc.height * s; try { x.drawImage(gc, (W - w) / 2, (H - h) / 2, w, h); } catch (e) {} }
+  const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(10,25,45,.78)'); gr.addColorStop(0.45, 'rgba(10,25,45,.35)'); gr.addColorStop(1, 'rgba(10,25,45,.85)'); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  const text = (t, y, font, fill, stroke, sw = 0) => { x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle'; if (sw) { x.lineWidth = sw; x.strokeStyle = stroke; x.lineJoin = 'round'; x.strokeText(t, W / 2, y); } x.fillStyle = fill; x.fillText(t, W / 2, y, W - 80); };
+  text('STRIDE RUN', 150, "120px 'Lilita One', sans-serif", '#ffffff', '#1a4a8a', 14);
+  text('V4 · NEGROS', 260, "64px 'Lilita One', sans-serif", '#ffd23f', '#1a4a8a', 10);
+  text(`${r.name} ran the ${MODES[r.mode].label}`, 430, "900 50px Nunito, sans-serif", '#ffffff');
+  text(r.score.toLocaleString('en-US'), 590, "230px 'Lilita One', sans-serif", '#ffd23f', '#3a2600', 16);
+  text('points · ' + (r.intensity || 'normal'), 730, "900 44px Nunito, sans-serif", '#d7e6ff');
+  const chips = [];
+  if (r.stars != null) chips.push(`★ ${r.stars}/${r.starMax} stars`);
+  if (r.escapes) chips.push(`🐃 Outran the carabao${r.escapes > 1 ? ' ×' + r.escapes : ''}`);
+  if (r.stops) chips.push(`📍 ${r.stops} stops`); else chips.push(`🏃 ${r.km.toFixed(2)} km`);
+  x.font = "900 40px Nunito, sans-serif"; let cy = 820;
+  for (const ch of chips.slice(0, 3)) { const w = x.measureText(ch).width + 60; x.fillStyle = 'rgba(255,255,255,.16)'; x.beginPath(); x.roundRect((W - w) / 2, cy, w, 64, 32); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, W / 2, cy + 33); cy += 82; }
+  x.fillStyle = '#ffb020'; x.beginPath(); x.roundRect(140, 1090, W - 280, 120, 60); x.fill();
+  text('Can you beat me?', 1152, "78px 'Lilita One', sans-serif", '#2a1a00');
+  text((location.host + location.pathname.replace(/index\.html$/, '')).replace(/\/$/, ''), 1270, "700 34px Nunito, sans-serif", '#ffffff');
+  return c;
+}
+async function openShare() {
+  const r = lastRun; if (!r) return;
+  const link = challengeLink(r), msg = `${r.name} scored ${r.score.toLocaleString('en-US')} on the ${MODES[r.mode].label} in Stride Run V4. Can you beat it? 🐃🏃`;
+  $('shareText').textContent = msg; $('shareLink').value = link; $('sharePanel').hidden = false;
+  const card = await makeCard(r); const url = card.toDataURL('image/png');
+  $('shareImg').src = url; $('shareSave').href = url;
+  const blob = await new Promise(res => card.toBlob(res, 'image/png'));
+  $('shareGo').onclick = async () => {
+    const file = blob && new File([blob], 'stride-run-challenge.png', { type: 'image/png' });
+    try {
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Stride Run V4', text: msg + ' ' + link });
+      else if (navigator.share) await navigator.share({ title: 'Stride Run V4', text: msg, url: link });
+      else { await navigator.clipboard.writeText(msg + ' ' + link); flash('LINK COPIED', '#2fd99e'); }
+    } catch (e) { if (e && e.name !== 'AbortError') { try { await navigator.clipboard.writeText(msg + ' ' + link); flash('LINK COPIED', '#2fd99e'); } catch (er) {} } }
+  };
+}
+if (V4) {
+  $('challengeBtn').addEventListener('click', openShare);
+  $('shareClose').addEventListener('click', () => { $('sharePanel').hidden = true; });
+  $('shareCopy').addEventListener('click', async () => { const t = $('shareText').textContent + ' ' + $('shareLink').value; try { await navigator.clipboard.writeText(t); flash('LINK COPIED', '#2fd99e'); } catch (e) { $('shareLink').select(); document.execCommand && document.execCommand('copy'); flash('LINK COPIED', '#2fd99e'); } });
+}
+function toLobby(to) { if ($('sharePanel')) $('sharePanel').hidden = true; if ($('teach')) $('teach').hidden = true; $('couponPanel').hidden = true; $('chaseHud').hidden = true; MUSIC.stop(); ROUTE_MUSIC.stop(); $('toast').hidden = true; if (g) attractTravel = g.travel; state = 'lobby'; st = null; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true; $('stretch').hidden = true; $('countWrap').hidden = true; showPause(''); $('over').hidden = true; $('hud').hidden = true; show(to || (me ? 'menu' : 'profiles')); sendPhone({ type: 'mode', mode: 'lobby' }); }
 const scoreOf = () => Math.max(0, Math.floor(g.points));
 const mult = () => (g.powers.double > 0 ? 2 : 1);
 function addPts(n, x, y, color = '#ffd23f') {
@@ -1890,7 +1989,8 @@ function boot() {
   const ready = (msg) => {
     clearInterval(creep); set(100, msg);
     setTimeout(() => { $('bootGo').hidden = false; $('bootNote').hidden = false; $('bootGo').focus();
-      if (V4 && !profiles.length) { $('bootGo').textContent = '▶ Play now'; $('bootNote').textContent = TOUCH ? 'Tap to run. No setup needed.' : 'Click, or press Enter. No setup needed.'; $('bootSetup').hidden = false; } }, 250);
+      if (V4 && !profiles.length) { $('bootGo').textContent = '▶ Play now'; $('bootNote').textContent = TOUCH ? 'Tap to run. No setup needed.' : 'Click, or press Enter. No setup needed.'; $('bootSetup').hidden = false; }
+      if (VS) { $('bootGo').textContent = '▶ Take the challenge'; $('bootNote').textContent = `${VS.n} scored ${VS.s.toLocaleString('en-US')} on the ${MODES[VS.m].label} (${VS.i}). Can you beat it?`; } }, 250);
   };
   if (!window.MotionTracker) return ready('Body tracker missing — you can still play with the keyboard.');
   window.MotionTracker.loadModel((stage) => {
@@ -1900,14 +2000,14 @@ function boot() {
 }
 function leaveBoot() {
   if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  if (profiles.length) show('profiles'); else if (V4) quickStart(); else { newPlayer(); }
+  if (profiles.length) show('profiles'); else if (V4) quickStart(VS ? VS.m : 'negros'); else { newPlayer(); }
 }
 // V4: a brand-new player taps once and runs the 90-second route with keyboard or touch; moves are taught in the run,
 // and name + camera setup are offered after the first run.
-function quickStart() {
+function quickStart(m = 'negros') {
   setupNew = false;
-  me = { id: 'p' + Date.now(), name: 'Runner', colour: COLOURS[profiles.length % COLOURS.length], mode: 'negros', opts: Object.assign({}, DEFAULT_OPTS, { seated: false }), controller: 'keyboard', tutorialDone: true, quick: true };
-  profiles.push(me); usePlayer(me); stopWebcam(); camStatus = phone ? camStatus : null;
+  me = { id: 'p' + Date.now(), name: 'Runner', colour: COLOURS[profiles.length % COLOURS.length], mode: m, v4: Date.now(), opts: Object.assign({}, DEFAULT_OPTS, { seated: false }, VS ? { intensity: VS.i } : {}), controller: 'keyboard', tutorialDone: true, quick: true };
+  profiles.push(me); usePlayer(me); stopWebcam(); camStatus = phone ? camStatus : null; vsPending = false;
   startCountdown();
 }
 if (V4) { const bs = document.getElementById('bootSetup'); if (bs) bs.addEventListener('click', (e) => { e.stopPropagation(); if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (er) {} if (profiles.length) show('profiles'); else newPlayer(); }); }
@@ -1947,6 +2047,10 @@ $('profileList').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || 
 function pickPlayer(p) {
   if (!p) return;
   setupNew = false; usePlayer(p);
+  if (V4 && VS && vsPending) {        // a friend's challenge: same mode and intensity, straight into the run with keyboard/touch
+    vsPending = false; mode = me.mode = VS.m; opts.intensity = VS.i; saveProfiles(); applyOpts(); renderBoard();
+    if (me.controller === 'keyboard') { stopWebcam(); camStatus = phone ? camStatus : null; startCountdown(); return; }
+  }
   if (me.controller === 'keyboard') { stopWebcam(); camStatus = phone ? camStatus : null; show('menu'); }
   else show(camStatus === 'ready' ? 'menu' : 'camera');
 }
@@ -2992,6 +3096,8 @@ function updateGame(dt) {
   // HUD (TV layout: score + best + combo · time + route · lives + pause · power-ups + move feedback)
   g.shownScore += (scoreOf() - g.shownScore) * Math.min(1, dt * 10);
   $('hScore').textContent = g.race ? Math.max(0, Math.ceil((g.race.len - g.travel) * M_PER_UNIT)) + ' m' : Math.round(g.shownScore);
+  if (V4) { const on = !!(VS && mode === VS.m); if ($('hVs').hidden === on) $('hVs').hidden = !on;
+    if (on) { const ahead = scoreOf() > VS.s, txt = ahead ? '✓ Beaten!' : `Beat ${VS.s.toLocaleString('en-US')}`; if ($('hVs').textContent !== txt) { $('hVs').textContent = txt; $('hVs').classList.toggle('ahead', ahead); if (ahead) { sfx.cheer && sfx.cheer(); flash(`YOU BEAT ${VS.n.toUpperCase()}!`, '#2fd99e'); } } } }
   $('hCoins').textContent = '● ' + (g.coins + g.mangoes);
   { const n = g.gems.filter(Boolean).length, el = $('hGems'); el.textContent = '◆ ' + n + '/' + GEM_COUNT; el.classList.toggle('all', g.gemsAll); } $('hLevel').textContent = 'Level ' + g.level;
   if ((g.hudT -= dt) <= 0) {
