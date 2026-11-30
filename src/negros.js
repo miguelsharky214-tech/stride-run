@@ -429,7 +429,56 @@ const NEGROS = (() => {
       c.save(); c.translate(px, gy - lift); if (S.blink) c.globalAlpha = 0.45;
       c.rotate(Math.max(-0.3, Math.min(0.3, S.lean * 0.25))); if (flip) c.scale(-1, 1);
       c.drawImage(img, (f % R.cols) * cw, Math.floor(f / R.cols) * ch, cw, ch, -wU / 2, -hU * (1 - (R.foot || 0)), wU, hU);
+      if (S.outfit && S.outfit !== 'none') { const hd = headOf(img, f, R, cw, ch); if (hd) outfit(c, S.outfit, -wU / 2 + hd.x * wU, -hU * (1 - (R.foot || 0)) + hd.top * hU, hd.w * wU, S); }
       c.restore();
+    }
+    // where the head is in each sprite cell (top of the hair, centre, width), measured once from the picture itself
+    const HEADS = {};
+    function headOf(img, f, R, cw, ch) {
+      if (HEADS[f] !== undefined) return HEADS[f];
+      try {
+        const W = 64, H = Math.round(64 * ch / cw), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const x = cv.getContext('2d'); x.drawImage(img, (f % R.cols) * cw, Math.floor(f / R.cols) * ch, cw, ch, 0, 0, W, H);
+        const d = x.getImageData(0, 0, W, H).data, a = (i, j) => d[(j * W + i) * 4 + 3];
+        let top = -1; for (let j = 0; j < H && top < 0; j++) for (let i = 0; i < W; i++) if (a(i, j) > 140) { top = j; break; }
+        if (top < 0) return (HEADS[f] = null);
+        const row = Math.min(H - 1, top + Math.round(H * 0.07)); let L = W, Rr = -1;
+        for (let i = 0; i < W; i++) if (a(i, row) > 140) { L = Math.min(L, i); Rr = Math.max(Rr, i); }
+        return (HEADS[f] = Rr > L ? { top: top / H, x: (L + Rr + 1) / 2 / W, w: (Rr - L + 1) / W } : null);
+      } catch (e) { return (HEADS[f] = null); }
+    }
+    // the outfits (seen from behind): salakot, MassKara feather crown, carabao horns, golden crown
+    function outfit(c, id, hx, hy, hw, S) {
+      if (id === 'salakot') {
+        const by = hy + hw * 0.38, ay = hy - hw * 0.42, bw = hw * 1.15;
+        c.fillStyle = '#c9a265'; c.beginPath(); c.moveTo(hx - bw, by); c.lineTo(hx, ay); c.lineTo(hx + bw, by); c.quadraticCurveTo(hx, by + hw * 0.22, hx - bw, by); c.fill();
+        c.strokeStyle = 'rgba(110,72,30,.55)'; c.lineWidth = Math.max(1, hw * 0.04);
+        for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(hx, ay); c.lineTo(hx + bw * i / 3.3, by + hw * 0.08 * (1 - Math.abs(i) / 3)); c.stroke(); }
+        c.fillStyle = '#8a5a2b'; c.beginPath(); c.arc(hx, ay + hw * 0.04, hw * 0.08, 0, 7); c.fill();
+      } else if (id === 'masskara') {
+        const cx = hx, cy = hy + hw * 0.32, cols = ['#e8473f', '#ff9a1f', '#ffd23f', '#2fd99e', '#18a9e0', '#8a5cf6', '#ff5fa2'];
+        for (let i = 0; i < 9; i++) { const ang = -Math.PI / 2 + (i - 4) * 0.27, L = hw * (0.75 + (i % 2) * 0.15);
+          c.save(); c.translate(cx, cy); c.rotate(ang + Math.PI / 2); c.fillStyle = cols[i % cols.length]; c.beginPath(); c.ellipse(0, -L * 0.55, hw * 0.1, L * 0.55, 0, 0, 7); c.fill();
+          c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(0, -L * 0.6, hw * 0.025, L * 0.4, 0, 0, 7); c.fill(); c.restore(); }
+        c.strokeStyle = '#f2c230'; c.lineWidth = hw * 0.12; c.beginPath(); c.arc(cx, cy + hw * 0.05, hw * 0.47, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+        c.fillStyle = '#fff'; for (let i = 0; i < 5; i++) { const ang = Math.PI * (1.15 + i * 0.17); c.beginPath(); c.arc(cx + Math.cos(ang) * hw * 0.47, cy + hw * 0.05 + Math.sin(ang) * hw * 0.47, hw * 0.035, 0, 7); c.fill(); }
+      } else if (id === 'horns') {
+        for (const sd of [-1, 1]) {
+          const x0 = hx + sd * hw * 0.38, y0 = hy + hw * 0.28;
+          const horn = (w, col) => { c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x0 + sd * hw * 0.32, y0 - hw * 0.02, x0 + sd * hw * 0.3, y0 - hw * 0.34); c.stroke(); };
+          horn(hw * 0.17, '#f4efe2'); horn(hw * 0.12, '#8b8f98');                       // light outline so they read against the road
+          c.fillStyle = '#efe8d6'; c.beginPath(); c.arc(x0 + sd * hw * 0.3, y0 - hw * 0.34, hw * 0.05, 0, 7); c.fill();
+        }
+        c.strokeStyle = '#8a5a2b'; c.lineWidth = hw * 0.09; c.beginPath(); c.arc(hx, hy + hw * 0.42, hw * 0.44, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+      } else if (id === 'crown') {
+        const w = hw * 0.85, by = hy + hw * 0.3, ty = by - hw * 0.4;
+        c.fillStyle = '#f2c230'; c.beginPath(); c.moveTo(hx - w / 2, by);
+        for (let i = 0; i <= 4; i++) { const x = hx - w / 2 + w * i / 4; c.lineTo(x, i % 2 ? ty + hw * 0.12 : ty); if (i < 4) c.lineTo(x + w / 8, ty + hw * 0.22); }
+        c.lineTo(hx + w / 2, by); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(hx - w / 2, by - hw * 0.1, w, hw * 0.04);
+        for (const [fx, col] of [[-0.3, '#e8473f'], [0, '#18a9e0'], [0.3, '#2fd99e']]) { c.fillStyle = col; c.beginPath(); c.arc(hx + fx * w, by - hw * 0.06, hw * 0.05, 0, 7); c.fill(); }
+        if (!S.reduced) { c.fillStyle = 'rgba(255,240,170,.8)'; const tw = (S.time * 3) % 1; c.beginPath(); c.arc(hx + w * (tw - 0.5), ty + hw * 0.05, hw * 0.03 * (1 - tw), 0, 7); c.fill(); }
+      }
     }
     function draw(c, px, gy, u, S) {
       if (ART.runner_sheet && !S.live) return drawSheet(c, px, gy, u, S, ART.runner_sheet);
