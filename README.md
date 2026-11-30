@@ -233,9 +233,9 @@ A scenic workout mode on `/v2/` (mode card **Negros Heritage Run · 6 min**). Th
 
 | Time | Stop | What you see and do |
 |---|---|---|
-| 0:00 | Silay · sunrise | ancestral houses spaced unevenly, banderitas, plaza and cathedral dome; one pothole once you have settled in; 12-coin mission |
-| 0:26 | Talisay | tall cane; a gap reveals The Ruins; one fallen cane bundle; 2 clean moves |
-| 0:48 | Bacolod · midday | bandstand, inasal, MassKara dancers, flags, Capitol Lagoon; the parade and lagoon stretch has golden mangoes only |
+| 0:00 | Silay · sunrise | start beside Silay Public Plaza with San Diego Pro-Cathedral on the right (in view from the first frame); a road lined with mature trees; then cane on both sides; 12-coin mission |
+| 0:24 | Talisay | Talisay City shops on both sides, cane again, then a gap in the cane on the left shows The Ruins across its lawn; 2 clean moves |
+| 0:46 | Bacolod · midday | Capitol Park and Lagoon on the right (path, lawn, rectangular pond, trees, the Capitol beyond), the plaza and bandstand, San Sebastian Cathedral, then MassKara blocks with dancers, banderitas and inasal grills on both sidewalks (running lanes clear: golden mangoes only); out of town through cane, shops build toward Murcia |
 | 1:31 | Murcia | public market street, fruit stands, foothills behind; carabao chase from Normal |
 | 1:55 | Ma-ao | flat rice paddies, canals, big trees, an adult carabao and calf at the paddy edge, farm bridge with a missing plank marked early |
 | 2:21 | Bago City | town, plaza gate, then the long Bago bridge (2:28): brown river both sides, low rails, yellow median, lamps, a coin pace line, no obstacles |
@@ -247,6 +247,8 @@ A scenic workout mode on `/v2/` (mode card **Negros Heritage Run · 6 min**). Th
 
 - **Road signs:** a white place-name sign at each town, and green distance signs before it ("Bago City 8 km · Canlaon City 77 km").
 - **Gradually faster:** the pace builds steadily by stage, up to +45% near the foothills, with an easier stretch on the bridge and the coast and a calm finish. A pace keeper keeps places on time, including through chases.
+- **Obstacles all the way:** only the start, the finish line and the MassKara blocks are clear. The views (the long bridge, the coast, the falls and sunset) get lighter rows: one obstacle at a time, further apart.
+- **Touch controls (phones and tablets):** swipe left/right to change lane, up to jump, down to duck; tap ✋ SMASH to smash crates and 💪 PUMP fast in a chase. Choose "No camera? Play with touch controls" when setting up a player; the tutorial teaches the swipes.
 - **Every row leaves a sidestep lane.** Jumps, ducks and smashes earn bonus points, but you can always step around. Warnings appear about 2.5 s ahead.
 - **Cane carts** (wooden carts loaded with cut sugarcane) are lane blocks: move around them. They can't be smashed.
 - **Missions and stars:** one mission per stop (Silay 12 coins · Talisay 2 clean moves · Bacolod 8 golden mangoes · Murcia 12 coins · Ma-ao no hits on the farm bridge · Bago 16 coins on the long bridge · Valladolid 30 arm pumps · La Carlota outrun the carabao · La Castellana smash 3 crates · night bridge no hits). Each stop scores up to 3 stars, 30 in all.

@@ -86,9 +86,9 @@ const ROUTE = (() => {
   /* ---------------- Stride Run V4: the expanded six-minute route (Update_Stride_Run_V4.md) ---------------- */
   // virtual km: a compressed virtual route, shown on the road signs (workout distance comes from the game)
   const STAGES4 = [
-    { key: 'silay', name: 'Silay', light: 'Sunrise', sub: 'Heritage houses and San Diego Pro-Cathedral', t0: 0, km: 0 },
-    { key: 'talisay', name: 'Talisay', light: 'Morning', sub: 'The Ruins across the tubo', t0: 26, km: 6 },
-    { key: 'bacolod', name: 'Bacolod', light: 'Midday', sub: 'Plaza, inasal, MassKara and the Capitol Lagoon', t0: 48, km: 14 },
+    { key: 'silay', name: 'Silay', light: 'Sunrise', sub: 'The plaza and San Diego Pro-Cathedral', t0: 0, km: 0 },
+    { key: 'talisay', name: 'Talisay', light: 'Morning', sub: 'Talisay City, then The Ruins across the tubo', t0: 24, km: 6 },
+    { key: 'bacolod', name: 'Bacolod', light: 'Midday', sub: 'Capitol Lagoon, the plaza, San Sebastian and MassKara', t0: 46, km: 14 },
     { key: 'murcia', name: 'Murcia', light: 'Midday', sub: 'Market street and green foothills', t0: 91, km: 29 },
     { key: 'maao', name: 'Ma-ao', light: 'Afternoon', sub: 'Rice paddies of Bago City', t0: 115, km: 41 },
     { key: 'bago', name: 'Bago City', light: 'Afternoon', sub: 'The town, then the long Bago bridge', t0: 141, km: 49 },
@@ -100,7 +100,7 @@ const ROUTE = (() => {
   ];
   const ASSETS4 = {
     silay: ['silay_house', 'banderitas', 'cathedral_silay', 'pothole', 'cut_cane', 'carabao_chase'], talisay: ['talisay_ruins', 'cut_cane'],
-    bacolod: ['bacolod_bandstand', 'church_bacolod', 'inasal_stall', 'masskara_dancer', 'capitol_lagoon', 'banderitas'], murcia: ['produce_stall'],
+    bacolod: ['capitol_lagoon', 'bacolod_bandstand', 'church_bacolod', 'inasal_stall', 'masskara_dancer', 'banderitas'], murcia: ['produce_stall'],
     maao: ['bridge_intact', 'bridge_gap', 'carabao_roadside', 'carabao_calf'], bago: ['coastal_house'], valladolid: ['coastal_house', 'seawall_post'],
     lacarlota: ['locomotive', 'la_carlota_plaza', 'pothole', 'banderitas'], lacastellana: ['produce_stall'], foothills: ['firefly', 'bridge_intact', 'bridge_gap'],
     canlaon: ['produce_stall', 'banderitas'],
@@ -108,18 +108,21 @@ const ROUTE = (() => {
   // stretches kept clear of obstacles: the start, the cathedral view, the parade and lagoon, Bago town + the long bridge
   // + the coast (24 s+), the La Carlota square, Mandayao Falls + the cross + the Kanlaon reveal, the last 15 s
   const CLEAR4 = [[0, 6], [352, 360]];                                                    // only the start and the finish line are clear
-  const SCENIC4 = [[19, 26], [64, 91], [145, 200], [236, 244], [258, 305], [344, 352]];  // views: lighter rows (single obstacles, wider gaps), still a challenge
-  const OBST4 = [{ t: 13, ob: 'pothole', lane: 1 }, { t: 36, ob: 'cutcane', lane: 0 }, { t: 54, ob: 'barricade', lane: -1 }, { t: 59, ob: 'barricade', lane: 1 }, { t: 231, ob: 'pothole', lane: -1 }];
+  const SCENIC4 = [[145, 200], [236, 244], [258, 305], [344, 352]];
+  const FEST4 = [64, 80];                                                                // the MassKara blocks: running lanes kept clear (coins and mangoes only)  // views: lighter rows (single obstacles, wider gaps), still a challenge
+  const OBST4 = [{ t: 17, ob: 'pothole', lane: 1 }, { t: 33, ob: 'cutcane', lane: 0 }, { t: 54, ob: 'barricade', lane: -1 }, { t: 59, ob: 'barricade', lane: 1 }, { t: 231, ob: 'pothole', lane: -1 }];
   const BRIDGES4 = [{ c: 133, len: 9, gap: 0, kind: 'farm' }, { c: 325, len: 11, gap: -1, kind: 'timber' }];
+  // opening landmarks (left/right as the runner looks forward: x < 0 is left)
   const LANDS4 = [
-    { t: 22, key: 'cathedral_silay', x: 6.4, w: 6.4 }, { t: 42, key: 'talisay_ruins', x: -7.4, w: 7.2 },
-    { t: 58, key: 'bacolod_bandstand', x: 3.9, w: 3.5 }, { t: 61, key: 'church_bacolod', x: 8.4, w: 5.8 },
-    { t: 67, key: 'inasal_stall', x: -3.1, w: 2.7 }, { t: 72, key: 'masskara_dancer', x: 2.6, w: 1.2 }, { t: 77, key: 'masskara_dancer', x: -2.7, w: 1.15, flip: true },
-    { t: 87, key: 'capitol_lagoon', x: -9.2, w: 9.5 }, { t: 98, key: 'produce_stall', x: 3.0, w: 2.4 }, { t: 106, key: 'produce_stall', x: 3.0, w: 2.4 },
+    { t: 4.2, key: 'cathedral_silay', x: 4.9, w: 5.4 },                                       // San Diego Pro-Cathedral, right, behind Silay plaza
+    { t: 41.2, key: 'talisay_ruins', x: -5.6, w: 6.4, pl: true },                                       // The Ruins, left, across its lawn
+    { t: 59.2, key: 'bacolod_bandstand', x: 4.3, w: 3.4 },                                    // Bacolod Public Plaza bandstand, right
+    { t: 62.6, key: 'church_bacolod', x: -5.0, w: 5.2 },                                      // San Sebastian Cathedral, left
+    { t: 98, key: 'produce_stall', x: 3.0, w: 2.4 }, { t: 106, key: 'produce_stall', x: 3.0, w: 2.4 },
     { t: 221, key: 'locomotive', x: -3.9, w: 4.4 }, { t: 240, key: 'la_carlota_plaza', x: 4.5, w: 4.6 }, { t: 252, key: 'produce_stall', x: 3.0, w: 2.4 },
     { t: 348, key: 'produce_stall', x: 3.05, w: 2.5 }, { t: 351, key: 'produce_stall', x: -3.05, w: 2.5 }, { t: 354, key: 'produce_stall', x: 3.05, w: 2.5 },
   ];
-  const FLAGS4 = [9, 68, 74, 80, 239, 358];
+  const FLAGS4 = [2.5, 65, 68, 71, 74, 77, 239, 358];
   const MISSIONS4 = {
     silay: { text: 'Collect 12 coins', stat: 'coins', n: 12 }, talisay: { text: 'Make 2 clean moves', stat: 'clears', n: 2 },
     bacolod: { text: 'Collect 8 golden mangoes', stat: 'mangoes', n: 8 }, murcia: { text: 'Collect 12 coins at the market', stat: 'coins', n: 12 },
@@ -147,7 +150,7 @@ const ROUTE = (() => {
   ];
   // the build-up: pace multiplier over the route (gentle start, brisk by La Carlota, fastest in the foothills,
   // easing for the long bridge, the coast and the finish) — about +45 % at its peak
-  const MULT4 = [[0, 1], [26, 1.05], [48, 1.1], [91, 1.2], [115, 1.25], [141, 1.3], [148, 1.14], [166, 1.14], [200, 1.18], [214, 1.32], [244, 1.36], [260, 1.25], [305, 1.38], [335, 1.45], [345, 1.2], [360, 1.0]];
+  const MULT4 = [[0, 1], [24, 1.05], [46, 1.1], [91, 1.2], [115, 1.25], [141, 1.3], [148, 1.14], [166, 1.14], [200, 1.18], [214, 1.32], [244, 1.36], [260, 1.25], [305, 1.38], [335, 1.45], [345, 1.2], [360, 1.0]];
   if (ED4) { STAGES = STAGES4; ASSETS = ASSETS4; CLEAR = CLEAR4; OBST = OBST4; BRIDGES = BRIDGES4; LANDS = LANDS4; FLAGS = FLAGS4; MISSIONS = MISSIONS4; CHASE_T = CHASE_T4; GEM_T = GEM_T4; LIGHT = LIGHT4; }
   STAGES.forEach((s, i) => { s.t1 = i + 1 < STAGES.length ? STAGES[i + 1].t0 : LEN; });
   STOPS = STAGES.filter(s => !s.notStop).map(s => s.name);
@@ -217,10 +220,22 @@ const ROUTE = (() => {
   }
 
   function zone4(t) {
-    if (t < 17) return { veg: 'town', walk: true, houses: true, lamps: true };
-    if (t < 26) return { veg: 'plaza', walk: true, lamps: true };
-    if (t < 48) return { veg: 'cane', cane: 1.25, gap: t > 36 && t < 47 ? -1 : 0, fence: true };
-    if (t < 91) return { veg: 'city', walk: true, lamps: true, waterL: t > 80, crowd: t > 66 && t < 80 };
+    // Silay: the plaza (right) with the cathedral, heritage houses left; a tree-lined road; then cane both sides
+    if (t < 6) return { veg: 'town', walk: true, lamps: true, houses: true, houseSide: -1, silayPlaza: true };
+    if (t < 13) return { veg: 'forest', dense: true, mature: true };
+    if (t < 24) return { veg: 'cane', cane: 1.2, fence: true };
+    // Talisay: cane gives way to Talisay City proper, cane again, then a gap on the left shows The Ruins across its lawn
+    if (t < 31) return { veg: 'town', walk: true, lamps: true, shops: 1, shopSign: 'TALISAY CITY' };
+    if (t < 35) return { veg: 'cane', cane: 1.2, fence: true };
+    if (t < 46) return { veg: 'cane', cane: 1.2, gap: t > 36.5 && t < 45 ? -1 : 0, ruinsLawn: t > 36.5 && t < 45, fence: t < 36.5 || t > 45 };
+    // Bacolod: Capitol Park and Lagoon (right), the plaza and bandstand, San Sebastian, then the MassKara blocks
+    if (t < 57) return { veg: 'city', walkL: true, park: true, shopsL: 0.7 };
+    if (t < 64) return { veg: 'city', walk: true, lamps: true, plazaR: t < 61.5, shopsL: 0.5 };
+    if (t < 80) return { veg: 'city', walk: true, lamps: true, crowd: true, fest: true };
+    // leaving Bacolod: buildings fall away, a distinct stretch of cane, then roadside shops build into the Murcia market
+    if (t < 82.5) return { veg: 'town', walk: true, lamps: true, shops: 0.35 };
+    if (t < 88) return { veg: 'cane', cane: 1.2, fence: true };
+    if (t < 91) return { veg: 'cane', cane: 1.1, caneShift: 2.8, walk: true, shops: (t - 88) / 3 * 0.8 + 0.15 };
     if (t < 115) return { veg: 'market', walk: true, lamps: true, cane: 1.1, caneShift: 2.8, market: true };
     if (t < 141) return { veg: 'paddy', canal: true, fence: true, tufts: true };
     if (t < RIVER[0]) return { veg: 'town', walk: true, lamps: true, coastal: true };
@@ -402,7 +417,8 @@ const ROUTE = (() => {
       if (g.chase && g.chase.ph !== 'end') spawnChaseRow(ZS);
       else if (ED4) {
         const scenic = SCENIC4.some(([a, b]) => tArr > a && tArr < b);
-        if (quiet(tArr)) { if (tArr > 1.5) quietRow(tArr); }                 // start, finish, gem rows, bridge gaps: coins and mangoes only
+        if (tArr > FEST4[0] && tArr < FEST4[1]) { const n = (S.fn = (S.fn || 0) + 1); spawnRow4(ZS, n % 2 ? 'mangoTrail' : 'paceLine', [0, -1, 0, 1][n % 4]); }   // MassKara: lanes clear, mangoes for the mission
+        else if (quiet(tArr)) { if (tArr > 1.5) quietRow(tArr); }                 // start, finish, gem rows, bridge gaps: coins and mangoes only
         else if (scenic) {                                                    // the views still have obstacles, just lighter and further apart
           S.gen *= 1.35;
           if (tArr > 64 && tArr < 86) spawnRow4(ZS, ['mangoTrail', 'mangoArc', pickLight(tArr)][(S.ln = (S.ln || 0) + 1) % 3]);   // Bacolod parade (mango mission)
@@ -622,6 +638,15 @@ const ROUTE = (() => {
     ctx.font = `${Math.max(7, u * 0.24)}px 'Lilita One', sans-serif`; ctx.fillText(title, p.x, p.y - h + u * (sub ? 0.25 : 0.16));
   }
   // bridge lamp on the median: pole and an arm reaching over the carriageway
+  let capImg = null;
+  function capitol(z, x) {
+    const im = img('capitol_lagoon'); if (!im) return;
+    if (!capImg || capImg.src0 !== im) {                // crop: building, steps and garden, without the painted pond
+      const c = document.createElement('canvas'), hh = Math.round(im.naturalHeight * 0.6); c.width = im.naturalWidth; c.height = hh;
+      c.getContext('2d').drawImage(im, 0, 0, im.naturalWidth, hh, 0, 0, im.naturalWidth, hh); c.naturalWidth = c.width; c.naturalHeight = c.height; c.src0 = im; capImg = c;
+    }
+    blitImg(capImg, project(z, x), 7.6, false);
+  }
   function bridgeLamp(z) {
     const p = project(z, -1.86), top = project(z, -1.86, 2.4), arm = project(z, -1.2, 2.35), u = p.u;
     ctx.strokeStyle = '#9aa3a8'; ctx.lineWidth = Math.max(1, u * 0.05); ctx.lineCap = 'round';
@@ -653,7 +678,49 @@ const ROUTE = (() => {
     ctx.lineTo(x1, HZ + 2); ctx.fill(); ctx.restore();
   }
   // the long Bago bridge (deck, median, parapets, brown river) and the Valladolid sea + seawall, all ground-level strips
+  // Capitol Park and Lagoon: one rectangular pond on the right, its near edge, far bank and corners laid on the ground
+  const POND = { t: 48.6, len: 17, x0: 3.45, x1: 9.2 };
+  // phone camera: the park, the pond and The Ruins are pulled in much closer to the road so they fit the narrow view
+  const PL = (x) => (narrow() && Math.abs(x) > 2 ? Math.sign(x) * (2 + (Math.abs(x) - 2) * 0.5) : x);
+  function opening4(travel) {
+    const L = (x) => lat(x);
+    // Silay Public Plaza (right): paving with lawn beds, a low white kerb along the sidewalk
+    for (const [a, b] of ranges(travel, Z => Z.silayPlaza)) {
+      qd(L(3.4), L(16), a, b + 0.05, '#dccfb4');
+      for (let wz = Math.ceil((travel + a) / 7) * 7; wz < travel + b; wz += 7) { const z = wz - travel; qd(L(4.2), L(6.6), z, Math.min(z + 4.6, b), '#7fbf55'); qd(L(8.0), L(11.0), z + 1, Math.min(z + 5.2, b), '#7fbf55'); }
+      wall(3.42, a, b, 0, 0.12, '#f4f1ea');
+    }
+    // Bacolod Public Plaza (right)
+    for (const [a, b] of ranges(travel, Z => Z.plazaR)) {
+      qd(L(3.4), L(16), a, b + 0.05, '#d8ccb0');
+      for (let wz = Math.ceil((travel + a) / 6) * 6; wz < travel + b; wz += 6) { const z = wz - travel; qd(L(6.2), L(9.5), z, Math.min(z + 4, b), '#80c259'); }
+    }
+    // The Ruins' lawn (left), mown in stripes, where the cane opens
+    for (const [a, b] of ranges(travel, Z => Z.ruinsLawn)) {
+      qd(-L(40), -2.2, a, b + 0.05, '#8ccd62');
+      for (let wz = Math.ceil((travel + a) / 3) * 3; wz < travel + b; wz += 3) { const z = wz - travel; qd(-L(40), -2.3, z, Math.min(z + 1.5, b), '#97d46c'); }
+      qd(-PL(4.6), -PL(3.9), a, b, '#d9c9a3');                                // a gravel path toward the mansion
+    }
+    // Capitol Park: verge, lawn, a walking path, lawn, then the lagoon with a stone kerb, lawn all round, the Capitol beyond
+    for (const [a, b] of ranges(travel, Z => Z.park)) {
+      qd(1.86, 60, a, b + 0.05, '#86c75c');
+      const p0 = narrow() ? 2.0 : 2.45, p1 = narrow() ? 2.3 : 3.0;
+      qd(p0, p1, a, b, '#c9a27a'); qd(p0, p0 + 0.04, a, b, '#b48a62'); qd(p1 - 0.04, p1, a, b, '#b48a62');   // brick path, edged
+    }
+    const zn = wzOf(POND.t) - travel, zf = zn + POND.len;
+    if (zf > ZN && zn < 160) {
+      const x0 = PL(POND.x0), x1 = PL(POND.x1), k = 0.16;
+      qd(x0 - k, x1 + k, zn - k * 2, zf + k * 2, '#e9e3d4');                 // kerb (all four sides)
+      qd(x0, x1, zn, zf, '#2f8fae');                                         // water, deeper near the middle
+      qd(x0, x1, zn + POND.len * 0.55, zf, '#47a6c2'); qd(x0, x1, zf - 3, zf, '#6dbfd4');   // sky reflected toward the far bank
+      for (let i = 1; i < 6; i++) { const zz = zn + i * POND.len / 6; qd(x0 + 0.3, x0 + 0.3 + (x1 - x0) * (0.25 + hash(i) * 0.4), zz, zz + 0.18, 'rgba(255,255,255,.28)'); }
+      wall(x0 - k, zn - k * 2, zf + k * 2, 0, 0.1, '#d9d2c2'); wall(x1 + k, zn - k * 2, zf + k * 2, 0, 0.1, '#d9d2c2');
+      // the far bank's kerb face, toward the runner
+      { const A = project(zf + k * 2, x0 - k), B = project(zf + k * 2, x1 + k), C = project(zf + k * 2, x1 + k, 0.1), D = project(zf + k * 2, x0 - k, 0.1); ctx.fillStyle = '#d2cbbb'; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.lineTo(D.x, D.y); ctx.fill(); }
+    }
+  }
   function fields4(travel) {
+    opening4(travel);
     for (const [a, b] of ranges(travel, Z => Z.river)) {
       qd(-60, -1.75, a, b + 0.05, '#2c8c96'); qd(1.75, 60, a, b + 0.05, '#2c8c96');                       // the Bago river: clear blue-green, paler with distance
       qd(-60, -1.75, Math.max(a, 30), b + 0.05, '#4aa7ad'); qd(1.75, 60, Math.max(a, 30), b + 0.05, '#4aa7ad');
@@ -728,15 +795,15 @@ const ROUTE = (() => {
     // grid-based decor from the zone at each world position
     for (let wz = Math.ceil((travel - 3) / 8.5) * 8.5; wz < travel + 90; wz += 8.5) {
       const Z = zoneAt(wz), z = wz - travel, i = Math.round(wz / 8.5);
-      if (Z.houses && img('silay_house')) for (const s of [-1, 1]) { if (ED4 && hash(i * 3.7 + s) < 0.22) continue; const zz = z + (s > 0 ? 4.2 : 0) + (ED4 ? (hash(i * 5.1 + s) - 0.5) * 3 : 0); push(zz, () => blitImg(img('silay_house'), project(zz, s * lat(3.15 + (ED4 ? hash(i + s) * 0.5 : 0))), narrow() ? 2.6 : 3.2, s < 0)); }
-      if (Z.lamps) for (const s of [-1, 1]) { const zz = z + (s > 0 ? 2 : 6); if (!Z.houses || true) push(zz, () => lamp(zz, s * 2.3)); }
+      if (Z.houses && img('silay_house')) for (const s of [-1, 1]) { if (Z.houseSide && s !== Z.houseSide) continue; if (ED4 && hash(i * 3.7 + s) < 0.22) continue; const zz = z + (s > 0 ? 4.2 : 0) + (ED4 ? (hash(i * 5.1 + s) - 0.5) * 3 : 0); push(zz, () => blitImg(img('silay_house'), project(zz, s * lat(3.15 + (ED4 ? hash(i + s) * 0.5 : 0))), narrow() ? 2.6 : 3.2, s < 0)); }
+      if (Z.lamps && !(Z.silayPlaza)) for (const s of [-1, 1]) { const zz = z + (s > 0 ? 2 : 6); if (!Z.houses || true) push(zz, () => lamp(zz, s * 2.3)); }
       if (Z.veg === 'paddy' && hash(i * 1.7) > 0.45) { const s = hash(i * 2.3) > 0.5 ? 1 : -1, zz = z + 5; push(zz, () => NEGROS.tree(project(zz, s * 3.2), 1.15, s > 0)); }
-      if (Z.veg === 'city' && hash(i * 4.1) > 0.4) { const s = hash(i * 1.1) > 0.5 ? 1 : -1, zz = z + 3; push(zz, () => NEGROS.tree(project(zz, s * lat(3.6)), 0.9, s > 0)); }
+      if (Z.veg === 'city' && !Z.park && !Z.fest && !Z.plazaR && hash(i * 4.1) > 0.4) { const s = hash(i * 1.1) > 0.5 ? 1 : -1, zz = z + 3; push(zz, () => NEGROS.tree(project(zz, s * lat(3.6)), 0.9, s > 0)); }
     }
     for (let wz = Math.ceil((travel - 3) / 2.4) * 2.4; wz < travel + 80; wz += 2.4) {   // foothill forest: tall trees close on both verges
       const Z = zoneAt(wz); if (Z.veg !== 'forest') continue;
       const i = Math.round(wz / 2.4), z = wz - travel;
-      for (const s of [-1, 1]) { const h = hash(i * 3.3 + s); if (!Z.dense && h < 0.55) continue; if (Z.gapR && s > 0) continue; const zz = z + h * 1.2; push(zz, () => NEGROS.tree(project(zz, s * (2.55 + h * 1.4)), 1.05 + h * 0.5, s > 0)); }
+      for (const s of [-1, 1]) { const h = hash(i * 3.3 + s); if (!Z.dense && h < 0.55) continue; if (Z.gapR && s > 0) continue; const zz = z + h * 1.2; push(zz, () => NEGROS.tree(project(zz, s * (2.55 + h * 1.4)), (Z.mature ? 1.35 : 1.05) + h * 0.5, s > 0)); }
     }
     for (let wz = Math.ceil((travel - 2) / 1.9) * 1.9; wz < travel + 50; wz += 1.9) {   // festival spectators on the sidewalks
       const Z = zoneAt(wz); if (!Z.crowd) continue;
@@ -745,7 +812,7 @@ const ROUTE = (() => {
     }
     for (const L of LANDS) {
       const z = wzOf(L.t) - travel, im = img(L.key); if (!im) continue;
-      push(z, () => blitImg(im, project(z, lat(L.x)), L.w * (narrow() && Math.abs(L.x) > 5 ? 0.8 : 1), L.flip));
+      push(z, () => blitImg(im, project(z, L.pl ? PL(L.x) : lat(L.x)), L.w * (narrow() && Math.abs(L.x) > 5 ? 0.8 : 1), L.flip));
     }
     for (const f of FLAGS) { const z = wzOf(f) - travel; push(z, () => flags(z)); }
     if (!ED4) {
@@ -777,6 +844,27 @@ const ROUTE = (() => {
     for (let wz = Math.ceil((travel - 3) / 12) * 12; wz < travel + 90; wz += 12) { const Z = zoneAt(wz); if (Z.river) { const z = wz - travel; push(z, () => bridgeLamp(z)); } }
     // the bridge ends: abutment blocks where the parapets stop
     if (RIVER) for (const tt of RIVER) { const z = wzOf(tt) - travel; push(z, () => { for (const x of [1.72, -5.35]) { const p = project(z, x), q = project(z, x, 0.7), u = p.u; ctx.fillStyle = '#cfc8b8'; ctx.fillRect(p.x - u * 0.16, q.y, u * 0.32, p.y - q.y); } }); }
+    // the opening: plaza trees, the shop rows of Talisay and the Murcia approach, the park's trees and the Capitol, the MassKara blocks
+    for (let wz = Math.ceil((travel - 3) / 5) * 5; wz < travel + 90; wz += 5) {
+      const Z = zoneAt(wz), z = wz - travel, i = Math.round(wz / 5);
+      if (Z.silayPlaza && i % 2 === 0) { const zz = z + 2; push(zz, () => NEGROS.tree(project(zz, lat(12.5)), 1.2, true)); }
+      if (Z.plazaR && i % 2) { const zz = z + 1; push(zz, () => NEGROS.tree(project(zz, lat(10.5)), 1.1, true)); }
+      if (Z.shops || Z.shopsL) for (const sd of [-1, 1]) {
+        const pr = sd < 0 ? (Z.shops || Z.shopsL) : (Z.shops || 0); if (hash(i * 3.9 + sd * 7) > pr) continue;
+        push(z, () => shopfront(z, lat(sd * 3.7), i + (sd > 0 ? 50 : 0), Z.shopSign && i % 3 === (sd > 0 ? 1 : 0) ? Z.shopSign : ''));
+      }
+      if (Z.fest) for (const sd of [-1, 1]) {
+        const alt = (i + (sd > 0 ? 1 : 0)) % 2, zz = z + (sd > 0 ? 2.5 : 0);
+        if (alt && img('inasal_stall')) push(zz, () => blitImg(img('inasal_stall'), project(zz, lat(sd * 3.25)), 2.5, sd > 0));
+        else if (img('masskara_dancer')) push(zz, () => blitImg(img('masskara_dancer'), project(zz, lat(sd * 2.55)), 1.15, (sd > 0) !== (hash(i) > 0.5)));
+      }
+    }
+    // Capitol Park: trees around the park (clear of the view across the water), the Provincial Capitol beyond the far bank
+    { const zn = wzOf(POND.t) - travel, zf = zn + POND.len;
+      for (const [dz, x] of [[-22, 3.6], [-16, 6.0], [4, 11.2], [12, 11.4], [POND.len + 3, 3.6], [POND.len + 4.5, 11.0], [POND.len + 9, 3.4], [POND.len + 13, 11.6], [POND.len + 16, 4.2]]) {
+        const zz = zn + dz; push(zz, () => NEGROS.tree(project(zz, PL(x)), narrow() ? 0.8 : 1.05, x > 6));
+      }
+      const zc = zf + 7; push(zc, () => capitol(zc, PL(6.4))); }
     // landmarks drawn by the game
     { const z = wzOf(124) - travel; push(z, () => carabaoPair(z, lat(-3.3))); }
     { const z = wzOf(271) - travel; push(z, () => falls(z, lat(6.2))); }
@@ -787,7 +875,7 @@ const ROUTE = (() => {
     STAGES.forEach((st, i) => {
       if (i === 0) return;
       const z0 = wzOf(st.t0 + 1) - travel;
-      if (!st.notStop && st.key !== 'canlaon') push(z0, () => roadSign(z0, 2.5, [[st.name.toUpperCase(), 0.22], [st.key === 'maao' ? 'Bago City' : 'Negros Occidental', 0.12]], '#ffffff', '#1d3557', 1.55));
+      if (!st.notStop && st.key !== 'canlaon') push(z0, () => roadSign(z0, st.key === 'bacolod' ? -2.5 : 2.5, [[st.name.toUpperCase(), 0.22], [st.key === 'maao' ? 'Bago City' : 'Negros Occidental', 0.12]], '#ffffff', '#1d3557', 1.55));
       const prev = STAGES[i - 1], zd = wzOf(prev.t0 + (st.t0 - prev.t0) * 0.45) - travel, fin = STAGES[STAGES.length - 1];
       push(zd, () => roadSign(zd, -2.5, [[`${st.name}  ${Math.max(1, st.km - prev.km)} km`, 0.15], [`Canlaon City  ${fin.km - prev.km} km`, 0.13]], '#1f7a3f', '#ffffff', 1.9));
     });
