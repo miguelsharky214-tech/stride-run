@@ -314,10 +314,25 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 #mGfx{background:#f2b52b;color:#3a2600}
 .preview #modeCards,.preview #boardMode,.preview #gemHint,.preview #mCoupon{display:none!important}
 @media (max-aspect-ratio: 9/10), (max-width: 640px) { .gfxbtn{top:calc(1vh + 52px);font-size:12px} }
+/* touch controls (V4, phones and tablets) */
+.tpadwrap{position:fixed;inset:0;pointer-events:none;z-index:60;font-weight:900;color:#fff}
+.tpad{position:absolute;bottom:calc(3vh + env(safe-area-inset-bottom));display:flex;gap:.6em;pointer-events:none}
+.tpad.l{left:3vw}.tpad.r{right:3vw;bottom:calc(9vh + env(safe-area-inset-bottom))}
+.tbtn{pointer-events:auto;touch-action:manipulation;width:4.6em;height:4.6em;border-radius:50%;border:.18em solid rgba(255,255,255,.85);background:rgba(22,34,30,.5);color:#fff;font:900 .95em 'Lilita One',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;-webkit-user-select:none;user-select:none}
+.tbtn b{font-size:1.5em}.tbtn:active,.tbtn.lit{background:rgba(255,176,32,.85);transform:scale(.94)}
+.tbtn.pulse{animation:tpulse .6s ease-in-out infinite alternate;border-color:#ffb020}
+@keyframes tpulse{from{box-shadow:0 0 0 0 rgba(255,176,32,.7)}to{box-shadow:0 0 0 .7em rgba(255,176,32,0)}}
+.thelp{position:absolute;left:50%;bottom:24vh;transform:translateX(-50%);background:rgba(22,34,30,.72);border-radius:.8em;padding:.5em .9em;font-size:.85em;text-align:center;white-space:nowrap;transition:opacity .6s}
+body.touchui #game,body.tgest,body.tgest *{touch-action:none}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<div class="tpadwrap" id="tpadWrap">
+  <div class="tpad l" id="tpadL" hidden><button class="tbtn" id="tSmash" aria-label="Hands up: smash crates"><b>✋</b>SMASH</button></div>
+  <div class="tpad r" id="tpadR" hidden><button class="tbtn" id="tPump" aria-label="Pump arms: tap fast"><b>💪</b>PUMP</button></div>
+  <div class="thelp" id="tHelp" hidden>Swipe ← → change lane · ↑ jump · ↓ duck<br>Tap ✋ to smash · tap 💪 fast to pump</div>
+</div>
 
 <div class="hud" id="hud" hidden>
   <div class="tl"><div class="score" id="hScore">0</div><div class="sub"><span id="hBest">Best 0</span> · <span id="hCoins">● 0</span> · <span class="gems" id="hGems" title="Hidden iWarehouse gems">◆ 0/5</span></div><div class="combo" id="hCombo" hidden></div></div>
@@ -631,6 +646,7 @@ const MODES = { endless: { label: 'Endless', secs: 0 }, w2: { label: '2-min work
 const PREVIEW = window.SR_PREVIEW === 'negros' ? 'negros' : null;   // negros.html: the 90-second Negros route preview
 const P3D = window.SR_PREVIEW === '3d';
 const V4 = window.SR_EDITION === 'v4';                                // /v4/: the Negros edition — painted look everywhere, the 6-minute run first, more challenges                               // 3d.html: the 3D renderer prototype (2D/3D switch)
+const TOUCH = V4 && ((window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0);   // phones/tablets: swipe + buttons
 MODES.route = { label: 'Negros Heritage Run', secs: 360, route: true };     // six-minute virtual route, Silay to Canlaon City
 MODES.negros = { label: V4 ? 'Quick Negros route' : 'Negros preview', secs: 90, route: true };   // the same route and light, four times faster
 const M_PER_UNIT = 0.6;              // world units → metres shown to players
@@ -1142,6 +1158,44 @@ addEventListener('keydown', (e) => {
   else if (k === 'Escape' && state !== 'lobby') toLobby();
   else if (k === 'Escape' && state === 'lobby' && me && scene !== 'menu' && scene !== 'boot' && !setupNew) show('menu');
 });
+/* ---- touch controls (V4): swipe to move, buttons to smash and pump ---- */
+if (TOUCH) {
+  document.body.classList.add('touchui');
+  const nc = document.getElementById('noCam'); if (nc) nc.textContent = 'No camera? Play with touch controls';
+  let sw = null, duckT = null, helpT = null;
+  const live = () => (state === 'play' && !paused) || (state === 'lobby' && scene === 'tutorial');
+  const flash = (el) => { el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 120); };
+  addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || !live() || (e.target.closest && e.target.closest('button, a, input, summary, .pause, #pauseMenu, #over'))) return;
+    sw = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, done: false };
+  }, { passive: true });
+  addEventListener('pointermove', (e) => {
+    if (!sw || e.pointerId !== sw.id || sw.done) return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y, th = Math.max(28, Math.min(innerWidth, innerHeight) * 0.06);
+    if (Math.abs(dx) < th && Math.abs(dy) < th) return;
+    sw.done = true;                                                          // one move per swipe, as soon as it is clear
+    if (Math.abs(dx) > Math.abs(dy)) input({ type: 'step', dir: dx < 0 ? -1 : 1 });
+    else if (dy < 0) input({ type: 'jump' });
+    else { input({ type: 'duck', on: true }); clearTimeout(duckT); duckT = setTimeout(() => input({ type: 'duck', on: false }), 650); }
+  }, { passive: true });
+  addEventListener('pointerup', (e) => { if (sw && e.pointerId === sw.id) sw = null; }, { passive: true });
+  addEventListener('pointercancel', () => { sw = null; }, { passive: true });
+  const smash = $('tSmash'), pump = $('tPump');
+  smash.addEventListener('pointerdown', (e) => { e.preventDefault(); flash(smash); input({ type: 'hands' }); });
+  pump.addEventListener('pointerdown', (e) => { e.preventDefault(); flash(pump); input({ type: 'pump' }); });
+  for (const b of [smash, pump]) b.addEventListener('click', (e) => e.preventDefault());
+  // show the pad while playing; pulse PUMP when arm pumps matter (a chase, or a pump mission)
+  setInterval(() => {
+    const on = (state === 'play' && !$('hud').hidden && !paused) || (state === 'lobby' && scene === 'tutorial' && tut && tut.i >= 0 && !tut.done);
+    document.body.classList.toggle('tgest', live());
+    $('tpadL').hidden = $('tpadR').hidden = !on;
+    if (on && (g || state === 'lobby')) {
+      pump.classList.toggle('pulse', state === 'play' ? !!(g && g.chase) || /pump/i.test($('hMission').textContent || '') : !!(tut && tut.list[tut.i] && tut.list[tut.i].k === 'pump'));
+      smash.classList.toggle('pulse', state === 'lobby' && !!(tut && tut.list[tut.i] && tut.list[tut.i].k === 'hands'));
+      if (state === 'play' && g.t < 0.5 && !helpT) { $('tHelp').hidden = false; $('tHelp').style.opacity = 1; helpT = setTimeout(() => { $('tHelp').style.opacity = 0; setTimeout(() => { $('tHelp').hidden = true; helpT = null; }, 700); }, 6000); }
+    }
+  }, 200);
+}
 addEventListener('keyup', (e) => { if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') input({ type: 'duck', on: false }); });
 
 function showPause(text) { $('pauseWrap').hidden = !text; $('pauseText').textContent = text; }
@@ -1429,7 +1483,8 @@ const TUT = () => opts.seated ? [
   { k: 'hands', fig: 'up', title: 'Hands up!', text: 'Both hands above your head. This smashes crates, and starts the game.', key: '<kbd>H</kbd>', need: 1 },
   { k: 'pump', fig: 'pump', title: 'Pump your arms', text: 'Swing your arms fast, like a sprinter (elbows bent, hands up to your chin and back). When a carabao chases you, this makes you run faster.', key: 'press <kbd>J</kbd> and <kbd>K</kbd> in turn', need: 6 },
   { k: 'stride', fig: 'march', title: 'March in place', text: 'Lift your knees and swing your arms. Used by "March to run".', key: 'press <kbd>R</kbd> 6 times', need: 6 },
-];
+].filter(s => !(TOUCH && !camStatus && s.k === 'stride'));    // touch only: marching needs a camera
+const TOUCH_KEY = { jump: 'Swipe up ↑', duck: 'Swipe down ↓', left: 'Swipe left ←', right: 'Swipe right →', hands: 'Tap the ✋ SMASH button', pump: 'Tap the 💪 PUMP button fast' };
 let tut = null;
 function enterTutorial() {
   tut = { list: TUT(), i: -1, n: 0, done: false, busy: false };
@@ -1448,7 +1503,7 @@ function renderTutStep() {
   $('tutCount').textContent = `Move ${tut.i + 1} of ${tut.list.length}`;
   $('tutTitle').textContent = s.title; $('tutText').textContent = s.text;
   $('tutFig').innerHTML = figureSVG(s.fig);
-  $('tutKey').innerHTML = camStatus ? 'Keyboard: ' + s.key : 'No camera: ' + s.key;
+  $('tutKey').innerHTML = TOUCH && !camStatus && TOUCH_KEY[s.k] ? 'Touch: ' + TOUCH_KEY[s.k] : camStatus ? 'Keyboard: ' + s.key : 'No camera: ' + s.key;
   $('tutProg').textContent = s.need > 1 ? `${tut.n} / ${s.need}` : '';
   $('tutList').innerHTML = tut.list.map((x, i) => `<li class="${i < tut.i ? 'done' : i === tut.i ? 'now' : ''}">${i < tut.i ? '✓ ' : ''}${esc(x.title)}</li>`).join('');
 }
@@ -2400,7 +2455,7 @@ function updateGame(dt) {
 }
 function updateTrackChip() {
   const el = $('hSrc'), src = phone ? 'Phone camera' : webcam ? 'Laptop camera' : '';
-  let t = camStatus ? src + (camStatus === 'ready' ? ' · tracking' : ' · looking for you') : 'Keyboard';
+  let t = camStatus ? src + (camStatus === 'ready' ? ' · tracking' : ' · looking for you') : (TOUCH ? 'Touch' : 'Keyboard');
   if (webcam && webcam.lowLight) t += ' · low light';
   $('hSrcText').textContent = t;
   el.className = 'src ' + (!camStatus ? 'off' : camStatus === 'ready' && !(webcam && webcam.lowLight) ? '' : 'warn');
@@ -2626,8 +2681,8 @@ function drawLabel(r) {
   const p = project(r.z, 0, 1.35), size = Math.min(H * (r.big ? 0.065 : 0.05), Math.max(14, p.u * (r.big ? 0.3 : 0.22)));
   const KEYS = { 'HANDS UP FOR MANGOES': 'HANDS UP FOR MANGOES  (H)', 'JUMP': 'JUMP  ↑', 'SQUAT': 'SQUAT  ↓', 'DUCK': 'DUCK  ↓', 'MOVE': 'MOVE  ← →', 'HANDS UP!': 'HANDS UP!  (H)', 'JUMP FOR MANGOES': 'JUMP FOR MANGOES  ↑', 'JUMP OR MOVE': 'JUMP ↑  OR  MOVE ← →', 'HOP OR MOVE': 'HOP ↑  OR  MOVE ← →', 'DUCK OR MOVE': 'DUCK ↓  OR  MOVE ← →', 'SMASH OR MOVE': 'HANDS UP (H)  OR  MOVE ← →' };
   const SEAT = { 'JUMP': 'HANDS UP!', 'JUMP FOR MANGOES': 'HANDS UP FOR MANGOES', 'JUMP OR MOVE': 'LEAN TO MOVE', 'HOP OR MOVE': 'LEAN TO MOVE', 'DUCK OR MOVE': 'DUCK OR LEAN', 'MOVE ← →': 'LEAN ← →', 'MOVE →': 'LEAN →', 'MOVE ←': 'LEAN ←', 'SMASH OR MOVE': 'HANDS UP OR LEAN', 'WEAVE ← →': 'LEAN ← →' };
-  const base = r.text === 'SQUAT' && duckMode() === 'head' ? 'DUCK' : opts.seated && SEAT[r.text] ? SEAT[r.text] : r.text;
-  const text = !camStatus && KEYS[base] ? KEYS[base] : base;   // keyboard players see which key to press
+  const base = r.text === 'SQUAT' && duckMode() === 'head' ? 'DUCK' : opts.seated && SEAT[r.text] && !(TOUCH && !camStatus) ? SEAT[r.text] : r.text;
+  const text = !camStatus && KEYS[base] ? (TOUCH ? KEYS[base].replace(/\(H\)/g, '✋') : KEYS[base]) : base;   // keyboard players see which key to press (touch: ✋ is the SMASH button)
   ctx.font = `${size}px 'Lilita One', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const w = ctx.measureText(text).width + size;
   ctx.globalAlpha = Math.max(0, Math.min(1, (34 - r.z) / 6, (r.z - 5) / 3, r.a == null ? 1 : r.a));

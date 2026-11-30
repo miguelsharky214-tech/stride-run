@@ -107,7 +107,8 @@ const ROUTE = (() => {
   };
   // stretches kept clear of obstacles: the start, the cathedral view, the parade and lagoon, Bago town + the long bridge
   // + the coast (24 s+), the La Carlota square, Mandayao Falls + the cross + the Kanlaon reveal, the last 15 s
-  const CLEAR4 = [[0, 8], [19, 26], [64, 91], [145, 200], [236, 244], [258, 305], [344, 360]];
+  const CLEAR4 = [[0, 6], [352, 360]];                                                    // only the start and the finish line are clear
+  const SCENIC4 = [[19, 26], [64, 91], [145, 200], [236, 244], [258, 305], [344, 352]];  // views: lighter rows (single obstacles, wider gaps), still a challenge
   const OBST4 = [{ t: 13, ob: 'pothole', lane: 1 }, { t: 36, ob: 'cutcane', lane: 0 }, { t: 54, ob: 'barricade', lane: -1 }, { t: 59, ob: 'barricade', lane: 1 }, { t: 231, ob: 'pothole', lane: -1 }];
   const BRIDGES4 = [{ c: 133, len: 9, gap: 0, kind: 'farm' }, { c: 325, len: 11, gap: -1, kind: 'timber' }];
   const LANDS4 = [
@@ -307,8 +308,8 @@ const ROUTE = (() => {
     if (CLEAR.some(([a, b]) => tArr > a - 0.6 * K && tArr < b + 0.3 * K)) return true;
     if (OBST.some(o => Math.abs(tArr - o.t) < 1.7 * K)) return true;
     if (GEM_T.some(x => Math.abs(tArr - x) < 1.7 * K)) return true;
-    if (BRIDGES.some(B => Math.abs(tArr - B.c) < ((B.len / 2 + 24) / paceAt(B.c)) * K)) return true;   // the bridge approach is the challenge
-    return tArr > LEN - 16;
+    if (BRIDGES.some(B => Math.abs(tArr - B.c) < ((B.len / 2 + (ED4 ? 12 : 24)) / paceAt(B.c)) * K)) return true;   // the bridge (and its gap) is the challenge
+    return tArr > LEN - (ED4 ? 8 : 16);
   }
   // V4 challenge rows. Every row keeps at least one open lane (a sidestep always works); jumping, ducking or
   // smashing through the blocked lanes is the bonus route: coins and golden mangoes sit behind those obstacles.
@@ -345,6 +346,11 @@ const ROUTE = (() => {
       default: coins(a, 6, -3, true);
     }
     if (label) rows.push({ z, text: label[0], color: label[1] });
+  }
+  // a light row for the scenic stretches: one obstacle, always two open lanes, coins behind
+  function pickLight(tArr) {
+    const I = intensity(), r = hash(g.rowN * 2.17 + tArr * 0.31), pool = I === 'easy' ? ['hurdle1', 'bar1', 'cart1', 'crate1', 'zigzag'] : I === 'hard' ? ['hurdle1', 'bar1', 'crate1', 'cart1', 'mangoArc', 'mixed', 'cart2'] : ['hurdle1', 'bar1', 'crate1', 'cart1', 'mangoArc', 'cart1'];
+    return pool[Math.floor(r * pool.length)];
   }
   // pick the next row by where we are, how far into the route, the intensity, and a strain/recovery rhythm
   function pickRow4(tArr) {
@@ -395,10 +401,14 @@ const ROUTE = (() => {
       const tArr = rtOf(travel + ZS);
       if (g.chase && g.chase.ph !== 'end') spawnChaseRow(ZS);
       else if (ED4) {
-        if (tArr > 64 && tArr < 86) spawnRow4(ZS, 'mangoTrail');            // Bacolod parade: golden mangoes along the sidewalk side (mission)
-        else if (RIVER && tArr > RIVER[0] + 0.5 && tArr < RIVER[1] - 0.5) spawnRow4(ZS, 'paceLine');   // the long bridge: a coin pace line, no hazards
-        else if (!quiet(tArr) && tArr > 8) spawnRow4(ZS, pickRow4(tArr));
-        else if (tArr > 1.5) quietRow(tArr);                                 // breathers stay obstacle-free but never empty: coins and mangoes
+        const scenic = SCENIC4.some(([a, b]) => tArr > a && tArr < b);
+        if (quiet(tArr)) { if (tArr > 1.5) quietRow(tArr); }                 // start, finish, gem rows, bridge gaps: coins and mangoes only
+        else if (scenic) {                                                    // the views still have obstacles, just lighter and further apart
+          S.gen *= 1.35;
+          if (tArr > 64 && tArr < 86) spawnRow4(ZS, ['mangoTrail', 'mangoArc', pickLight(tArr)][(S.ln = (S.ln || 0) + 1) % 3]);   // Bacolod parade (mango mission)
+          else spawnRow4(ZS, pickLight(tArr));
+        }
+        else spawnRow4(ZS, pickRow4(tArr));
       }
       else if (tArr > 108 && tArr < 152) spawnRow(ZS, 'mangoTrail');          // Bacolod festival: golden mangoes (the Bacolod mission)
       else if (!quiet(tArr) && tArr > 8) spawnRow(ZS, pickRow(tArr));
