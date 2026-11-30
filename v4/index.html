@@ -4748,10 +4748,18 @@ const NEGROS = (() => {
       else if (S.duck) f = 5;
       else if (S.mode !== 'run' || S.run < 0.05) f = 7;
       else { const t = ((S.phase * 1.15) / (Math.PI * 2)) % 1, k = Math.floor(((t + 1) % 1) * 8); f = k % 4; flip = k >= 4; }
+      // camera play: the same painted kid copies your pose. Both hands up = arms-up frame; one hand higher (arm pumps) = the
+      // running frame whose arm swing matches; leaning tilts him. (arms[0] is your left arm, which is on his left from behind.)
+      const L = S.live;
+      if (L && L.arms && !(S.lose || S.hitT > 0.25) && !S.air && !S.duck) {
+        const a0 = L.arms[0], a1 = L.arms[1], up = (a) => a && a.hy < -0.1;
+        if (up(a0) && up(a1)) { f = 4; flip = false; }
+        else if (a0 && a1 && Math.abs(a0.hy - a1.hy) > 0.1) { f = a0.hy < a1.hy ? 2 : 0; flip = false; }
+      }
       const hU = R.h * u, wU = hU * cw / ch, lift = S.jy * u;
       c.fillStyle = `rgba(20,15,10,${0.3 * (1 - Math.min(0.6, S.jy * 0.6))})`; c.beginPath(); c.ellipse(px, gy, u * 0.24 * (1 - Math.min(0.5, S.jy * 0.4)), u * 0.06, 0, 0, 7); c.fill();
       c.save(); c.translate(px, gy - lift); if (S.blink) c.globalAlpha = 0.45;
-      c.rotate(Math.max(-0.3, Math.min(0.3, S.lean * 0.25))); if (flip) c.scale(-1, 1);
+      c.rotate(Math.max(-0.3, Math.min(0.3, S.lean * 0.25)) + (S.live && S.live.tilt ? S.live.tilt * 0.8 : 0)); if (flip) c.scale(-1, 1);
       c.drawImage(img, (f % R.cols) * cw, Math.floor(f / R.cols) * ch, cw, ch, -wU / 2, -hU * (1 - (R.foot || 0)), wU, hU);
       if (S.outfit && S.outfit !== 'none') { const hd = headOf(img, f, R, cw, ch); if (hd) outfit(c, S.outfit, -wU / 2 + hd.x * wU, -hU * (1 - (R.foot || 0)) + hd.top * hU, hd.w * wU, S); }
       c.restore();
@@ -4764,10 +4772,13 @@ const NEGROS = (() => {
         const W = 64, H = Math.round(64 * ch / cw), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
         const x = cv.getContext('2d'); x.drawImage(img, (f % R.cols) * cw, Math.floor(f / R.cols) * ch, cw, ch, 0, 0, W, H);
         const d = x.getImageData(0, 0, W, H).data, a = (i, j) => d[(j * W + i) * 4 + 3];
-        let top = -1; for (let j = 0; j < H && top < 0; j++) for (let i = 0; i < W; i++) if (a(i, j) > 140) { top = j; break; }
+        // the head is the topmost thing in the middle of the body (raised hands are off to the sides)
+        let sx = 0, n = 0; for (let j = Math.round(H * 0.3); j < H; j++) for (let i = 0; i < W; i++) if (a(i, j) > 140) { sx += i; n++; }
+        const mid = n ? Math.round(sx / n) : W >> 1, band = Math.round(W * 0.13);
+        let top = -1; for (let j = 0; j < H && top < 0; j++) for (let i = mid - band; i <= mid + band; i++) if (i >= 0 && i < W && a(i, j) > 140) { top = j; break; }
         if (top < 0) return (HEADS[f] = null);
-        const row = Math.min(H - 1, top + Math.round(H * 0.07)); let L = W, Rr = -1;
-        for (let i = 0; i < W; i++) if (a(i, row) > 140) { L = Math.min(L, i); Rr = Math.max(Rr, i); }
+        const row = Math.min(H - 1, top + Math.round(H * 0.07)); let c0 = mid; for (let i = mid - band; i <= mid + band; i++) if (a(i, row) > 140) { c0 = i; break; }
+        let L = c0, Rr = c0; while (L > 0 && a(L - 1, row) > 140) L--; while (Rr < W - 1 && a(Rr + 1, row) > 140) Rr++;
         return (HEADS[f] = Rr > L ? { top: top / H, x: (L + Rr + 1) / 2 / W, w: (Rr - L + 1) / W } : null);
       } catch (e) { return (HEADS[f] = null); }
     }
@@ -4805,7 +4816,7 @@ const NEGROS = (() => {
       }
     }
     function draw(c, px, gy, u, S) {
-      if (ART.runner_sheet && !S.live) return drawSheet(c, px, gy, u, S, ART.runner_sheet);
+      if (ART.runner_sheet) return drawSheet(c, px, gy, u, S, ART.runner_sheet);   // the painted kid always (camera play too); the drawn one is only a fallback while the art loads
       const dt = Math.min(0.05, S.dt || 0.016), e = (k, t, r) => { P[k] += (t - P[k]) * Math.min(1, dt * r); };
       e('run', S.mode === 'run' ? Math.min(1.25, 0.35 + S.run) : 0, 6);
       e('tuck', S.air ? 1 : 0, 18); e('duck', S.duck && !S.air ? 1 : 0, 20); e('up', S.smash ? 1 : 0, 20);
@@ -6850,7 +6861,7 @@ requestAnimationFrame(frame);
 boot();
 
 // test hooks (used by the automated check; harmless in normal play)
-window.__sr = { input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, ROUTE, ROUTE_MUSIC, get mode() { return mode; }, set mode(m) { mode = m; }, endRun, beginCountdown, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
+window.__sr = { negros: typeof NEGROS !== 'undefined' ? NEGROS : null, input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, ROUTE, ROUTE_MUSIC, get mode() { return mode; }, set mode(m) { mode = m; }, endRun, beginCountdown, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
 }
 </script>
 </body>
