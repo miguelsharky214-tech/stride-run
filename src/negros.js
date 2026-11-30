@@ -11,10 +11,11 @@ const NEGROS = (() => {
   const rng = (s) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
   const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const SPR = {};
-  let RES = 180;
+  let RES = 180, sprR = 0;
   function sprite(key, wU, hU, draw) {
     const r = Math.round(QUALITY.res * 0.9), k = key + '@' + r;
     if (SPR[k]) return SPR[k];
+    if (r !== sprR) { for (const q in SPR) delete SPR[q]; sprR = r; }   // quality changed: let the old set go instead of keeping every size
     const cv = document.createElement('canvas');
     cv.width = Math.ceil(wU * r); cv.height = Math.ceil(hU * r);
     const c = cv.getContext('2d'); c.translate(cv.width / 2, cv.height - 1); c.scale(r, r); c.lineCap = 'round'; c.lineJoin = 'round';
@@ -162,9 +163,12 @@ const NEGROS = (() => {
     return cv;
   }
   let bgX = 0, mask = null, maskKey = '';
+  // iPhones keep a dropped canvas's memory until it is shrunk; there is a hard cap on canvas memory per page
+  const free = (cv) => { if (cv) { cv.width = 0; cv.height = 0; } };
+  function flush() { free(bg); free(mask); bg = mask = null; bgKey = maskKey = ''; for (const q in SPR) delete SPR[q]; }
   function drawSky() {
     const key = `${W}x${H}x${Math.round(HZ)}`;
-    if (key !== bgKey) { bgKey = key; bg = ART.backdrop ? artBackdrop(Math.ceil(W * 1.06), H, HZ) : paintBackdrop(Math.ceil(W * 1.06), H, HZ); }
+    if (key !== bgKey) { bgKey = key; free(bg); bg = ART.backdrop ? artBackdrop(Math.ceil(W * 1.06), H, HZ) : paintBackdrop(Math.ceil(W * 1.06), H, HZ); }
     bgX = -W * 0.03 - camX * W * 0.01;
     ctx.drawImage(bg, bgX, 0);
   }
@@ -173,10 +177,11 @@ const NEGROS = (() => {
     if (!bg) return null;
     const key = bgKey + (ART.backdrop ? 'a' : 'p');
     if (maskKey !== key) {
-      maskKey = key; mask = null;
+      maskKey = key; free(mask); mask = null;
       try {
-        const c = document.createElement('canvas'); c.width = bg.width; c.height = bg.height; const x = c.getContext('2d', { willReadFrequently: true });
-        x.drawImage(bg, 0, 0); const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+        // a quarter-size mask is plenty for a soft star cut-out, and reading it back is 16x cheaper
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bg.width / 4)); c.height = Math.max(1, Math.round(bg.height / 4)); const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(bg, 0, 0, c.width, c.height); const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
         for (let i = 0; i < d.length; i += 4) { const r = d[i], gg = d[i + 1], b = d[i + 2], skyish = (b > r + 18 && b > gg - 6 && b > 120) || (r > 215 && gg > 215 && b > 215); d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = skyish ? 255 : 0; }
         x.putImageData(im, 0, 0); mask = c;
       } catch (e) { mask = null; }
@@ -590,5 +595,5 @@ const NEGROS = (() => {
     if (im) { const sh = im.naturalHeight * 0.5; ctx.drawImage(im, 0, 0, im.naturalWidth, sh, p.x - w / 2, p.y - w * sh / im.naturalWidth * 0.55, w, w * sh / im.naturalWidth); return; }
     for (let i = 0; i < 7; i++) { ctx.fillStyle = i % 2 ? '#3f8a34' : '#5aa63f'; ctx.beginPath(); ctx.ellipse(p.x + (hash(i) - 0.5) * w * 0.8, p.y + (hash(i + 9) - 0.5) * w * 0.25, w * 0.22, w * 0.13, 0, 0, 7); ctx.fill(); }
   }
-  return { drawSky, drawGround, sceneryItems, drawObstacle, KID, ART, _spr: SPR, load, BASE, img: (k) => ART[k] || null, tree, leaves, skyInfo, paddyRow, blit };
+  return { drawSky, drawGround, sceneryItems, drawObstacle, KID, ART, _spr: SPR, load, BASE, img: (k) => ART[k] || null, tree, leaves, skyInfo, paddyRow, blit, flush };
 })();

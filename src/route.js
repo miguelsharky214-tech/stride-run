@@ -692,7 +692,7 @@ const ROUTE = (() => {
     // open the far-right horizon: the backdrop's far shore gives way to haze over the sea (feathered on the left and top)
     const bh = Math.ceil(H * 0.085), key = W + 'x' + bh;
     if (hazeKey !== key) {                                // cached: vertical haze, feathered on the left
-      hazeKey = key; haze = document.createElement('canvas'); haze.width = Math.ceil(W * 0.52); haze.height = bh + 2; const c = haze.getContext('2d');
+      hazeKey = key; if (haze) haze.width = haze.height = 0; haze = document.createElement('canvas'); haze.width = Math.ceil(W * 0.52); haze.height = bh + 2; const c = haze.getContext('2d');
       const hg = c.createLinearGradient(0, 0, 0, bh + 2); hg.addColorStop(0, 'rgba(198,222,236,0)'); hg.addColorStop(0.45, 'rgba(198,222,236,.92)'); hg.addColorStop(1, '#c6dcea'); c.fillStyle = hg; c.fillRect(0, 0, haze.width, haze.height);
       const xg = c.createLinearGradient(0, 0, W * 0.1, 0); xg.addColorStop(0, 'rgba(0,0,0,0)'); xg.addColorStop(1, '#000'); c.globalCompositeOperation = 'destination-in'; c.fillStyle = xg; c.fillRect(0, 0, haze.width, haze.height);
     }
@@ -975,14 +975,14 @@ const ROUTE = (() => {
   function stars(bgInfo) {
     const key = bgInfo ? bgInfo.key : W + 'x' + H;
     if (starCv && key === starKey) return starCv;
-    starKey = key; starCv = document.createElement('canvas');
+    starKey = key; if (starCv) starCv.width = starCv.height = 0; starCv = document.createElement('canvas');
     const w = bgInfo ? bgInfo.bg.width : W, h = bgInfo ? bgInfo.bg.height : HZ; starCv.width = w; starCv.height = h;
     const c = starCv.getContext('2d');
     for (let i = 0; i < 260; i++) {                      // a fixed star field, drawn once
       const x = hash(i * 1.3) * w, y = Math.pow(hash(i * 2.7), 1.4) * h * 0.95, r = (0.8 + hash(i * 5.1) * 1.6) * Math.max(1, h / 420);
       c.globalAlpha = 0.45 + hash(i * 9.7) * 0.55; c.fillStyle = hash(i) > 0.85 ? '#ffe9b8' : '#ffffff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
     }
-    if (bgInfo && bgInfo.mask) { c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in'; c.drawImage(bgInfo.mask, 0, 0); }
+    if (bgInfo && bgInfo.mask) { c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in'; c.drawImage(bgInfo.mask, 0, 0, w, h); }
     return starCv;
   }
   const rgb = (a, s = 255) => `rgb(${Math.round(Math.min(1, a[0]) * s)},${Math.round(Math.min(1, a[1]) * s)},${Math.round(Math.min(1, a[2]) * s)})`;
@@ -1090,6 +1090,7 @@ const ROUTE = (() => {
     const err = wzOf(rt()) - g.travel;
     return v * Math.max(0.8, Math.min(1.25, 1 + err / (v * 3)));
   }
-  return { drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
+  function flush() { starCv = haze = null; starKey = hazeKey = ''; }
+  return { flush, drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
     STAGES, STOPS, OBST, BRIDGES, LANDS, CLEAR, wzOf, get stops() { return S ? S.stops : []; }, get flies() { return S ? S.flies : []; } };
 })();

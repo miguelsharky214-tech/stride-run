@@ -86,6 +86,8 @@ h2{font:1.5em/1.1 'Lilita One',sans-serif;margin:0 0 .3em}
 .pipmsg{position:absolute;left:0;right:0;bottom:0;padding:.35em .6em;overflow-wrap:anywhere;background:rgba(16,35,58,.78);color:#fff;font-weight:900;font-size:.85em;text-align:center}
 .pipmsg.ok{background:rgba(20,150,100,.85)}
 body:not(.v4) .v4only{display:none!important}
+/* V4: if a phone ever drops a frame, show sky over fields rather than a flat blue screen */
+body.v4,body.v4 #game{background:linear-gradient(#6fb3ec 0,#cfe8f6 39%,#86bd4a 39.5%,#5f9a35 100%)}
 .v4tag{display:inline-block;font-size:.4em;vertical-align:super;background:#f57e24;color:#fff;padding:.1em .45em;border-radius:.4em;letter-spacing:0}
 .lvlnote{font-size:.8em;color:#5a6b80;font-weight:700}
 .mission{display:inline-block;margin-top:.25em;padding:.15em .6em;border-radius:99px;background:rgba(255,210,63,.95);color:#3a2600;font-weight:900;font-size:.78em}
@@ -703,9 +705,19 @@ function resize() {
   let d = QUALITY.dpr; const px = innerWidth * innerHeight * d * d, max = QUALITY.maxPx || 2.4e6;
   if (px > max) d *= Math.sqrt(max / px);
   d *= QUALITY.scale || 1;              // rescue scale: lowered step by step when even Low graphics can't keep up
-  QUALITY.rdpr = d; W = cvs.width = Math.round(innerWidth * d); H = cvs.height = Math.round(innerHeight * d);
+  QUALITY.rdpr = d;
+  const w = Math.max(1, Math.round(innerWidth * d)), h = Math.max(1, Math.round(innerHeight * d));
+  // setting a canvas size wipes it: skip when nothing changed (phones fire resize for every toolbar
+  // move), and when it did change draw the new frame straight away so a blank canvas is never shown
+  if (W && w === cvs.width && h === cvs.height) return;
+  W = cvs.width = w; H = cvs.height = h;
+  if (drawReady) try { render(); } catch (e) { console.warn(e); }
 }
+let drawReady = false;                  // set after the first normal frame (render() needs the game set up)
 addEventListener('resize', () => resize());
+// if the browser drops the canvas (iPhones do this under memory pressure), rebuild the cached pictures and redraw
+cvs.addEventListener('contextlost', (e) => { e.preventDefault(); });
+cvs.addEventListener('contextrestored', () => { if (typeof NEGROS !== 'undefined' && NEGROS.flush) NEGROS.flush(); if (typeof ROUTE !== 'undefined' && ROUTE.flush) ROUTE.flush(); if (drawReady) try { render(); } catch (e) {} });
 
 /* ---------------- storage & player profiles ---------------- */
 const store = {
@@ -931,15 +943,18 @@ function trackPerf(frameMs, dt) {
     if (perfStat.fps < 40) perfStat.slow += dt; else perfStat.slow = 0;
     if (perfStat.fps > 57) perfStat.fast += dt; else perfStat.fast = 0;
     const slowFor = V4 && g && g.t < 20 ? 1.5 : 3;           // V4: react faster in the first 20 s, when the first impression is made
-    if (perfStat.slow > slowFor && i > 0) { autoLevel = order[i - 1]; perfStat.slow = 0; applyQuality(); }
+    // once a run has stepped down it never steps back up until the next run: going up and down
+    // every few seconds rebuilt the whole picture each time (and flashed the screen on iPhones)
+    const mayRise = perfStat.dropped !== g;
+    if (perfStat.slow > slowFor && i > 0) { autoLevel = order[i - 1]; perfStat.slow = 0; perfStat.dropped = g; applyQuality(); }
     else if (perfStat.slow > 3 && (QUALITY.scale || 1) > 0.6) {
       // already on Low and still slow: draw fewer pixels and check the body less often, a step at a time
-      perfStat.slow = 0; QUALITY.scale = Math.max(0.6, +((QUALITY.scale || 1) - 0.15).toFixed(2));
+      perfStat.slow = 0; perfStat.dropped = g; QUALITY.scale = Math.max(0.6, +((QUALITY.scale || 1) - 0.15).toFixed(2));
       if (webcam && webcam.setMaxHz) webcam.setMaxHz(20); resize();
     }
     else if (perfStat.slow > 3 && use3D()) { perfStat.slow = 0; set3D(false, 'auto'); }   // 3D still too slow at the lowest settings: back to 2D
-    else if (perfStat.fast > 10 && (QUALITY.scale || 1) < 1) { perfStat.fast = 0; QUALITY.scale = Math.min(1, +((QUALITY.scale || 1) + 0.15).toFixed(2)); if (QUALITY.scale >= 1 && webcam && webcam.setMaxHz) webcam.setMaxHz(0); resize(); }
-    else if (perfStat.fast > 25 && i < 2) { autoLevel = order[i + 1]; perfStat.fast = 0; applyQuality(); }
+    else if (mayRise && perfStat.fast > 10 && (QUALITY.scale || 1) < 1) { perfStat.fast = 0; QUALITY.scale = Math.min(1, +((QUALITY.scale || 1) + 0.15).toFixed(2)); if (QUALITY.scale >= 1 && webcam && webcam.setMaxHz) webcam.setMaxHz(0); resize(); }
+    else if (mayRise && perfStat.fast > 25 && i < 2) { autoLevel = order[i + 1]; perfStat.fast = 0; applyQuality(); }
   }
   if ((perfStat.t -= dt) <= 0 && SETTINGS.perf) {
     perfStat.t = 0.5;
@@ -3157,7 +3172,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const t0 = performance.now();
   if (g || state === 'lobby') { if (!g) newRun(); update(dt); }
-  render();
+  render(); drawReady = true;
   trackPerf(performance.now() - t0, dt);
   requestAnimationFrame(frame);
 }
