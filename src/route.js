@@ -124,7 +124,7 @@ const ROUTE = (() => {
   ];
   const FLAGS4 = [2.5, 65, 68, 71, 74, 77, 239, 358];
   const MISSIONS4 = {
-    silay: { text: 'Collect 12 coins', stat: 'coins', n: 12 }, talisay: { text: 'Make 2 clean moves', stat: 'clears', n: 2 },
+    silay: { text: 'Collect 10 coins', stat: 'coins', n: 10 }, talisay: { text: 'Make 2 clean moves', stat: 'clears', n: 2 },
     bacolod: { text: 'Collect 8 golden mangoes', stat: 'mangoes', n: 8 }, murcia: { text: 'Collect 12 coins at the market', stat: 'coins', n: 12 },
     maao: { text: 'Cross the farm bridge with no hits', stat: 'nohit' }, bago: { text: 'Collect 16 coins on the long bridge', stat: 'coins', n: 16 },
     valladolid: { text: 'Pump your arms 30 times by the sea', stat: 'pumps', n: 30 }, lacarlota: { text: 'Outrun the runaway carabao', stat: 'escapes', n: 1 },
@@ -251,6 +251,12 @@ const ROUTE = (() => {
   }
 
   /* ---------------- missions and stars (/v4/) ---------------- */
+  // Easy asks for about 70% of a counting mission (fewer rows reach you on Easy), rounding the number in its text too
+  function scaleMission(M) {
+    if (!M || !M.n || M.stat === 'nohit' || intensity() !== 'easy' || M.n < 2) return M;
+    const n = Math.max(1, Math.round(M.n * 0.7));
+    return Object.assign({}, M, { n, text: M.text.replace(String(M.n), String(n)).replace(/\b1 (clean move|crate|time)s\b/, '1 $1') });
+  }
   function missionState() {
     const M = S && S.mission; if (!M || !S.snap) return null;
     const now = snap(), hits = now.hits - S.snap.hits;
@@ -287,7 +293,7 @@ const ROUTE = (() => {
     if (si !== S.stage) {
       if (S.stage >= 0 && intensity() !== 'calm') closeStage(S.stage);
       S.stage = si; const st = STAGES[si];
-      if (intensity() !== 'calm') { S.mission = MISSIONS[st.key] || null; S.snap = snap(); S.missionFlash = false; if (!st.notStop && !S.stars[st.name]) S.stars[st.name] = { reached: 1, mission: 0, clean: 1 }; }
+      if (intensity() !== 'calm') { S.mission = scaleMission(MISSIONS[st.key] || null); S.snap = snap(); S.missionFlash = false; if (!st.notStop && !S.stars[st.name]) S.stars[st.name] = { reached: 1, mission: 0, clean: 1 }; }
       preload(si + 1); preload(si + 2);
       if (!st.notStop) { S.stops.push(st.name); if (si > 0) { g.points += 100; sfx.discover(); } }
       const ms = intensity() !== 'calm' && MISSIONS[st.key];
@@ -338,13 +344,22 @@ const ROUTE = (() => {
     if (avoid.has(lane)) return;
     spawnRow4(ZS, n % 4 === 3 ? 'mangoTrail' : 'paceLine', lane);
   }
+  // stage-themed looks for the same obstacles (same moves): coconuts and fishing nets by the sea, logs, rocks and branches in the forest
+  function themeArt(kind, wz) {
+    const Z = zoneAt(wz), h = hash(wz * 0.37);
+    if (Z.sea) return kind === 'hurdle' ? 'coconuts' : kind === 'bar' ? 'net' : undefined;
+    if (Z.veg === 'forest') return kind === 'hurdle' ? (h < 0.5 ? 'log' : 'rocks') : kind === 'bar' ? 'branch' : undefined;
+    return undefined;
+  }
   function spawnRow4(z, pat, lane0) {
     g.rowN++; g.last.push(pat); if (g.last.length > 10) g.last.shift();
     const at = g.travel + z, vs = g.rowN, R = () => hash(g.rowN * 7.31 + (spawnRow4.n = (spawnRow4.n || 0) + 1) * 1.7);
-    const add = (lane, kind, dz = 0, extra) => objs.push(Object.assign({ z: z + dz, lane, kind, done: false, v: kind in { hurdle: 1, bar: 1, crate: 1, block: 1 } ? KANLAON.variantFor(kind, at, vs) : undefined, art: kind === 'block' ? 'canecart' : undefined }, extra));
+    const add = (lane, kind, dz = 0, extra) => objs.push(Object.assign({ z: z + dz, lane, kind, done: false, v: kind in { hurdle: 1, bar: 1, crate: 1, block: 1 } ? KANLAON.variantFor(kind, at, vs) : undefined, art: kind === 'block' ? 'canecart' : themeArt(kind, at + dz) }, extra));
     const coins = (lane, n = 4, dz = -3, mango = false) => { for (let i = 0; i < n; i++) add(lane, 'coin', dz - i * 1.6, mango && i === n - 1 ? { mango: true } : undefined); };
-    const lanes = [-1, 0, 1].sort(() => R() - 0.5), [a, b, c] = lanes;
+    const lanes = [-1, 0, 1].sort(() => R() - 0.5); let [a, b, c] = lanes;
+    if (R() < 0.6 && c === 0) [a, c] = [c, a];          // the centre lane is blocked more often, so staying in the middle isn't a free pass
     const kindOf = { hurdle2: 'hurdle', bar2: 'bar', crate2: 'crate' };
+    const gap2 = Math.max(10, g.speed * 2.2);            // a combo's second row comes 2.2 s after the first
     let label = null;
     switch (pat) {
       case 'hurdle1': case 'bar1': case 'crate1': { const kd = { hurdle1: 'hurdle', bar1: 'bar', crate1: 'crate' }[pat]; add(a, kd); coins(a, 2, -2, true); coins(b, 3); label = { hurdle: ['JUMP OR MOVE', '#ff9a1f'], bar: ['DUCK OR MOVE', '#18a9e0'], crate: ['SMASH OR MOVE', '#ff4f73'] }[kd]; break; }
@@ -354,6 +369,12 @@ const ROUTE = (() => {
       case 'cart2': add(a, 'block'); add(b, 'block'); coins(c, 5, -3, true); label = ['MOVE ← →', '#2fd99e']; break;
       case 'slalom': { const seq = [a, b, a]; for (let i = 0; i < 3; i++) { add(seq[i], i % 2 ? 'crate' : 'hurdle', i * 8); coins(seq[(i + 1) % 3] === seq[i] ? c : seq[(i + 1) % 3], 2, i * 8 + 2); } label = ['WEAVE ← →', '#2fd99e']; break; }
       case 'paceLine': coins(lane0 ?? 0, 6, -2); break;
+      // full-width rows (Normal/Hard): no lane is free, so everyone jumps or ducks; announced from far away
+      case 'wallJump': add(-1, 'hurdle'); add(0, 'hurdle'); add(1, 'hurdle'); for (let i = 0; i < 3; i++) add(0, 'coin', 1.2 + i * 1.2, { mango: i === 1, h: 0.55 + (i === 1 ? 0.12 : 0) }); label = ['JUMP', '#ff9a1f']; break;
+      case 'wallDuck': add(-1, 'bar'); add(0, 'bar'); add(1, 'bar'); coins(0, 3, 1.5); label = [duckLabel(), '#18a9e0']; break;
+      // combos (second half, Normal/Hard): two rows 2.2 s apart whose free lanes differ, so you jump then duck, or move twice
+      case 'comboJD': add(a, 'hurdle'); add(b, 'hurdle'); add(c, 'bar', gap2); add(a, 'bar', gap2); coins(c, 3, -2); coins(b, 3, gap2 - 2); label = ['JUMP, THEN DUCK', '#ffb020']; break;
+      case 'comboMS': add(a, 'block'); add(b, 'crate'); add(c, 'crate', gap2); add(b, 'block', gap2); coins(c, 3, -2); coins(a, 3, gap2 - 2, true); label = ['MOVE, THEN SMASH', '#ff4f73']; break;
       case 'bonusLane': add(a, 'hurdle'); add(a, 'bar', 6); add(a, 'crate', 12); for (let i = 0; i < 3; i++) add(a, 'coin', 3 + i * 6, { mango: true }); coins(b, 3, 2); label = ['★ BONUS LANE', '#ffb020']; break;
       case 'mangoArc': add(a, 'hurdle'); for (let i = 0; i < 3; i++) add(a, 'coin', 1.2 + i * 1.2, { mango: true, h: 0.55 + (i === 1 ? 0.12 : 0) }); coins(b, 3); label = ['JUMP FOR MANGOES', '#ffb020']; break;
       case 'mangoTrail': for (let i = 0; i < 4; i++) add(lane0 ?? a, 'coin', -2 - i * 1.6, { mango: true }); break;
@@ -361,7 +382,9 @@ const ROUTE = (() => {
       default: coins(a, 6, -3, true);
     }
     if (label) rows.push({ z, text: label[0], color: label[1] });
+    if (objs.some(o => o.z >= z - 0.5 && ['hurdle', 'bar', 'crate', 'block'].includes(o.kind) && !o.done && o.z <= z + gap2 + 1)) S.lastObsT = rtOf(g.travel + z + (pat.startsWith('combo') ? gap2 : 0));
   }
+  const duckLabel = () => (typeof opts !== 'undefined' && opts.fullSquat && !opts.seated ? 'SQUAT' : 'DUCK');
   // a light row for the scenic stretches: one obstacle, always two open lanes, coins behind
   function pickLight(tArr) {
     const I = intensity(), r = hash(g.rowN * 2.17 + tArr * 0.31), pool = I === 'easy' ? ['hurdle1', 'bar1', 'cart1', 'crate1', 'zigzag'] : I === 'hard' ? ['hurdle1', 'bar1', 'crate1', 'cart1', 'mangoArc', 'mixed', 'cart2'] : ['hurdle1', 'bar1', 'crate1', 'cart1', 'mangoArc', 'cart1'];
@@ -374,10 +397,11 @@ const ROUTE = (() => {
     if (st === 'murcia' && r < 0.35) return 'zigzag';                                                 // market coins (mission)
     const strain = g.last.slice(-2).filter(p => !['zigzag', 'coinTrail', 'mangoTrail', 'cart1'].includes(p)).length;
     if (strain >= 2) return r < 0.5 ? 'zigzag' : 'cart1';                                             // breathe after two hard rows
+    if (ED4 && I !== 'easy' && tArr > 30 && tArr - (S.lastWall ?? -99) > (I === 'hard' ? 26 : 40) && r > 0.45) { S.lastWall = tArr; return r > 0.78 ? 'wallDuck' : 'wallJump'; }   // full-width row
     const pools = {
       easy: [['hurdle1', 3], ['bar1', 3], ['crate1', 2], ['cart1', 3], ['zigzag', 2], ['slalom', d > 0.4 ? 1 : 0]],
-      normal: [['hurdle1', d < 0.3 ? 3 : 1], ['bar1', d < 0.3 ? 3 : 1], ['crate1', 2], ['cart1', 2], ['hurdle2', 2 + 2 * d], ['bar2', 2 + 2 * d], ['crate2', 1 + 2 * d], ['mixed', 2 + 2 * d], ['cart2', 1 + d], ['slalom', 3 * d], ['mangoArc', 1.5], ['bonusLane', d > 0.35 ? 2 * d : 0], ['zigzag', 1.5]],
-      hard: [['hurdle2', 3], ['bar2', 3], ['crate2', 2], ['mixed', 3], ['cart2', 2], ['slalom', 2 + 3 * d], ['bonusLane', 1 + 2 * d], ['mangoArc', 1.5], ['zigzag', 1]],
+      normal: [['hurdle1', d < 0.3 ? 3 : 1], ['bar1', d < 0.3 ? 3 : 1], ['crate1', 2], ['cart1', 2], ['hurdle2', 2 + 2 * d], ['bar2', 2 + 2 * d], ['crate2', 1 + 2 * d], ['mixed', 2 + 2 * d], ['cart2', 1 + d], ['slalom', 3 * d], ['mangoArc', 1.5], ['bonusLane', d > 0.35 ? 2 * d : 0], ['zigzag', 1.5], ['comboJD', ED4 && d > 0.5 ? 1.5 : 0], ['comboMS', ED4 && d > 0.5 ? 1 : 0]],
+      hard: [['hurdle2', 3], ['bar2', 3], ['crate2', 2], ['mixed', 3], ['cart2', 2], ['slalom', 2 + 3 * d], ['bonusLane', 1 + 2 * d], ['mangoArc', 1.5], ['zigzag', 1], ['comboJD', d > 0.4 ? 2.5 : 0], ['comboMS', d > 0.4 ? 1.5 : 0]],
     }[I] || [['zigzag', 1]];
     let tot = pools.reduce((s, [, w]) => s + w, 0), x = r * tot;
     for (const [n, w] of pools) { if ((x -= w) <= 0) return n; }
@@ -404,7 +428,7 @@ const ROUTE = (() => {
       S.spawned.add('g' + kk);
       if (ED4 || intensity() === 'easy') {                 // one low hurdle with the gem above it; the other lanes stay open
         const lane = Math.floor(hash(kk * 9.1 + 3) * 3) - 1, z = wz - travel;
-        objs.push({ z, lane, kind: 'hurdle', done: false, v: 0 }, { z: z + 1.4, lane, kind: 'gem', gemK: kk, h: 0.62, done: false });
+        objs.push({ z, lane, kind: 'hurdle', done: false, v: 0 }, { z: z + 1.4, lane, kind: 'gem', gemK: kk, h: 0.62, done: false }); S.lastObsT = rtOf(travel + z);
         rows.push({ z, text: 'JUMP OR MOVE', color: '#ff9a1f' });
       } else spawnGemRow(wz - travel, kk);
     });
@@ -419,6 +443,7 @@ const ROUTE = (() => {
         const scenic = SCENIC4.some(([a, b]) => tArr > a && tArr < b);
         if (tArr > FEST4[0] && tArr < FEST4[1]) { const n = (S.fn = (S.fn || 0) + 1); spawnRow4(ZS, n % 2 ? 'mangoTrail' : 'paceLine', [0, -1, 0, 1][n % 4]); }   // MassKara: lanes clear, mangoes for the mission
         else if (quiet(tArr)) { if (tArr > 1.5) quietRow(tArr); }                 // start, finish, gem rows, bridge gaps: coins and mangoes only
+        else if (tArr - (S.lastObsT ?? -99) < 2.0 * K) S.gen = 0.4 * paceAt(t);   // keep 2 s between obstacle rows: try again a moment later
         else if (scenic) {                                                    // the views still have obstacles, just lighter and further apart
           S.gen *= 1.35;
           if (tArr > 64 && tArr < 86) spawnRow4(ZS, ['mangoTrail', 'mangoArc', pickLight(tArr)][(S.ln = (S.ln || 0) + 1) % 3]);   // Bacolod parade (mango mission)
@@ -746,14 +771,14 @@ const ROUTE = (() => {
     if (ED4) fields4(travel);
     const quad = (x0, x1, za, zb, col) => { za = Math.max(za, ZN); if (!(zb > za)) return; const a = project(za, x0), b = project(za, x1), c = project(zb, x1), d = project(zb, x0); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.fill(); };
     const step = 2;
-    for (let wz = Math.floor((travel - 2) / step) * step; wz < travel + 120; wz += step) {
+    for (let wz = Math.floor((travel - 2) / step) * step; wz < travel + FAR(120); wz += step) {
       const z0 = Math.max(-1.6, wz - travel), z1 = wz + step - travel; if (z1 < -1.6) continue;
       if (zoneAt(wz + step / 2).veg !== 'paddy') continue;
       const far = z0 > 45;
       for (const s of [-1, 1]) quad(s * 2.52, s * 30, z0, z1 + 0.05, far ? '#9fcf86' : '#8fc7a8');      // shallow water with sky in it
     }
     // dikes, then rows of young rice standing in the water, far to near, world-anchored so they glide with the road
-    for (let wz = Math.ceil((travel - 2) / 7.5) * 7.5; wz < travel + 110; wz += 7.5) {
+    for (let wz = Math.ceil((travel - 2) / 7.5) * 7.5; wz < travel + FAR(110); wz += 7.5) {
       const z = wz - travel; if (z < -1.5 || zoneAt(wz).veg !== 'paddy') continue;
       for (const s of [-1, 1]) { quad(s * 2.52, s * 30, z, z + 0.32, '#9a8550'); quad(s * 2.52, s * 30, z + 0.32, z + 0.5, '#5f9a35'); }
     }
@@ -793,14 +818,14 @@ const ROUTE = (() => {
     const out = [], t = rt();
     const push = (z, draw) => { if (visible(z)) out.push({ z, draw }); };
     // grid-based decor from the zone at each world position
-    for (let wz = Math.ceil((travel - 3) / 8.5) * 8.5; wz < travel + 90; wz += 8.5) {
+    for (let wz = Math.ceil((travel - 3) / 8.5) * 8.5; wz < travel + FAR(90); wz += 8.5) {
       const Z = zoneAt(wz), z = wz - travel, i = Math.round(wz / 8.5);
       if (Z.houses && img('silay_house')) for (const s of [-1, 1]) { if (Z.houseSide && s !== Z.houseSide) continue; if (ED4 && hash(i * 3.7 + s) < 0.22) continue; const zz = z + (s > 0 ? 4.2 : 0) + (ED4 ? (hash(i * 5.1 + s) - 0.5) * 3 : 0); push(zz, () => blitImg(img('silay_house'), project(zz, s * lat(3.15 + (ED4 ? hash(i + s) * 0.5 : 0))), narrow() ? 2.6 : 3.2, s < 0)); }
       if (Z.lamps && !(Z.silayPlaza)) for (const s of [-1, 1]) { const zz = z + (s > 0 ? 2 : 6); if (!Z.houses || true) push(zz, () => lamp(zz, s * 2.3)); }
       if (Z.veg === 'paddy' && hash(i * 1.7) > 0.45) { const s = hash(i * 2.3) > 0.5 ? 1 : -1, zz = z + 5; push(zz, () => NEGROS.tree(project(zz, s * 3.2), 1.15, s > 0)); }
       if (Z.veg === 'city' && !Z.park && !Z.fest && !Z.plazaR && hash(i * 4.1) > 0.4) { const s = hash(i * 1.1) > 0.5 ? 1 : -1, zz = z + 3; push(zz, () => NEGROS.tree(project(zz, s * lat(3.6)), 0.9, s > 0)); }
     }
-    for (let wz = Math.ceil((travel - 3) / 2.4) * 2.4; wz < travel + 80; wz += 2.4) {   // foothill forest: tall trees close on both verges
+    for (let wz = Math.ceil((travel - 3) / 2.4) * 2.4; wz < travel + FAR(80); wz += 2.4) {   // foothill forest: tall trees close on both verges
       const Z = zoneAt(wz); if (Z.veg !== 'forest') continue;
       const i = Math.round(wz / 2.4), z = wz - travel;
       for (const s of [-1, 1]) { const h = hash(i * 3.3 + s); if (!Z.dense && h < 0.55) continue; if (Z.gapR && s > 0) continue; const zz = z + h * 1.2; push(zz, () => NEGROS.tree(project(zz, s * (2.55 + h * 1.4)), (Z.mature ? 1.35 : 1.05) + h * 0.5, s > 0)); }
@@ -828,9 +853,11 @@ const ROUTE = (() => {
     { const z = wzOf(LEN) - travel; push(z, () => drawFinish(z)); }
     return out;
   }
+  // how far ahead roadside things are drawn: full on High, shorter on Medium and Low (fewer sprites a frame on slow phones)
+  const FAR = (d) => QUALITY.level === 'high' ? d : Math.round(d * (QUALITY.level === 'medium' ? 0.78 : 0.6));
   function items4(travel, push) {
     // roadside decor by zone
-    for (let wz = Math.ceil((travel - 3) / 4.6) * 4.6; wz < travel + 90; wz += 4.6) {
+    for (let wz = Math.ceil((travel - 3) / 4.6) * 4.6; wz < travel + FAR(90); wz += 4.6) {
       const Z = zoneAt(wz), z = wz - travel, i = Math.round(wz / 4.6);
       if (Z.market) {
         push(z, () => shopfront(z, lat(-3.7), i, Z.castellana && i % 4 === 0 ? 'LA CASTELLANA PUBLIC MARKET' : i % 5 === 0 ? 'MURCIA PUBLIC MARKET' : ''));
@@ -841,11 +868,11 @@ const ROUTE = (() => {
       if (Z.sea && hash(i * 8.1) > 0.35) { const zz = z + 1.2 + hash(i) * 2; push(zz, () => palm(zz, lat(-2.55 - hash(i * 3) * 0.5), i)); }
       if (Z.sea && i % 4 === 0 && img('seawall_post')) push(z, () => blitImg(img('seawall_post'), project(z, 2.2), 0.62));
     }
-    for (let wz = Math.ceil((travel - 3) / 12) * 12; wz < travel + 90; wz += 12) { const Z = zoneAt(wz); if (Z.river) { const z = wz - travel; push(z, () => bridgeLamp(z)); } }
+    for (let wz = Math.ceil((travel - 3) / 12) * 12; wz < travel + FAR(90); wz += 12) { const Z = zoneAt(wz); if (Z.river) { const z = wz - travel; push(z, () => bridgeLamp(z)); } }
     // the bridge ends: abutment blocks where the parapets stop
     if (RIVER) for (const tt of RIVER) { const z = wzOf(tt) - travel; push(z, () => { for (const x of [1.72, -5.35]) { const p = project(z, x), q = project(z, x, 0.7), u = p.u; ctx.fillStyle = '#cfc8b8'; ctx.fillRect(p.x - u * 0.16, q.y, u * 0.32, p.y - q.y); } }); }
     // the opening: plaza trees, the shop rows of Talisay and the Murcia approach, the park's trees and the Capitol, the MassKara blocks
-    for (let wz = Math.ceil((travel - 3) / 5) * 5; wz < travel + 90; wz += 5) {
+    for (let wz = Math.ceil((travel - 3) / 5) * 5; wz < travel + FAR(90); wz += 5) {
       const Z = zoneAt(wz), z = wz - travel, i = Math.round(wz / 5);
       if (Z.silayPlaza && i % 2 === 0) { const zz = z + 2; push(zz, () => NEGROS.tree(project(zz, lat(12.5)), 1.2, true)); }
       if (Z.plazaR && i % 2) { const zz = z + 1; push(zz, () => NEGROS.tree(project(zz, lat(10.5)), 1.1, true)); }
@@ -901,6 +928,45 @@ const ROUTE = (() => {
       return true;
     }
     if (o.art === 'barricade') return false;             // the existing barricade art
+    const L = project(o.z, o.lane - 0.42), R = project(o.z, o.lane + 0.42), yAt = (h) => project(o.z, o.lane, h).y;
+    const shadow = (rx) => { ctx.fillStyle = 'rgba(20,15,10,.28)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, u * 0.07, 0, 0, 7); ctx.fill(); };
+    const ball = (x, y, r, c1, c2) => { const gr = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); gr.addColorStop(0, c1); gr.addColorStop(1, c2); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+    if (o.art === 'coconuts') {                         // a heap of coconuts across the lane: jump
+      shadow(u * 0.46); const r = u * 0.12;
+      const pile = [[-0.3, 0], [-0.1, 0], [0.1, 0], [0.3, 0], [-0.2, 1], [0, 1], [0.2, 1], [-0.1, 2], [0.1, 2]];
+      for (const [fx, row] of pile) { const x = p.x + fx * (R.x - L.x) / 0.84, y = p.y - r - row * r * 1.55; const green = hash(fx * 7 + row) < 0.4; ball(x, y, r, green ? '#9bc45a' : '#a7773f', green ? '#4f7a2a' : '#5b3a1e'); }
+      return true;
+    }
+    if (o.art === 'rocks') {                            // boulders: jump
+      shadow(u * 0.48);
+      for (const [fx, fr] of [[-0.24, 0.17], [0.02, 0.22], [0.26, 0.16]]) {
+        const x = p.x + fx * (R.x - L.x) / 0.84, r = u * fr; ctx.fillStyle = '#6e7068';
+        ctx.beginPath(); ctx.moveTo(x - r, p.y); ctx.lineTo(x - r * 0.85, p.y - r * 1.1); ctx.lineTo(x - r * 0.1, p.y - r * 1.6); ctx.lineTo(x + r * 0.75, p.y - r * 1.25); ctx.lineTo(x + r, p.y); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.moveTo(x - r * 0.85, p.y - r * 1.1); ctx.lineTo(x - r * 0.1, p.y - r * 1.6); ctx.lineTo(x, p.y - r * 1.0); ctx.fill();
+      }
+      return true;
+    }
+    if (o.art === 'log') {                              // a fallen log across the lane: jump
+      shadow(u * 0.5); const r = u * 0.14, y = p.y - r;
+      ctx.fillStyle = '#6b4526'; ctx.beginPath(); ctx.roundRect(L.x - u * 0.06, y - r, R.x - L.x + u * 0.12, r * 2, r); ctx.fill();
+      ctx.strokeStyle = 'rgba(40,24,10,.5)'; ctx.lineWidth = Math.max(1, u * 0.015); for (let i = 1; i < 5; i++) { const x = L.x + (R.x - L.x) * i / 5; ctx.beginPath(); ctx.moveTo(x - u * 0.05, y - r * 0.6); ctx.lineTo(x + u * 0.04, y + r * 0.5); ctx.stroke(); }
+      ctx.fillStyle = '#c9a274'; ctx.beginPath(); ctx.ellipse(R.x + u * 0.05, y, r * 0.35, r * 0.95, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#8a6440'; ctx.beginPath(); ctx.ellipse(R.x + u * 0.05, y, r * 0.18, r * 0.5, 0, 0, 7); ctx.stroke();
+      ctx.fillStyle = '#4f8a3a'; ctx.beginPath(); ctx.arc(L.x + u * 0.1, y - r * 0.9, r * 0.35, 0, 7); ctx.fill();
+      return true;
+    }
+    if (o.art === 'net') {                              // a fishing net hung between two bamboo poles: duck under it
+      const top = yAt(1.22), nt = yAt(1.12), nb = yAt(0.78);
+      ctx.strokeStyle = '#c9b27a'; ctx.lineWidth = Math.max(2, u * 0.05); ctx.lineCap = 'round';
+      for (const X of [L.x, R.x]) { ctx.beginPath(); ctx.moveTo(X, p.y); ctx.lineTo(X, top); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(60,70,70,.75)'; ctx.lineWidth = Math.max(1, u * 0.012);
+      const n = 9; for (let i = 0; i <= n; i++) { const x = L.x + (R.x - L.x) * i / n; ctx.beginPath(); ctx.moveTo(x, nt + (i % 2) * 2); ctx.lineTo(x + (R.x - L.x) / n * 0.5, nb + Math.sin(i) * u * 0.03); ctx.stroke(); }
+      for (let j = 0; j <= 4; j++) { const y = nt + (nb - nt) * j / 4; ctx.beginPath(); ctx.moveTo(L.x, y); ctx.quadraticCurveTo(p.x, y + u * 0.06, R.x, y); ctx.stroke(); }
+      ctx.strokeStyle = '#3b3020'; ctx.lineWidth = Math.max(1.5, u * 0.02); ctx.beginPath(); ctx.moveTo(L.x, nt); ctx.quadraticCurveTo(p.x, nt + u * 0.05, R.x, nt); ctx.stroke();
+      for (let i = 0; i < 4; i++) { const x = L.x + (R.x - L.x) * (i + 0.5) / 4; ctx.fillStyle = i % 2 ? '#f08a2a' : '#f4f1e8'; ctx.beginPath(); ctx.arc(x, nt + u * 0.04, Math.max(1.5, u * 0.035), 0, 7); ctx.fill(); }
+      return true;
+    }
+    return false;
     return false;
   }
 
