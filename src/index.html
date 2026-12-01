@@ -989,12 +989,35 @@ function beep(freq, dur = 0.12, type = 'square', vol = 0.08, slide = 0) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
 }
+// a short noise thump (the "bonk" body) and a gong: a sine with the inharmonic partials of a kulintang gong
+function thump(dur = 0.12) {
+  if (!ac || !SETTINGS.sfx) return;
+  const n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0.35;
+  src.connect(f).connect(g).connect(ac.destination); src.start();
+}
+function gong(freq, dur = 1, vol = 0.1) {
+  if (!ac || !SETTINGS.sfx) return;
+  const t = ac.currentTime;
+  for (const [mul, v] of [[1, 1], [2.76, 0.35], [5.4, 0.12]]) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(freq * mul, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur / mul ** 0.5);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+}
 const sfx = {
   coin: () => { beep(990, 0.07); setTimeout(() => beep(1480, 0.1), 60); },
   jump: () => beep(300, 0.18, 'triangle', 0.12, 500),
   duck: () => beep(420, 0.15, 'triangle', 0.1, -250),
   smash: () => { beep(160, 0.25, 'sawtooth', 0.12, -100); beep(90, 0.3, 'square', 0.08); },
   hit: () => beep(120, 0.35, 'sawtooth', 0.15, -60),
+  // V4: a cartoon bonk on a hit, a two-note "life lost", and a falling gong jingle (kulintang-like) at game over
+  bonk: () => { beep(620, 0.16, 'sine', 0.2, -480); thump(0.14); setTimeout(() => beep(240, 0.22, 'triangle', 0.1, 160), 110); },
+  lifeLost: () => { beep(523, 0.14, 'triangle', 0.09); setTimeout(() => beep(392, 0.24, 'triangle', 0.09), 140); },
+  gameOver: () => { [784, 659, 587, 523, 392].forEach((f, i) => setTimeout(() => gong(f, 0.9, 0.11), i * 230)); setTimeout(() => gong(196, 1.6, 0.13), 5 * 230 + 60); },
   go: () => beep(660, 0.25, 'square', 0.1),
   tick: () => beep(440, 0.12, 'square', 0.08),
   power: () => { beep(520, 0.1, 'triangle', 0.1); setTimeout(() => beep(780, 0.1, 'triangle', 0.1), 80); setTimeout(() => beep(1170, 0.16, 'triangle', 0.1), 160); },
@@ -1149,8 +1172,19 @@ const ROUTE_MUSIC = (() => {
     blocked = false;
     try { if (!musicTrack().file) return; const a = ensure(); if (!a.paused) return; a.muted = true; const p = a.play(); if (p) p.then(() => { a.pause(); a.muted = false; }).catch(() => { a.muted = false; }); } catch (e) {}
   }
+  let dipUntil = 0, dipAmt = 1, lobbyAfter = 0, armed = false;
+  const dip = (s) => { dipUntil = performance.now() + s * 1000; };
+  const quietFor = (s) => { lobbyAfter = performance.now() + s * 1000; };
+  function arm() { if (armed) return; armed = true; unlock(); }   // (inside the tap, so phones allow the song)
   function tick() {
     const route = MODES[mode] && MODES[mode].route, tr = musicTrack();
+    // the start page, menus and results: the same song, softer, from the first tap (browsers allow sound only after one)
+    if (V4 && armed && tr.file && (state === 'lobby' || state === 'over') && performance.now() > lobbyAfter && !document.hidden) {
+      if (MUSIC.on) MUSIC.stop();
+      const a = ensure(); a.volume = tr.vol * 0.6;
+      if (a.paused && !blocked) { if (a.ended || (a.duration && a.currentTime > a.duration - 1)) a.currentTime = 0; const p = a.play(); if (p) p.catch(() => {}); }
+      return;
+    }
     // the built-in beat: when chosen, or when the phone refused to start the song
     const beat = state === 'play' && (tr.id === 'beat' || (tr.file && blocked));
     if (V4) { if (beat && !MUSIC.on) MUSIC.start(); else if (!beat && MUSIC.on) MUSIC.stop(); }
@@ -1160,7 +1194,8 @@ const ROUTE_MUSIC = (() => {
     const a = ensure(), secs = MODES[mode].secs, mara = !!MODES[mode].marathon, dur = Math.max(30, (a.duration || 360) - 0.5);
     const lapT = MODES[mode].challenge ? g.t - (g.lapT || 0) : g.t;
     const target = mara || !route ? g.t % dur : Math.max(0, lapT * (!secs || secs >= 360 ? dur / 360 : 1));   // (the 6-minute route spans the whole song)   // the marathon and non-route modes loop the song; the Challenge restarts it each lap
-    a.volume = tr.vol * (route && secs && secs < 360 && !mara ? Math.max(0, Math.min(1, (secs - g.t) / 3)) : 1);   // the preview fades out at the end
+    dipAmt += ((performance.now() < dipUntil ? 0.35 : 1) - dipAmt) * 0.15;     // a hit ducks the music for a moment
+    a.volume = tr.vol * dipAmt * (route && secs && secs < 360 && !mara ? Math.max(0, Math.min(1, (secs - g.t) / 3)) : 1);   // the preview fades out at the end
     if (a.paused) {
       if (a.readyState >= 1) a.currentTime = target;
       const p = a.play(); if (p) p.catch(() => { blocked = true; MUSIC.start(); });   // autoplay refused: use the built-in music
@@ -1168,7 +1203,7 @@ const ROUTE_MUSIC = (() => {
   }
   const stop = () => { if (el && !el.paused) el.pause(); };
   const reset = () => { blocked = false; };
-  return { unlock, tick, stop, reset, get el() { return el; }, get blocked() { return blocked; } };
+  return { unlock, tick, stop, reset, dip, quietFor, arm, get el() { return el; }, get blocked() { return blocked; } };
 })();
 
 /* ---------------- toasts (landmarks, encouragement) ---------------- */
@@ -1345,6 +1380,7 @@ function endRun() {
   if (g && g.teach) endTeach(false);
   state = 'over'; paused = false; $('pauseMenu').hidden = true; MUSIC.stop(); ROUTE_MUSIC.stop(); $('toast').hidden = true; $('chaseHud').hidden = true;
   endedByLives = !MODES[mode].secs && g.lives <= 0;
+  if (V4 && endedByLives) { sfx.gameOver(); ROUTE_MUSIC.quietFor(2.8); }
   $('hud').hidden = true; showPause('');
   const name = me ? me.name : 'Player';
   if (g.mara) { $('hMara').hidden = true; $('nudge').hidden = true; return endMarathon(name); }
@@ -1818,6 +1854,9 @@ $('calibSkip').addEventListener('click', () => { if (state !== 'count' || !me) r
 // camera picture: an animated "getting ready" card until the first video frame (never a blank black box)
 function pipWaiting() { const v = $('camVideo'); $('pip').classList.toggle('waiting', !(webcam && v && v.readyState >= 2 && v.videoWidth > 0 && camStatus && camStatus !== 'loading')); }
 $('camVideo').addEventListener('playing', pipWaiting); $('camVideo').addEventListener('loadeddata', pipWaiting);
+// the first tap anywhere turns the sound on (browsers block it until then): the start page plays the song, softer
+if (V4) { const first = () => { if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (ac && ac.state === 'suspended') ac.resume(); ROUTE_MUSIC.arm(); };
+  addEventListener('pointerdown', first, { capture: true }); addEventListener('keydown', first, { capture: true }); }
 // pause menu: tap to change the music (Bacolod Street Festival → Coastal Morning Jog → Talisay Fields Jog → built-in beat → off)
 function musicLabel() { const t = musicTrack(); $('musicBtn').textContent = (t.id === 'off' ? '🔇 Music: off' : '🎵 Music: ' + t.name) + '  ▸'; }
 $('musicBtn').addEventListener('click', () => {
@@ -2939,11 +2978,11 @@ function hit(kind) {
     g.powers.shield = 0; player.inv = 1.0; sfx.pop(); flash('SHIELD SAVED YOU!', '#4aa8ff');
     burst(project(0, player.x, 0.5), '#4aa8ff', 24); return;
   }
-  player.inv = 1.6; player.hitT = 0.5; g.hurt = 0.45; sfx.hit(); shake = QUALITY.reduced ? 0 : 0.35; g.hitN = (g.hitN || 0) + 1;
+  player.inv = 1.6; player.hitT = 0.5; g.hurt = 0.45; if (V4) { sfx.bonk(); ROUTE_MUSIC.dip(0.9); } else sfx.hit(); shake = QUALITY.reduced ? 0 : 0.35; g.hitN = (g.hitN || 0) + 1;
   if (g.combo >= 5) moveFeedback('COMBO LOST'); g.combo = 0;
   if (MODES[mode].secs) { g.points -= 40; flash('-40', '#ff4f73'); }
   else {
-    g.lives--; flash(kind === 'carabao' ? 'CAUGHT!' : g.lives > 0 ? 'OUCH! −1 ♥' : 'OUCH!', '#ff4f73');
+    g.lives--; flash(kind === 'carabao' ? 'CAUGHT!' : g.lives > 0 ? 'OUCH! −1 ♥' : 'OUCH!', '#ff4f73'); if (V4 && g.lives > 0) setTimeout(() => sfx.lifeLost(), 220);
     const next = kind === 'hurdle' ? (opts.seated ? 'hands up' : 'jump') : kind === 'bar' ? (duckMode() === 'squat' ? 'squat' : 'duck') : kind === 'block' ? 'change lane' : kind === 'crate' ? 'smash it' : '';
     if (next) moveFeedback('Next time: ' + next.toUpperCase());
     if (g.lives <= 0) setTimeout(() => { if (state === 'play') endRun(); }, 600);
@@ -3681,7 +3720,7 @@ requestAnimationFrame(frame);
 boot();
 
 // test hooks (used by the automated check; harmless in normal play)
-window.__sr = { _fakeCam: (st, text) => { if (!webcam) webcam = { stop() {}, setGuide() {}, fake: true }; webcamErr = ''; camStatus = st; camText = text || ''; }, music: () => ({ track: musicTrack().id, file: ROUTE_MUSIC.el ? ROUTE_MUSIC.el.dataset.track : null, playing: !!(ROUTE_MUSIC.el && !ROUTE_MUSIC.el.paused), t: ROUTE_MUSIC.el ? +ROUTE_MUSIC.el.currentTime.toFixed(1) : null, beat: MUSIC.on, blocked: ROUTE_MUSIC.blocked }), ui: { toast: (a, b, c) => toast(a, b, c), flash: (t, c) => flash(t, c), move: (t) => moveFeedback(t), camHint: (t) => camHint(t), layout: () => layoutMsgs(true) }, maraStart: (km) => maraStart(km), set maraKeys(v) { maraKeys = !!v; }, get mara() { return g && g.mara; }, maraTotals: () => maraTotals(me), negros: typeof NEGROS !== 'undefined' ? NEGROS : null, input, show: (n) => { if (n === 'menu') menuFull = true; show(n); }, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, ROUTE, ROUTE_MUSIC, get mode() { return mode; }, set mode(m) { mode = m; }, endRun, beginCountdown, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
+window.__sr = { musicEl: () => ROUTE_MUSIC.el, _fakeCam: (st, text) => { if (!webcam) webcam = { stop() {}, setGuide() {}, fake: true }; webcamErr = ''; camStatus = st; camText = text || ''; }, music: () => ({ track: musicTrack().id, file: ROUTE_MUSIC.el ? ROUTE_MUSIC.el.dataset.track : null, playing: !!(ROUTE_MUSIC.el && !ROUTE_MUSIC.el.paused), t: ROUTE_MUSIC.el ? +ROUTE_MUSIC.el.currentTime.toFixed(1) : null, beat: MUSIC.on, blocked: ROUTE_MUSIC.blocked }), ui: { toast: (a, b, c) => toast(a, b, c), flash: (t, c) => flash(t, c), move: (t) => moveFeedback(t), camHint: (t) => camHint(t), layout: () => layoutMsgs(true) }, maraStart: (km) => maraStart(km), set maraKeys(v) { maraKeys = !!v; }, get mara() { return g && g.mara; }, maraTotals: () => maraTotals(me), negros: typeof NEGROS !== 'undefined' ? NEGROS : null, input, show: (n) => { if (n === 'menu') menuFull = true; show(n); }, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, ROUTE, ROUTE_MUSIC, get mode() { return mode; }, set mode(m) { mode = m; }, endRun, beginCountdown, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
 }
 </script>
 </body>

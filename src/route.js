@@ -398,6 +398,11 @@ const ROUTE = (() => {
     const coins = (lane, n = 4, dz = -3, mango = false) => { for (let i = 0; i < n; i++) add(lane, 'coin', dz - i * 1.6, mango && i === n - 1 ? { mango: true } : undefined); };
     const lanes = [-1, 0, 1].sort(() => R() - 0.5); let [a, b, c] = lanes;
     if (R() < 0.6 && c === 0) [a, c] = [c, a];          // the centre lane is blocked more often, so staying in the middle isn't a free pass
+    // Challenge after the opening: keep everyone moving. Each row blocks the lane the last row left open (where you
+    // most likely are), so you step, jump, squat or smash about every 2.5 s, and the open lane moves every row.
+    const weave = laps() && rtOf(at) > 30 && !['wallJump', 'wallDuck', 'paceLine', 'mangoTrail', 'zigzag'].includes(pat);
+    const prevFree = S.free;
+    if (weave && prevFree != null) { a = prevFree; [b, c] = [-1, 0, 1].filter(l => l !== a).sort(() => R() - 0.5); }
     const kindOf = { hurdle2: 'hurdle', bar2: 'bar', crate2: 'crate' };
     const gap2 = Math.max(10, g.speed * 2.2);            // a combo's second row comes 2.2 s after the first
     let label = null;
@@ -422,6 +427,11 @@ const ROUTE = (() => {
       default: coins(a, 6, -3, true);
     }
     if (label) rows.push({ z, text: label[0], color: label[1] });
+    if (weave) {
+      // a zigzag coin trail between the rows, from where the last row left you to this row's open lane
+      if (prevFree != null && prevFree !== c) for (let i = 0; i < 5; i++) { const f = i / 4; add(c + (prevFree - c) * f, 'coin', -8 - i * 1.6, i === 0 ? { mango: true } : undefined); }
+      S.free = c;
+    } else if (['wallJump', 'wallDuck'].includes(pat)) S.free = 0;
     if (objs.some(o => o.z >= z - 0.5 && ['hurdle', 'bar', 'crate', 'block'].includes(o.kind) && !o.done && o.z <= z + gap2 + 1)) S.lastObsT = rtOf(g.travel + z + (pat.startsWith('combo') ? gap2 : 0));
   }
   const duckLabel = () => (typeof opts !== 'undefined' && opts.fullSquat && !opts.seated ? 'SQUAT' : 'DUCK');
@@ -434,9 +444,10 @@ const ROUTE = (() => {
   function pickRow4(tArr) {
     const st = STAGES[stageIndex(tArr)].key, I = intensity(), d = tArr / LEN, r = hash(g.rowN * 1.37 + tArr * 0.11);
     if (st === 'lacastellana' && r < 0.7) return I === 'easy' ? 'crate1' : 'crate2';                 // the market crates (mission)
-    if (st === 'murcia' && r < 0.35) return 'zigzag';                                                 // market coins (mission)
-    const strain = g.last.slice(-2).filter(p => !['zigzag', 'coinTrail', 'mangoTrail', 'cart1'].includes(p)).length;
-    if (strain >= 2) return r < 0.5 ? 'zigzag' : 'cart1';                                             // breathe after two hard rows
+    const keepMoving = laps() && tArr > 30;                                                          // Challenge: every row makes you move
+    if (st === 'murcia' && r < (keepMoving ? 0.12 : 0.35)) return 'zigzag';                            // market coins (mission)
+    const strain = g.last.slice(-2).filter(p => !['zigzag', 'coinTrail', 'mangoTrail', 'cart1', 'hurdle1', 'bar1', 'crate1'].includes(p)).length;
+    if (strain >= 2) return keepMoving ? ['hurdle1', 'bar1', 'cart1', 'crate1'][Math.floor(r * 4)] : r < 0.5 ? 'zigzag' : 'cart1';   // breathe after two hard rows (Challenge: a single obstacle, still a move)
     if (ED4 && I !== 'easy' && tArr > 30 && tArr - (S.lastWall ?? -99) > (I === 'hard' ? 26 : 40) && r > 0.45) { S.lastWall = tArr; return r > 0.78 ? 'wallDuck' : 'wallJump'; }   // full-width row
     const pools = {
       easy: [['hurdle1', 3], ['bar1', 3], ['crate1', 2], ['cart1', 3], ['zigzag', 2], ['slalom', d > 0.4 ? 1 : 0]],
@@ -478,7 +489,7 @@ const ROUTE = (() => {
       const base = (ED4 ? { easy: 3.0, normal: 2.3, hard: 1.85 } : { easy: 3.3, normal: 2.35, hard: 1.8 })[I] || 2.6;
       S.gen = base * (ED4 ? 1 : 1 - 0.2 * t / LEN) * (K > 1 ? 1.7 : 1) * (ED4 ? paceAt(t) : VREF);   // seconds between rows at the current pace (preview: fewer)
       const tArr = rtOf(travel + ZS);
-      const busy = laps() && tArr > 30 ? 1.4 * (1 + 0.1 * (g.lap || 0)) : 1;     // Challenge: about 40% more after the gentle opening, more each lap
+      const busy = laps() && tArr > 30 ? 1.15 * (1 + 0.1 * (g.lap || 0)) : 1;   // Challenge: a row about every 2 s after the opening (each one makes you move), sooner each lap
       S.gen /= busy;
       const ct = !mara() && !g.chase && critAt(tArr);
       if (S.nextCrit == null) S.nextCrit = 28 * K;
@@ -492,7 +503,7 @@ const ROUTE = (() => {
         else if (quiet(tArr)) { if (tArr > 1.5) quietRow(tArr); }                 // start, finish, gem rows, bridge gaps: coins and mangoes only
         else if (tArr - (S.lastObsT ?? -99) < 2.0 * K / Math.sqrt(busy)) S.gen = 0.4 * paceAt(t);   // keep 2 s (Challenge: ~1.7 s) between obstacle rows: try again a moment later
         else if (mara()) { S.gen *= 1.6; spawnRow4(ZS, (S.mn = (S.mn || 0) + 1) % 3 ? pickLight(tArr) : 'mangoTrail'); }   // marathon: light rows, far apart (keep jogging)
-        else if (scenic) {                                                    // the views still have obstacles, just lighter and further apart
+        else if (scenic && !(laps() && tArr > 30)) {                          // the views still have obstacles, just lighter and further apart (not in the Challenge)
           S.gen *= 1.35;
           if (tArr > 64 && tArr < 86) spawnRow4(ZS, ['mangoTrail', 'mangoArc', pickLight(tArr)][(S.ln = (S.ln || 0) + 1) % 3]);   // Bacolod parade (mango mission)
           else spawnRow4(ZS, pickLight(tArr));
