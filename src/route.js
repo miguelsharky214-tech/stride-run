@@ -124,9 +124,9 @@ const ROUTE = (() => {
   ];
   const FLAGS4 = [2.5, 65, 68, 71, 74, 77, 239, 358];
   const MISSIONS4 = {
-    silay: { text: 'Collect 10 coins', stat: 'coins', n: 10 }, talisay: { text: 'Make 2 clean moves', stat: 'clears', n: 2 },
-    bacolod: { text: 'Collect 8 golden mangoes', stat: 'mangoes', n: 8 }, murcia: { text: 'Collect 12 coins at the market', stat: 'coins', n: 12 },
-    maao: { text: 'Cross the farm bridge with no hits', stat: 'nohit' }, bago: { text: 'Collect 16 coins on the long bridge', stat: 'coins', n: 16 },
+    silay: { text: 'Collect 6 coins', stat: 'coins', n: 6 }, talisay: { text: 'Make 2 clean moves', stat: 'clears', n: 2 },
+    bacolod: { text: 'Collect 5 golden mangoes', stat: 'mangoes', n: 5 }, murcia: { text: 'Collect 7 coins at the market', stat: 'coins', n: 7 },
+    maao: { text: 'Cross the farm bridge with no hits', stat: 'nohit' }, bago: { text: 'Collect 9 coins on the long bridge', stat: 'coins', n: 9 },
     valladolid: { text: 'Pump your arms 30 times by the sea', stat: 'pumps', n: 30 }, lacarlota: { text: 'Outrun the runaway carabao', stat: 'escapes', n: 1 },
     lacastellana: { text: 'Smash 3 crates at the market', stat: 'smashed', n: 3 }, foothills: { text: 'Cross the night bridge with no hits', stat: 'nohit', starTo: 'Canlaon City' },
   };
@@ -201,10 +201,10 @@ const ROUTE = (() => {
     // collectible trails every ~4 real seconds, away from obstacles, bridges and the clear stretches
     const K = k(), busy = (t) => CLEAR.some(([a, b]) => t > a - 1 && t < b) || BRIDGES.some(B => Math.abs(t - B.c) < 4 * K) || OBST.some(o => Math.abs(t - o.t) < 2.4 * K);
     S.coins = [];
-    for (let t = 11, n = 0; t < LEN - 16; t += 4 * K) {
+    for (let t = 11, n = 0; t < LEN - 16; t += (ED4 ? 9 : 4) * K) {   // (V4: a short trail every ~9 s, not every 4)
       if (busy(t)) continue;
       const near = OBST.filter(o => Math.abs(o.t - t) < 5 * K).map(o => o.lane), lanes = [-1, 0, 1].filter(l => !near.includes(l));
-      S.coins.push({ t, lane: lanes[Math.floor(hash(t * 3.1) * lanes.length)], mango: ++n % 4 === 0 });
+      S.coins.push({ t, lane: lanes[Math.floor(hash(t * 3.1) * lanes.length)], mango: ++n % (ED4 ? 5 : 4) === 0 });
     }
     preload(0); preload(1);
   }
@@ -329,7 +329,7 @@ const ROUTE = (() => {
     for (const c of S.coins) {
       const wz = wzOf(c.t);
       if (!due('c' + c.t, wz)) continue;
-      for (let i = 0; i < 5; i++) objs.push({ z: wz - travel + i * 1.6, lane: c.lane, kind: 'coin', done: false, mango: c.mango && i === 4 ? true : undefined });
+      for (let i = 0; i < 3; i++) objs.push({ z: wz - travel + i * 1.6, lane: c.lane, kind: 'coin', done: false, mango: c.mango && i === 2 ? true : undefined });
     }
     updateFlies(dt, t);
     if (intensity() !== 'calm') challenges(dt, v, t);
@@ -395,7 +395,13 @@ const ROUTE = (() => {
     g.rowN++; g.last.push(pat); if (g.last.length > 10) g.last.shift();
     const at = g.travel + z, vs = g.rowN, R = () => hash(g.rowN * 7.31 + (spawnRow4.n = (spawnRow4.n || 0) + 1) * 1.7);
     const add = (lane, kind, dz = 0, extra) => objs.push(Object.assign({ z: z + dz, lane, kind, done: false, v: kind in { hurdle: 1, bar: 1, crate: 1, block: 1 } ? KANLAON.variantFor(kind, at, vs) : undefined, art: kind === 'block' ? 'canecart' : themeArt(kind, at + dz) }, extra));
-    const coins = (lane, n = 4, dz = -3, mango = false) => { for (let i = 0; i < n; i++) add(lane, 'coin', dz - i * 1.6, mango && i === n - 1 ? { mango: true } : undefined); };
+    // Pickups (V4): about 40% of the old amount, golden mangoes only now and then, and most of them where you have to
+    // commit: arcing over a hurdle, just behind a bar or a crate. Dodging into the free lane is safe but pays little.
+    const mangoOK = () => (S.mg = (S.mg || 0) + 1) % 3 === 0;
+    const coins = (lane, n = 4, dz = -3, mango = false) => { n = Math.max(1, Math.round(n * 0.4)); const mg = mango && mangoOK(); for (let i = 0; i < n; i++) add(lane, 'coin', dz - i * 1.6, mg && i === n - 1 ? { mango: true } : undefined); };
+    const risky = (lane, kd) => { const mg = mangoOK();
+      if (kd === 'hurdle') for (let i = 0; i < 2; i++) add(lane, 'coin', 0.9 + i * 1.3, { h: 0.6, mango: mg && i === 1 || undefined });   // over the hurdle: only a jump gets them
+      else if (kd === 'bar' || kd === 'crate') for (let i = 0; i < 2; i++) add(lane, 'coin', 1.6 + i * 1.5, mg && i === 1 ? { mango: true } : undefined); };   // right behind it
     const lanes = [-1, 0, 1].sort(() => R() - 0.5); let [a, b, c] = lanes;
     if (R() < 0.6 && c === 0) [a, c] = [c, a];          // the centre lane is blocked more often, so staying in the middle isn't a free pass
     // Challenge after the opening: keep everyone moving. Each row blocks the lane the last row left open (where you
@@ -407,9 +413,9 @@ const ROUTE = (() => {
     const gap2 = Math.max(10, g.speed * 2.2);            // a combo's second row comes 2.2 s after the first
     let label = null;
     switch (pat) {
-      case 'hurdle1': case 'bar1': case 'crate1': { const kd = { hurdle1: 'hurdle', bar1: 'bar', crate1: 'crate' }[pat]; add(a, kd); coins(a, 2, -2, true); coins(b, 3); label = { hurdle: ['JUMP OR MOVE', '#ff9a1f'], bar: ['DUCK OR MOVE', '#18a9e0'], crate: ['SMASH OR MOVE', '#ff4f73'] }[kd]; break; }
-      case 'hurdle2': case 'bar2': case 'crate2': { const kd = kindOf[pat]; add(a, kd); add(b, kd); coins(a, 2, -2, true); coins(c, 4); label = { hurdle: ['JUMP OR MOVE', '#ff9a1f'], bar: ['DUCK OR MOVE', '#18a9e0'], crate: ['SMASH OR MOVE', '#ff4f73'] }[kd]; break; }
-      case 'mixed': add(a, 'hurdle'); add(b, 'bar'); coins(c, 4); coins(a, 1, -2, true); label = ['PICK A LANE', '#2fd99e']; break;
+      case 'hurdle1': case 'bar1': case 'crate1': { const kd = { hurdle1: 'hurdle', bar1: 'bar', crate1: 'crate' }[pat]; add(a, kd); risky(a, kd); label = { hurdle: ['JUMP OR MOVE', '#ff9a1f'], bar: ['DUCK OR MOVE', '#18a9e0'], crate: ['SMASH OR MOVE', '#ff4f73'] }[kd]; break; }
+      case 'hurdle2': case 'bar2': case 'crate2': { const kd = kindOf[pat]; add(a, kd); add(b, kd); risky(a, kd); coins(c, 2); label = { hurdle: ['JUMP OR MOVE', '#ff9a1f'], bar: ['DUCK OR MOVE', '#18a9e0'], crate: ['SMASH OR MOVE', '#ff4f73'] }[kd]; break; }
+      case 'mixed': add(a, 'hurdle'); add(b, 'bar'); risky(a, 'hurdle'); risky(b, 'bar'); label = ['PICK A LANE', '#2fd99e']; break;
       case 'cart1': add(a, 'block'); coins(b, 4); label = ['MOVE ← →', '#2fd99e']; break;
       case 'cart2': add(a, 'block'); add(b, 'block'); coins(c, 5, -3, true); label = ['MOVE ← →', '#2fd99e']; break;
       case 'slalom': { const seq = [a, b, a]; for (let i = 0; i < 3; i++) { add(seq[i], i % 2 ? 'crate' : 'hurdle', i * 8); coins(seq[(i + 1) % 3] === seq[i] ? c : seq[(i + 1) % 3], 2, i * 8 + 2); } label = ['WEAVE ← →', '#2fd99e']; break; }
@@ -422,14 +428,14 @@ const ROUTE = (() => {
       case 'comboMS': add(a, 'block'); add(b, 'crate'); add(c, 'crate', gap2); add(b, 'block', gap2); coins(c, 3, -2); coins(a, 3, gap2 - 2, true); label = ['MOVE, THEN SMASH', '#ff4f73']; break;
       case 'bonusLane': add(a, 'hurdle'); add(a, 'bar', 6); add(a, 'crate', 12); for (let i = 0; i < 3; i++) add(a, 'coin', 3 + i * 6, { mango: true }); coins(b, 3, 2); label = ['★ BONUS LANE', '#ffb020']; break;
       case 'mangoArc': add(a, 'hurdle'); for (let i = 0; i < 3; i++) add(a, 'coin', 1.2 + i * 1.2, { mango: true, h: 0.55 + (i === 1 ? 0.12 : 0) }); coins(b, 3); label = ['JUMP FOR MANGOES', '#ffb020']; break;
-      case 'mangoTrail': for (let i = 0; i < 4; i++) add(lane0 ?? a, 'coin', -2 - i * 1.6, { mango: true }); break;
-      case 'zigzag': { let l = a; for (let i = 0; i < 7; i++) { add(l, 'coin', -2 - i * 1.5, i === 6 ? { mango: true } : undefined); if (i % 2) l = Math.max(-1, Math.min(1, l + (R() < 0.5 ? -1 : 1))); } break; }
+      case 'mangoTrail': for (let i = 0; i < 2; i++) add(lane0 ?? a, 'coin', -2 - i * 1.6, { mango: true }); break;
+      case 'zigzag': { let l = a; const mg = mangoOK(); for (let i = 0; i < 4; i++) { add(l, 'coin', -2 - i * 2.2, mg && i === 3 ? { mango: true } : undefined); l = Math.max(-1, Math.min(1, l + (R() < 0.5 ? -1 : 1))); } break; }
       default: coins(a, 6, -3, true);
     }
     if (label) rows.push({ z, text: label[0], color: label[1] });
     if (weave) {
       // a zigzag coin trail between the rows, from where the last row left you to this row's open lane
-      if (prevFree != null && prevFree !== c) for (let i = 0; i < 5; i++) { const f = i / 4; add(c + (prevFree - c) * f, 'coin', -8 - i * 1.6, i === 0 ? { mango: true } : undefined); }
+      if (prevFree != null && prevFree !== c && R() < 0.35) for (let i = 0; i < 3; i++) { const f = i / 2; add(c + (prevFree - c) * f, 'coin', -8 - i * 2.2); }
       S.free = c;
     } else if (['wallJump', 'wallDuck'].includes(pat)) S.free = 0;
     if (objs.some(o => o.z >= z - 0.5 && ['hurdle', 'bar', 'crate', 'block'].includes(o.kind) && !o.done && o.z <= z + gap2 + 1)) S.lastObsT = rtOf(g.travel + z + (pat.startsWith('combo') ? gap2 : 0));

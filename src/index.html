@@ -2732,7 +2732,7 @@ function updateChase(dt) {
   }
   c.x += (player.x - c.x) * Math.min(1, dt * 2.2);          // it follows your lane, a little late
 }
-function spawnChaseRow(z) { g.rowN++; const lane = Math.floor(rnd() * 3) - 1; for (let i = 0; i < 5; i++) objs.push({ z: z - 3 - i * 1.6, lane, kind: 'coin', done: false }); }
+function spawnChaseRow(z) { g.rowN++; const lane = Math.floor(rnd() * 3) - 1; for (let i = 0; i < (V4 ? 2 : 5); i++) objs.push({ z: z - 3 - i * 1.6, lane, kind: 'coin', done: false }); }
 
 // the carabao, seen from behind as it gallops after you (between the camera and the runner)
 function drawChaser() {
