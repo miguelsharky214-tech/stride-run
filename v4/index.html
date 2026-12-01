@@ -6,6 +6,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stride Run V4</title>
+<meta name="description" content="A free exercise game for kids: jump, squat and jog in front of your camera to run across Negros, from Silay to Canlaon. Phone or laptop, no app to install.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stride Run">
+<meta property="og:title" content="Stride Run V4 – run across Negros with your whole body">
+<meta property="og:description" content="A free exercise game for kids: jump, squat and jog in front of your camera to run across Negros, from Silay to Canlaon. Phone or laptop, no app to install.">
+<meta property="og:url" content="https://miguelsharky214-tech.github.io/stride-run/v4/">
+<meta property="og:image" content="https://miguelsharky214-tech.github.io/stride-run/v4/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A painted kid running down a Bacolod street past MassKara dancers and inasal stalls">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
@@ -332,6 +343,11 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   body.ed4 .hud .pace{font-size:13px}
   body.ed4 .chase .cpump{font-size:13px}
   body.ed4 .toast{font-size:13px}
+  /* menus and screens: nothing a kid has to read is under 14 px */
+  body.ed4 .pcard small, body.ed4 .pcard .premove, body.ed4 #menuChips span, body.ed4 .outfits .of, body.ed4 .outfits .of small,
+  body.ed4 #lvlNote, body.ed4 .thelp, body.ed4 #toastKicker, body.ed4 #overStats .stops span, body.ed4 #boardMode button,
+  body.ed4 #boardPeriod button, body.ed4 #gemHint, body.ed4 #menuCam, body.ed4 .daily small, body.ed4 .tabs.small button{font-size:14px}
+  body.ed4 .hud .dest, body.ed4 .hud .mission{font-size:14px}
 }
 /* touch controls (V4, phones and tablets) */
 .tpadwrap{position:fixed;inset:0;pointer-events:none;z-index:60;font-weight:900;color:#fff}
@@ -2651,7 +2667,7 @@ function chaseDue() {
 }
 let chaseSpriteSheet;                // V4 four-frame rear-view gallop (habol/chase.patch); the drawn buffalo covers loading or a missing file
 function startChase() {
-  if (!chaseSpriteSheet) { chaseSpriteSheet = new Image(); chaseSpriteSheet.src = 'negros-assets/carabao_chase.webp'; }
+  if (!chaseSpriteSheet) { chaseSpriteSheet = new Image(); chaseSpriteSheet.src = 'negros-assets/carabao_chase.webp'; if (chaseSpriteSheet.decode) chaseSpriteSheet.decode().catch(() => {}); }   // decoded during the warning, not on the first gallop frame
   g.chase = { ph: 'warn', t: 0, dur: MODES[mode].sprint ? 20 : 18, gap: CHASE.gapMax, pf: 0, x: player.x, won: false, endT: 0 };
   g.chases++;
   objs = objs.filter(o => o.z < 16 || o.kind === 'coin');                // clear the road ahead: this stretch is a straight sprint
@@ -4385,9 +4401,13 @@ const NEGROS = (() => {
       if (ART[key] || LOADING[key]) continue;
       const f = MANIFEST.find((x) => x.replace(/\.\w+$/, '') === key); if (!f) continue;
       LOADING[key] = true; const img = new Image();
-      img.onload = () => { img.file = f; ART[key] = img; artGen++; if (key === 'backdrop') bgKey = ''; };
+      // decode() unpacks the picture off the main thread before the game first draws it; without it the
+      // first frame that shows a new picture stalls while the phone decodes it (felt as a stutter on the way in)
+      const ready = () => { img.file = f; ART[key] = img; artGen++; if (key === 'backdrop') bgKey = ''; };
       img.onerror = () => { LOADING[key] = false; };
       img.src = 'negros-assets/' + f;
+      if (img.decode) img.decode().then(ready, () => { if (img.complete && img.naturalWidth) ready(); });
+      else img.onload = ready;
     }
   }
   if (typeof window !== 'undefined' && window.SR_PREVIEW === 'negros') load(BASE);
