@@ -347,7 +347,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   body.ed4 .pcard small, body.ed4 .pcard .premove, body.ed4 #menuChips span, body.ed4 .outfits .of, body.ed4 .outfits .of small,
   body.ed4 #lvlNote, body.ed4 .thelp, body.ed4 #toastKicker, body.ed4 #overStats .stops span, body.ed4 #boardMode button,
   body.ed4 #boardPeriod button, body.ed4 #gemHint, body.ed4 #menuCam, body.ed4 .daily small, body.ed4 .tabs.small button{font-size:14px}
-  body.ed4 .hud .dest, body.ed4 .hud .mission{font-size:14px}
+  body.ed4 .hud .dest, body.ed4 .hud .mission, body.ed4 .hud .hmara, body.ed4 .maragoals .mg, body.ed4 .marasub, body.ed4 .marabody small, body.ed4 .maranote{font-size:14px}
 }
 /* touch controls (V4, phones and tablets) */
 .tpadwrap{position:fixed;inset:0;pointer-events:none;z-index:60;font-weight:900;color:#fff}
@@ -377,6 +377,19 @@ body.touchui #game,body.tgest,body.tgest *{touch-action:none}
 .btnlike{display:inline-flex;align-items:center;justify-content:center;padding:.7em 1.1em;border-radius:.8em;background:#fff;color:#16324f;font-weight:900;text-decoration:none;border:2px solid #16324f}
 button.chal{background:#ff6a3d;color:#fff}
 /* V4 daily challenge, streak and outfits */
+.daily.mara{background:linear-gradient(135deg,#e3f8ee,#cdeefc);border-color:#2fb97e;color:#10331f}
+.maragoals{display:flex;flex-wrap:wrap;gap:.4em;margin:.5em 0}
+.maragoals .mg{font:900 1em Nunito,sans-serif;padding:.45em .8em;border-radius:99px;border:2px solid #2fb97e;background:#fff;color:#10331f;cursor:pointer}
+.maragoals .mg.on{background:#2fb97e;color:#fff}
+.maratot{display:flex;flex-wrap:wrap;gap:.3em 1em;font-weight:800;margin:.2em 0}.maratot b{font-size:1.2em}
+.marasub{font-weight:700;font-size:.9em;margin:.35em 0 0;opacity:.9}
+.marabody{margin:.5em 0 0;font-weight:700}.marabody summary{cursor:pointer}
+.marabody label{display:inline-flex;align-items:center;gap:.3em;margin:.4em 1em 0 0;font-weight:800}
+.marabody input{width:4.5em;font:800 1em Nunito,sans-serif;padding:.2em .4em;border-radius:.5em;border:2px solid #9fd8c0}
+.marabody small{display:block;margin-top:.3em;opacity:.8}
+.hud .hmara{margin-top:.3em;padding:.25em .6em;border-radius:.6em;background:#2fb97e;color:#fff;font-weight:900;line-height:1.25;text-align:center}
+.hud .hmara b{font-size:1.35em}
+.maranote{grid-column:1/-1;font-weight:700;font-size:.9em;opacity:.85;margin-top:.4em}
 .daily{margin:.6em 0;padding:.7em .9em;border-radius:1em;background:linear-gradient(135deg,#fff4d6,#ffe1c2);color:#3a2600;text-align:left;border:2px solid #ffb020}
 .daily .dtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.3em .5em;font:400 1.25em 'Lilita One',sans-serif}
 .daily .streak{background:#ff6a3d;color:#fff;border-radius:99px;padding:.1em .6em;font-size:.85em;white-space:nowrap}
@@ -405,7 +418,7 @@ button.chal{background:#ff6a3d;color:#fff}
 
 <div class="hud" id="hud" hidden>
   <div class="tl"><div class="score" id="hScore">0</div><div class="vs" id="hVs" hidden></div><div class="sub"><span id="hBest">Best 0</span> · <span id="hCoins">● 0</span> · <span class="gems" id="hGems" title="Hidden iWarehouse gems">◆ 0/5</span></div><div class="combo" id="hCombo" hidden></div></div>
-  <div class="tc"><div class="time" id="hTime">0:00</div><div class="dest" id="hDest">Mount Kanlaon</div><div class="route" id="hRoute"></div><div class="mission" id="hMission" hidden></div><div class="hdaily" id="hDaily" hidden></div></div>
+  <div class="tc"><div class="time" id="hTime">0:00</div><div class="dest" id="hDest">Mount Kanlaon</div><div class="route" id="hRoute"></div><div class="mission" id="hMission" hidden></div><div class="hmara" id="hMara" hidden></div><div class="hdaily" id="hDaily" hidden></div></div>
   <div class="tr"><span id="hLives"></span><button class="pbtn" id="pauseBtn" aria-label="Pause">❚❚</button></div>
   <button class="gfxbtn" id="gfxBtn" hidden aria-label="Switch graphics">🎨 Upgraded</button>
   <div class="bottom"><div class="move" id="hMove"></div><div class="powers" id="hPowers"></div></div>
@@ -431,6 +444,7 @@ button.chal{background:#ff6a3d;color:#fff}
     <p class="lead" id="pauseInfo">Take a breather.</p>
     <div class="col">
       <button class="big" id="resumeBtn">▶ Resume</button>
+      <button class="v4only" id="maraEndBtn" hidden>🏁 Finish &amp; save run</button>
       <button id="restartBtn">↻ Restart level</button>
       <button id="quitBtn">Main menu</button>
     </div>
@@ -612,6 +626,7 @@ button.chal{background:#ff6a3d;color:#fff}
       <div class="hello"><div class="avatar" id="menuAvatar"></div><div><div class="hi" id="menuHi">Ready?</div><div class="chips" id="menuChips"></div></div></div>
       <div class="daily v4only" id="dailyCard" hidden></div>
       <div class="row"><button class="big play" id="startBtn">▶ Play</button><span class="handsnote">or raise both hands</span></div>
+      <div class="daily mara v4only" id="maraCard" hidden></div>
       <div class="row menubtns">
         <button id="mOptions">Game settings</button>
         <button id="mWarm">Warm up (45 s)</button>
@@ -1155,6 +1170,7 @@ const vsCode = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).repl
 if (V4) { const addEd4 = () => document.body && document.body.classList.add('ed4'); addEd4(); document.addEventListener('DOMContentLoaded', addEd4); }   // V4-only styles (phone HUD)
 MODES.route = { label: 'Negros Heritage Run', secs: 360, route: true };     // six-minute virtual route, Silay to Canlaon City
 MODES.negros = { label: V4 ? 'Quick Negros route' : 'Negros preview', secs: 90, route: true };   // the same route and light, four times faster
+if (V4) MODES.marathon = { label: 'Virtual Marathon', secs: 500, route: true, marathon: true };   // secs: the route's nominal length for the chosen distance (set at start)
 const M_PER_UNIT = 0.6;              // world units → metres shown to players
 const COLOURS = ['#ff7a2e', '#ff4f73', '#18a9a0', '#3b82f6', '#8b5cf6', '#22a95b', '#e0a100'];
 const DEFAULT_OPTS = { warm: true, march: false, small: false, fullSquat: false, seated: false, sens: 'medium', intensity: 'normal' };   // fullSquat off = head duck; seated = Seat mode   // fullSquat off = head duck
@@ -1503,8 +1519,9 @@ const ROUTE_MUSIC = (() => {
     const should = route && SETTINGS.music && g && state === 'play' && !paused && !g.teach && !(camStatus && camStatus !== 'ready');
     if (!should) { if (el && !el.paused) el.pause(); return; }
     if (blocked) return;
-    const a = ensure(), secs = MODES[mode].secs, target = Math.max(0, g.t * (secs >= 360 ? 359.5 / 360 : 1));
-    a.volume = 0.55 * (secs < 360 ? Math.max(0, Math.min(1, (secs - g.t) / 3)) : 1);   // the preview fades out at the end
+    const a = ensure(), secs = MODES[mode].secs, mara = !!MODES[mode].marathon;
+    const target = mara ? g.t % Math.max(30, (a.duration || 360) - 0.5) : Math.max(0, g.t * (secs >= 360 ? 359.5 / 360 : 1));   // the marathon loops the music
+    a.volume = 0.55 * (secs < 360 && !mara ? Math.max(0, Math.min(1, (secs - g.t) / 3)) : 1);   // the preview fades out at the end
     if (a.paused) {
       if (a.readyState >= 1) a.currentTime = target;
       const p = a.play(); if (p) p.catch(() => { blocked = true; MUSIC.start(); });   // autoplay refused: use the built-in music
@@ -1570,6 +1587,7 @@ function newRun() {
     gems: [false, false, false, false, false], gemSpawned: {}, gemOff: [], gemsAll: false,
     chase: null, chaseF: 1, sprintF: 0.8, chases: 0, escapes: 0, pumps: 0, race: null, nextChase: MODES[mode].sprint ? 6 : MODES[mode].route ? Infinity : mode === 'w2' ? 50 : 75 };
   for (let i = 0; i < GEM_COUNT; i++) g.gemOff.push(140 + Math.floor(g.rand() * 160));
+  if (MODES[mode].marathon) g.mara = maraNew(MODES[mode].secs * MARA_NOMINAL / 1000);
   Object.assign(player, { x: 0, target: 0, jy: 0, jv: 0, duck: false, duckOff: -9, smash: 0, inv: 0, lean: 0, land: 0, take: 0, hitT: 0, prevLane: 0, laneT: -9 });
   if (MODES[mode].race) g.race = { len: MODES[mode].race, v: 0, stun: 0, hits: 0, trace: [], sampleT: 0, timeMs: 0, done: false, ghost: me && me.ghosts && me.ghosts[mode] || null, ghostTime: 0 };
   if (g.race) { g.race.ghostTime = g.race.ghost ? g.race.ghost.time : 0; g.nextRow = 40; }
@@ -1597,7 +1615,7 @@ function startCountdown() {
 }
 function beginCountdown() {
   newRun();
-  state = 'count'; countT = 3.99; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true;
+  state = 'count'; countT = 3.99; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true; $('hMara').hidden = true;
   hideScenes(); $('over').hidden = true; $('hud').hidden = false; $('countWrap').hidden = false; $('hMission').hidden = true; dockPip();
   $('pace').hidden = !opts.march && !MODES[mode].race && !MODES[mode].sprint; $('paceKmh').textContent = ''; $('pace').firstElementChild.textContent = MODES[mode].race ? 'Speed' : 'Pace'; $('hStrides').hidden = !opts.march; $('nudge').hidden = true; $('nudge').textContent = 'March in place to run!';
   sendPhone({ type: 'mode', mode: 'play' });
@@ -1651,6 +1669,7 @@ function endRun() {
   endedByLives = !MODES[mode].secs && g.lives <= 0;
   $('hud').hidden = true; showPause('');
   const name = me ? me.name : 'Player';
+  if (g.mara) { $('hMara').hidden = true; $('nudge').hidden = true; return endMarathon(name); }
   let score = scoreOf();
   const moves = g.jumps + g.squats + g.steps + g.hands + g.strides;
   const board = store.get('sr.board', []);
@@ -1774,6 +1793,137 @@ function finishDaily() {
   flash('DAILY DONE! 🔥', '#ffb020');
 }
 
+/* ---- V4: Virtual Marathon — jog in place in front of the camera; your steps carry you from Silay toward Canlaon City.
+   Strava-style numbers: distance, moving time, pace, steps, cadence, calories, km splits, weekly and monthly totals. ---- */
+const MARA_GOALS = [1, 3, 5, 10, 21.1, 42.2];
+const MARA_NOMINAL = 2.0;              // m/s the route is laid out for (7.2 km/h, an easy jog); faster or slower just changes how soon places arrive
+function maraBody() { const b = (me && me.body) || {}; return { kg: +b.kg || 35, cm: +b.cm || 140, set: !!(+b.kg && +b.cm) }; }
+// step length from height and cadence: marching in place ≈ 0.41 × height per step, a running step up to ≈ 0.65 × height
+function maraStepLen(cad) { const f = Math.max(0, Math.min(1, ((cad || 120) - 100) / 70)); return maraBody().cm / 100 * (0.41 + 0.24 * f); }
+// energy by cadence, as METs (Compendium of Physical Activities: marching in place ≈ 3.5-4, running in place ≈ 8-9)
+function maraMET(cad) { return cad < 70 ? 2.5 : cad < 110 ? 3.8 : cad < 140 ? 5.5 : cad < 165 ? 7.5 : 9; }
+function maraNew(km) {
+  const goal = Math.round((km || 1) * 1000);
+  return { goal, dist: 0, steps: 0, kcal: 0, moving: 0, v: 0, cad: 0, nominal: MARA_NOMINAL, splits: [], best1k: 0, cam: camStatus === 'ready', idleT: 0, hudT: 0 };
+}
+function maraCadence() {                // steps per minute from the last few seconds of steps; 0 when you stop
+  const now = performance.now() / 1000, ts = strideTimes.filter(t => now - t < 4);
+  if (ts.length < 3 || now - ts[ts.length - 1] > 1.6) return 0;
+  return Math.min(230, (ts.length - 1) / Math.max(0.3, ts[ts.length - 1] - ts[0]) * 60);
+}
+function maraStep() {
+  const M = g.mara; if (!M || M.dist >= M.goal) return;
+  M.steps++; M.dist = Math.min(M.goal, M.dist + maraStepLen(maraCadence() || M.cad || 120));
+  while (M.dist >= (M.splits.length + 1) * 1000) M.splits.push(M.moving);   // moving time at each whole km
+}
+function maraTick(dt) {
+  const M = g.mara, cad = maraCadence();
+  M.cad += (cad - M.cad) * Math.min(1, dt * 2);
+  const target = cad > 0 ? cad / 60 * maraStepLen(cad) : 0;            // metres per second
+  M.v += (target - M.v) * Math.min(1, dt * (target > M.v ? 1.5 : 3));
+  if (M.v > 0.25) { M.moving += dt; M.kcal += maraMET(M.cad) * maraBody().kg * dt / 3600; M.idleT = 0; } else M.idleT += dt;
+  $('nudge').hidden = !(M.idleT > 2.5 && g.t > 4); if (!$('nudge').hidden) $('nudge').textContent = M.cam ? 'Jog in place to run!' : 'Press R for each step';
+  if ((M.hudT -= dt) <= 0) { M.hudT = 0.25; maraHud(); }
+}
+const fmtPace = (secPerKm) => (secPerKm > 0 && secPerKm < 3600 ? fmtTime(secPerKm) : '--:--');
+function maraHud() {
+  const M = g.mara, el = $('hMara'); if (!el) return;
+  el.hidden = false;
+  el.innerHTML = `<b>${(M.dist / 1000).toFixed(2)}</b> / ${+(M.goal / 1000).toFixed(1)} km<br>${fmtPace(M.v > 0.25 ? 1000 / M.v : 0)} /km · ${M.steps.toLocaleString('en-US')} steps · ${Math.round(M.kcal)} kcal`;
+}
+// history and totals (each player keeps their own runs on this device)
+const weekStart = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
+const monthStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+function maraTotals(p) {
+  const runs = (p && p.runs) || [], w = weekStart(), m = monthStart(), sum = (a) => a.reduce((s, r) => s + r.m, 0) / 1000;
+  const longest = runs.reduce((b, r) => Math.max(b, r.m), 0) / 1000;
+  const fast = runs.filter(r => r.sp && r.sp.length).map(r => Math.min(...r.sp.map((t, i) => t - (i ? r.sp[i - 1] : 0))));
+  return { week: sum(runs.filter(r => r.d >= w)), month: sum(runs.filter(r => r.d >= m)), all: sum(runs), n: runs.length, longest, best1k: fast.length ? Math.min(...fast) : 0,
+    weekDays: new Set(runs.filter(r => r.d >= w).map(r => new Date(r.d).getDay())).size };
+}
+function endMarathon(name) {
+  const M = g.mara, km = M.dist / 1000, done = M.dist >= M.goal - 0.5;
+  const before = maraTotals(me);
+  const sp = M.splits.slice(); if (M.dist % 1000 > 50 && !done) sp.push(M.moving);   // a last partial split
+  const run = { d: Date.now(), m: Math.round(M.dist), s: Math.round(M.moving), e: Math.round(g.t), st: M.steps, kc: Math.round(M.kcal), cad: M.moving > 0 ? Math.round(M.steps / M.moving * 60) : 0,
+    goal: M.goal, sp: M.splits.slice(), cam: M.cam };
+  if (me && run.m >= 10) { me.runs = (me.runs || []).concat(run).slice(-300); me.maraGoal = M.goal / 1000; saveProfiles(); }
+  const after = maraTotals(me), pace = run.m > 0 ? run.s / (run.m / 1000) : 0;
+  let record = '';
+  if (run.m >= 10 && after.longest > before.longest && before.n) record = 'NEW LONGEST RUN!';
+  else if (after.best1k && after.best1k < (before.best1k || Infinity) && before.best1k) record = 'FASTEST KM YET!';
+  $('overRecord').hidden = !record; $('overRecord').textContent = record; if (record) confetti();
+  $('overTitle').textContent = done ? `Goal done, ${name}! 🏅` : run.m >= 10 ? `Nice run, ${name}!` : `Let's jog, ${name}!`;
+  $('overScore').textContent = km.toFixed(2) + ' km';
+  $('overRank').textContent = `This week ${after.week.toFixed(1)} km · This month ${after.month.toFixed(1)} km`;
+  $('overVs').hidden = true;
+  const stat = (n, l) => `<div><b>${n}</b>${l}</div>`;
+  $('overStats').innerHTML = stat(fmtTime(run.s), 'moving time') + stat(fmtPace(pace), 'avg pace /km') + stat(run.st.toLocaleString('en-US'), 'steps') +
+    stat(run.cad, 'steps / min') + stat(run.kc, 'kcal (est.)') + stat(after.all.toFixed(1) + ' km', `all-time · ${after.n} run${after.n === 1 ? '' : 's'}`) +
+    (sp.length ? `<div class="stops">${sp.map((t, i) => `<span class="on">km ${i + 1}${i === M.splits.length ? ' (part)' : ''} · ${fmtTime(t - (i ? sp[i - 1] : 0))}</span>`).join('')}</div>` : '') +
+    `<div class="maranote">${run.m < 10 ? 'No steps counted. Stand where the camera sees you from head to knees and jog in place.' : `Distance and calories are estimates from your steps${maraBody().set ? ', height and weight' : '. Add your height and weight in the menu for better numbers'}.`}${M.cam ? '' : ' Keyboard steps: practice only, not posted.'}</div>`;
+  $('overDaily').hidden = true;
+  lastRun = null; lastEntry = { name, mode: 'marathon', run };
+  $('coolBtn').hidden = false;
+  const canPost = onlineOn() && M.cam && run.m >= 100;
+  $('shareBtn').hidden = !canPost; $('shareBtn').disabled = false; $('shareBtn').textContent = 'Post to world board';
+  $('shareNote').hidden = !canPost; $('shareNote').textContent = 'Posting shares your name and distance publicly on the world board.';
+  showOver();
+  $('fullRunBtn').hidden = true; $('challengeBtn').hidden = true;
+}
+// the world board for runs (needs the runs table and the runs_week view, see README)
+async function postRun(name, r) {
+  if (!onlineOn()) throw new Error('offline');
+  const clean = String(name).replace(/[^\p{L}\p{N} _.\-]/gu, '').trim().slice(0, 14) || 'Runner';
+  const res = await fetch(`${ONLINE.url}/rest/v1/runs`, { method: 'POST',
+    headers: { apikey: ONLINE.key, Authorization: 'Bearer ' + ONLINE.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ name: clean, metres: Math.min(50000, r.m | 0), secs: Math.min(36000, r.s | 0), steps: Math.min(100000, r.st | 0) }) });
+  if (!res.ok) throw new Error(res.status);
+  maraWorld = null;
+}
+let maraWorld = null;
+async function maraWorldWeek() {
+  if (!onlineOn()) return null;
+  if (maraWorld && Date.now() - maraWorld.t < 60000) return maraWorld.list;
+  try {
+    const res = await fetch(`${ONLINE.url}/rest/v1/runs_week?select=name,km,runs&order=km.desc&limit=10`, { headers: { apikey: ONLINE.key, Authorization: 'Bearer ' + ONLINE.key } });
+    if (!res.ok) throw new Error(res.status);
+    maraWorld = { t: Date.now(), list: (await res.json()).map(r => ({ name: String(r.name || '?').slice(0, 14), km: +r.km || 0, runs: r.runs | 0 })) };
+    return maraWorld.list;
+  } catch (e) { return null; }
+}
+function renderMara() {
+  const el = $('maraCard'); if (!el || !V4 || !me) return;
+  const T = maraTotals(me), B = maraBody(), goal = me.maraGoal || 1;
+  const fam = profiles.map(p => ({ name: p.name || 'Runner', km: maraTotals(p).week })).filter(x => x.km > 0).sort((a, b) => b.km - a.km).slice(0, 3);
+  const recent = (me.runs || []).slice(-3).reverse();
+  el.hidden = false;
+  el.innerHTML = `<div class="dtop"><span>🏃 Virtual Marathon</span><span class="streak${T.week ? '' : ' off'}">${T.week.toFixed(1)} km this week</span></div>
+    <div class="dtext">Jog in place in front of the camera. Every step carries you from Silay toward Canlaon City. Pick a distance:</div>
+    <div class="maragoals">${MARA_GOALS.map(k => `<button class="mg${k === goal ? ' on' : ''}" data-km="${k}">${k} km</button>`).join('')}</div>
+    <div class="maratot"><span><b>${T.week.toFixed(1)}</b> km week</span><span><b>${T.month.toFixed(1)}</b> km month</span><span><b>${T.all.toFixed(1)}</b> km all-time</span>${T.best1k ? `<span><b>${fmtTime(T.best1k)}</b> best km</span>` : ''}</div>
+    ${recent.length ? `<div class="marasub">Recent: ${recent.map(r => `${new Date(r.d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${(r.m / 1000).toFixed(2)} km · ${fmtPace(r.m ? r.s / (r.m / 1000) : 0)} /km`).join(' &nbsp;|&nbsp; ')}</div>` : ''}
+    ${fam.length && profiles.length > 1 ? `<div class="marasub">Family this week: ${fam.map((x, i) => `${i + 1}. ${esc(x.name)} ${x.km.toFixed(1)} km`).join(' · ')}</div>` : ''}
+    <div class="marasub" id="maraWorld" hidden></div>
+    <details class="marabody"><summary>Height &amp; weight${B.set ? `: ${B.cm} cm, ${B.kg} kg` : ' (for better km and calories)'}</summary>
+      <label>Height <input id="maraCm" type="number" inputmode="numeric" min="80" max="220" placeholder="140" value="${B.set ? B.cm : ''}"> cm</label>
+      <label>Weight <input id="maraKg" type="number" inputmode="numeric" min="12" max="200" placeholder="35" value="${B.set ? B.kg : ''}"> kg</label>
+      <small>Kept only on this device. Used to estimate step length and calories.</small></details>`;
+  el.querySelectorAll('.mg').forEach(b => b.onclick = () => maraStart(+b.dataset.km));
+  const save = () => { const cm = +$('maraCm').value, kg = +$('maraKg').value; me.body = { cm: cm >= 80 && cm <= 220 ? cm : 0, kg: kg >= 12 && kg <= 200 ? kg : 0 }; saveProfiles(); };
+  $('maraCm').onchange = save; $('maraKg').onchange = save;
+  maraWorldWeek().then(list => { const w = $('maraWorld'); if (!w || !list || !list.length) return; w.hidden = false; w.innerHTML = '🌍 World this week: ' + list.slice(0, 5).map((x, i) => `${i + 1}. ${esc(x.name)} ${x.km.toFixed(1)} km`).join(' · '); });
+}
+let maraKeys = false;                  // tests (and laptops without a camera, for practice): R = one step
+function maraStart(km) {
+  if (!me) return;
+  me.maraGoal = km; saveProfiles();
+  // phones and tablets need the camera (there is nothing else to count steps); a laptop keyboard can practise with R
+  if (!camStatus && TOUCH && !maraKeys) { me.controller = 'webcam'; saveProfiles(); flash('THE MARATHON USES YOUR CAMERA', '#ffd23f'); show('camera'); return; }
+  mode = 'marathon'; MODES.marathon.secs = Math.round(km * 1000 / MARA_NOMINAL);
+  applyOpts(); startCountdown();
+}
+
 /* ---- V4: share card + challenge link ---- */
 let lastRun = null;
 function challengeLink(r) {
@@ -1866,7 +2016,7 @@ function input(e) {
       if (e.on && !player.duck) { player.duck = true; player.jv = Math.min(player.jv, -4); sfx.duck(); if (counting) { g.squats++; moveFeedback(duckMode() === 'squat' ? 'SQUAT' : 'DUCK'); } }
       else if (!e.on && player.duck) { player.duck = false; player.duckOff = g.t; }
       break;
-    case 'stride': if (counting) g.strides++; break;
+    case 'stride': if (counting) { g.strides++; if (g.mara) maraStep(); } break;
     case 'pump': if (counting) g.pumps++; break;
     case 'hands':
       if (opts.seated && player.jy <= 0.02 && !player.duck) { player.jv = 3.7; player.jy = 0.01; player.take = 1; dust(8); sfx.jump(); if (counting) g.jumps++; }   // Seat mode: hands up also hops
@@ -1942,7 +2092,7 @@ addEventListener('keyup', (e) => { if (e.key === 'ArrowDown' || e.key.toLowerCas
 function showPause(text) { $('pauseWrap').hidden = !text; $('pauseText').textContent = text; }
 function openPause() {
   if (state !== 'play' || paused) return;
-  paused = true; $('pauseMenu').hidden = false;
+  paused = true; $('pauseMenu').hidden = false; $('maraEndBtn').hidden = !(g && g.mara);
   $('pauseInfo').textContent = `Level ${g.level} · Score ${scoreOf()} · ${fmtTime(g.t)}`;
   $('resumeBtn').focus();
 }
@@ -1951,6 +2101,7 @@ $('pauseBtn').addEventListener('click', openPause);
 $('resumeBtn').addEventListener('click', resumeGame);
 $('restartBtn').addEventListener('click', () => { $('pauseMenu').hidden = true; paused = false; beginCountdown(); });
 $('quitBtn').addEventListener('click', () => toLobby('menu'));
+$('maraEndBtn').addEventListener('click', () => { $('pauseMenu').hidden = true; paused = false; if (g && g.mara && state === 'play') endRun(); });
 
 /* ---------------- phone link (PeerJS / WebRTC) ---------------- */
 const PREFIX = 'striderun-v1-';
@@ -2055,7 +2206,7 @@ $('coolBtn').addEventListener('click', () => { $('over').hidden = true; startStr
 $('shareBtn').addEventListener('click', async () => {
   if (!lastEntry) return;
   const b = $('shareBtn'); b.disabled = true; b.textContent = 'Posting…';
-  try { await postScore(lastEntry); b.textContent = 'Posted ✓'; $('shareNote').textContent = 'Your score is on the world board.'; }
+  try { if (lastEntry.run) await postRun(lastEntry.name, lastEntry.run); else await postScore(lastEntry); b.textContent = 'Posted ✓'; $('shareNote').textContent = lastEntry.run ? 'Your run is on the world board.' : 'Your score is on the world board.'; }
   catch (e) { b.disabled = false; b.textContent = 'Try posting again'; $('shareNote').textContent = "Couldn't reach the world board — check the internet."; }
 });
 $('nextBtn').addEventListener('click', () => toLobby('profiles'));
@@ -2076,7 +2227,7 @@ function show(name) {
   });
   dockPip();
   if (name === 'profiles') renderProfiles();
-  if (name === 'menu') { updateCouponBtn(); updatePerfTip(); if (V4) renderDaily(); }
+  if (name === 'menu') { updateCouponBtn(); updatePerfTip(); if (V4) { if (mode === 'marathon' && me) mode = me.mode || 'negros'; renderDaily(); renderMara(); } }
   if (name === 'name') enterName();
   if (name === 'camera') enterCamera();
   if (name === 'tutorial') enterTutorial();
@@ -3078,7 +3229,8 @@ function updateGame(dt) {
 
   if (V4) dt = teachTick(dt);          // the first time an obstacle reaches you: slow motion + how to do the move
   g.t += dt;
-  if (opts.march && !g.race && opts.seated) {      // Seat mode: "Pump arms to run"
+  if (g.mara) { runFactor = 1; maraTick(dt); }    // Virtual Marathon: your jogging speed moves the world (ROUTE.paceTarget)
+  else if (opts.march && !g.race && opts.seated) {      // Seat mode: "Pump arms to run"
     const pr = pumpRate(), target = pr < 0.7 ? 0 : Math.min(1.25, pr / 2.2);
     runFactor += (target - runFactor) * Math.min(1, dt * 4);
     $('paceBar').style.width = Math.round(Math.min(1, runFactor / 1.25) * 100) + '%';
@@ -3127,7 +3279,7 @@ function updateGame(dt) {
   g.points += v * dt * 0.6 * mult() * (1 + (g.jog || 0));   // jogging in place (camera, standing) doubles the distance points
   if (!g.race && !MODES[mode].route && g.travel >= g.level * LEVEL_DIST) { g.level++; g.points += 50; levelBanner(g.level); }
   if (g.race && raceStep(dt)) return 0;
-  if (MODES[mode].secs && g.t >= MODES[mode].secs) { endRun(); return 0; }
+  if (g.mara ? g.mara.dist >= g.mara.goal : MODES[mode].secs && g.t >= MODES[mode].secs) { endRun(); return 0; }
   // journey: entering a new section of the Mount Kanlaon route
   if (SETTINGS.map !== 'classic' && !MODES[mode].route) {
     const si = KANLAON.secIndex(g.travel);
@@ -3231,7 +3383,7 @@ function updateGame(dt) {
     } else { $('hDest').textContent = 'Level ' + g.level; $('hRoute').innerHTML = ''; }
     updateTrackChip();
   }
-  $('hTime').textContent = g.race ? fmtRace(g.t * 1000) : MODES[mode].secs ? fmtTime(Math.max(0, MODES[mode].secs - g.t)) : fmtTime(g.t);
+  $('hTime').textContent = g.race ? fmtRace(g.t * 1000) : g.mara ? fmtTime(g.t) : MODES[mode].secs ? fmtTime(Math.max(0, MODES[mode].secs - g.t)) : fmtTime(g.t);
   $('hLives').textContent = MODES[mode].secs || g.race ? '' : '♥'.repeat(Math.max(0, g.lives)) + '♡'.repeat(3 - Math.max(0, g.lives));
   $('hJumps').textContent = 'Jumps ' + g.jumps; $('hSquats').textContent = 'Squats ' + g.squats;
   $('hSteps').textContent = (opts.small ? 'Leans ' : 'Steps ') + g.steps; $('hHands').textContent = 'Hands up ' + g.hands;
@@ -5127,7 +5279,10 @@ const ROUTE = (() => {
   const on = () => !!(MODES[mode] && MODES[mode].route);
   const k = () => LEN / ((MODES[mode] && MODES[mode].secs) || LEN);          // 1 for the full route, 4 for the preview
   const live = () => g && state !== 'lobby';
-  const rt = () => (live() ? Math.min(LEN, g.t * k()) : 0);
+  // Virtual Marathon: the route clock follows your distance, not the time (Silay = 0 km, Canlaon City = your goal)
+  const mara = () => !!(MODES[mode] && MODES[mode].marathon);
+  const quests = () => intensity() !== 'calm' && !mara();      // missions and stars (off in the marathon: it is about the running)
+  const rt = () => (live() ? (mara() ? (g.mara ? Math.min(LEN, LEN * g.mara.dist / g.mara.goal) : 0) : Math.min(LEN, g.t * k())) : 0);
   // the plan: world position of every route moment, integrating the pace (constant on v2, building up on V4)
   const mult = (t) => { if (!ED4) return 1; let i = 0; while (i < MULT4.length - 2 && MULT4[i + 1][0] <= t) i++; const [a, x] = MULT4[i], [b, y] = MULT4[i + 1]; return x + (y - x) * Math.max(0, Math.min(1, (t - a) / (b - a))); };
   const DT = 0.25; let CUM = null, CUMKEY = '';
@@ -5238,7 +5393,7 @@ const ROUTE = (() => {
     S.stars[name] = prev;
   }
   function finish() {
-    if (!S || intensity() === 'calm') return null;
+    if (!S || !quests()) return null;
     if (S.stage >= 0) { closeStage(S.stage); S.stage = -2; }
     const out = {};
     for (const n of STOPS) { const r = S.stars[n]; out[n] = r ? r.reached + r.mission + r.clean : (S.stops.includes(n) ? 1 : 0); }
@@ -5251,15 +5406,15 @@ const ROUTE = (() => {
     const t = rt(), K = k(), travel = g.travel;
     const si = stageIndex(t);
     if (si !== S.stage) {
-      if (S.stage >= 0 && intensity() !== 'calm') closeStage(S.stage);
+      if (S.stage >= 0 && quests()) closeStage(S.stage);
       S.stage = si; const st = STAGES[si];
-      if (intensity() !== 'calm') { S.mission = scaleMission(MISSIONS[st.key] || null); S.snap = snap(); S.missionFlash = false; if (!st.notStop && !S.stars[st.name]) S.stars[st.name] = { reached: 1, mission: 0, clean: 1 }; }
+      if (quests()) { S.mission = scaleMission(MISSIONS[st.key] || null); S.snap = snap(); S.missionFlash = false; if (!st.notStop && !S.stars[st.name]) S.stars[st.name] = { reached: 1, mission: 0, clean: 1 }; }
       preload(si + 1); preload(si + 2);
       if (!st.notStop) { S.stops.push(st.name); if (si > 0) { g.points += 100; sfx.discover(); } }
-      const ms = intensity() !== 'calm' && MISSIONS[st.key];
-      toast(si === 0 ? 'Negros Heritage Run · virtual route' : st.light + (st.notStop ? '' : ' · stop ' + S.stops.length + ' of ' + STOPS.length), st.name, ms ? '🎯 ' + ms.text : st.sub);
+      const ms = quests() && MISSIONS[st.key];
+      toast(si === 0 ? (mara() ? `Virtual Marathon · ${+(g.mara.goal / 1000).toFixed(1)} km` : 'Negros Heritage Run · virtual route') : st.light + (st.notStop ? '' : ' · stop ' + S.stops.length + ' of ' + STOPS.length), st.name, ms ? '🎯 ' + ms.text : st.sub);
     }
-    if (!S.finishToast && t >= 350) { S.finishToast = true; toast('Finish ahead · all ' + STOPS.length + ' stops', 'Canlaon City', STOPS.join(' · ')); }
+    if (!S.finishToast && t >= 350 && !mara()) { S.finishToast = true; toast('Finish ahead · all ' + STOPS.length + ' stops', 'Canlaon City', STOPS.join(' · ')); }
     const due = (key, wz) => wz - travel <= ZS && !S.spawned.has(key) && (S.spawned.add(key), true);
     for (const o of OBST) {
       const wz = wzOf(o.t);
@@ -5378,7 +5533,7 @@ const ROUTE = (() => {
     const K = k(), I = intensity(), travel = g.travel;
     // runaway carabao chases: pump your arms to escape (the La Carlota mission)
     for (const ct of CHASE_T[I] || []) {
-      if (S.spawned.has('ch' + ct) || t < ct || g.chase) continue;
+      if (S.spawned.has('ch' + ct) || t < ct || g.chase || mara()) continue;
       S.spawned.add('ch' + ct); startChase();
     }
     // the five hidden iWarehouse gems, one row each (jump or hands-up to collect)
@@ -5404,6 +5559,7 @@ const ROUTE = (() => {
         if (tArr > FEST4[0] && tArr < FEST4[1]) { const n = (S.fn = (S.fn || 0) + 1); spawnRow4(ZS, n % 2 ? 'mangoTrail' : 'paceLine', [0, -1, 0, 1][n % 4]); }   // MassKara: lanes clear, mangoes for the mission
         else if (quiet(tArr)) { if (tArr > 1.5) quietRow(tArr); }                 // start, finish, gem rows, bridge gaps: coins and mangoes only
         else if (tArr - (S.lastObsT ?? -99) < 2.0 * K) S.gen = 0.4 * paceAt(t);   // keep 2 s between obstacle rows: try again a moment later
+        else if (mara()) { S.gen *= 1.6; spawnRow4(ZS, (S.mn = (S.mn || 0) + 1) % 3 ? pickLight(tArr) : 'mangoTrail'); }   // marathon: light rows, far apart (keep jogging)
         else if (scenic) {                                                    // the views still have obstacles, just lighter and further apart
           S.gen *= 1.35;
           if (tArr > 64 && tArr < 86) spawnRow4(ZS, ['mangoTrail', 'mangoArc', pickLight(tArr)][(S.ln = (S.ln || 0) + 1) % 3]);   // Bacolod parade (mango mission)
@@ -6034,7 +6190,7 @@ const ROUTE = (() => {
   }
 
   function hud() {
-    const t = rt(), si = stageIndex(t), st = STAGES[si], ms = live() && intensity() !== 'calm' ? missionState() : null;
+    const t = rt(), si = stageIndex(t), st = STAGES[si], ms = live() && quests() ? missionState() : null;
     let mission = null, missionDone = false;
     if (ms) {
       if (ms.M.stat === 'nohit') { mission = (ms.failed ? '✗ ' : '🎯 ') + ms.M.text; }
@@ -6048,10 +6204,14 @@ const ROUTE = (() => {
     const v = paceAt(live() ? rt() : 0);
     if (!live() || g.chase) return v;
     const err = wzOf(rt()) - g.travel;
+    if (mara()) {                                         // the world moves at your jogging speed (stop jogging: you stop)
+      const r = g.mara ? g.mara.v / g.mara.nominal : 0;
+      return r < 0.05 ? 0 : v * r * Math.max(0.6, Math.min(1.5, 1 + err / (v * r * 2 + 0.5)));
+    }
     return v * Math.max(0.8, Math.min(1.25, 1 + err / (v * 3)));
   }
   function flush() { starCv = haze = null; starKey = hazeKey = ''; }
-  return { flush, drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
+  return { mara, flush, drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
     STAGES, STOPS, OBST, BRIDGES, LANDS, CLEAR, wzOf, get stops() { return S ? S.stops : []; }, get flies() { return S ? S.flies : []; } };
 })();
 
@@ -6902,7 +7062,7 @@ requestAnimationFrame(frame);
 boot();
 
 // test hooks (used by the automated check; harmless in normal play)
-window.__sr = { negros: typeof NEGROS !== 'undefined' ? NEGROS : null, input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, ROUTE, ROUTE_MUSIC, get mode() { return mode; }, set mode(m) { mode = m; }, endRun, beginCountdown, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
+window.__sr = { maraStart: (km) => maraStart(km), set maraKeys(v) { maraKeys = !!v; }, get mara() { return g && g.mara; }, maraTotals: () => maraTotals(me), negros: typeof NEGROS !== 'undefined' ? NEGROS : null, input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, ROUTE, ROUTE_MUSIC, get mode() { return mode; }, set mode(m) { mode = m; }, endRun, beginCountdown, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
 }
 </script>
 </body>
