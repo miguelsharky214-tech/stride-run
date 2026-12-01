@@ -170,7 +170,10 @@ const ROUTE = (() => {
   // Virtual Marathon: the route clock follows your distance, not the time (Silay = 0 km, Canlaon City = your goal)
   const mara = () => !!(MODES[mode] && MODES[mode].marathon);
   const quests = () => intensity() !== 'calm' && !mara();      // missions and stars (off in the marathon: it is about the running)
-  const rt = () => (live() ? (mara() ? (g.mara ? Math.min(LEN, LEN * g.mara.dist / g.mara.goal) : 0) : Math.min(LEN, g.t * k())) : 0);
+  // Challenge (the V4 default): 3 lives, the route on a loop; every lap starts back at Silay, faster
+  const laps = () => !!(MODES[mode] && MODES[mode].challenge);
+  const lapF = () => (laps() && g ? 1 + 0.12 * (g.lap || 0) : 1);
+  const rt = () => (live() ? (mara() ? (g.mara ? Math.min(LEN, LEN * g.mara.dist / g.mara.goal) : 0) : Math.min(LEN, (g.t - (g.lapT || 0)) * k())) : 0);
   // the plan: world position of every route moment, integrating the pace (constant on v2, building up on V4)
   const mult = (t) => { if (!ED4) return 1; let i = 0; while (i < MULT4.length - 2 && MULT4[i + 1][0] <= t) i++; const [a, x] = MULT4[i], [b, y] = MULT4[i + 1]; return x + (y - x) * Math.max(0, Math.min(1, (t - a) / (b - a))); };
   const DT = 0.25; let CUM = null, CUMKEY = '';
@@ -192,7 +195,7 @@ const ROUTE = (() => {
   let S = null;                                                               // per-run state
   const snap = () => ({ coins: g.coins, mangoes: g.mangoes, clears: g.clears, smashed: g.smashed, escapes: g.escapes, pumps: g.pumps, hits: g.hitN || 0 });
   function reset() {
-    VREF = vref(); plan();
+    VREF = vref() * lapF(); CUM = null; plan();
     S = { spawned: new Set(), stage: -1, finishToast: false, stops: [], flies: [], gen: 3 * VREF, powerT: 18, snap: null, mission: null, done: {}, stars: {}, results: [] };
     if (intensity() !== 'calm') g.rowN = TUTORIAL.length;    // the route has its own warm start; skip the tutorial rows
     // collectible trails every ~4 real seconds, away from obstacles, bridges and the clear stretches
@@ -291,6 +294,10 @@ const ROUTE = (() => {
 
   /* ---------------- per frame (game loop): stages, obstacles, collectibles ---------------- */
   function update(dt, v) {
+    if (laps() && g.t - (g.lapT || 0) >= LEN) {            // lap done: back to Silay at sunrise, a bit faster (objects ahead keep their places)
+      g.lap = (g.lap || 0) + 1; g.lapT = g.t; g.travel = 0; reset();
+      g.points += 500; flash(`LAP ${g.lap + 1} · FASTER!`, '#ffd23f'); sfx.cheer();
+    }
     const t = rt(), K = k(), travel = g.travel;
     const si = stageIndex(t);
     if (si !== S.stage) {
@@ -300,9 +307,9 @@ const ROUTE = (() => {
       preload(si + 1); preload(si + 2);
       if (!st.notStop) { S.stops.push(st.name); if (si > 0) { g.points += 100; sfx.discover(); } }
       const ms = quests() && MISSIONS[st.key];
-      toast(si === 0 ? (mara() ? `Virtual Marathon · ${+(g.mara.goal / 1000).toFixed(1)} km` : 'Negros Heritage Run · virtual route') : st.light + (st.notStop ? '' : ' · stop ' + S.stops.length + ' of ' + STOPS.length), st.name, ms ? '🎯 ' + ms.text : st.sub);
+      toast(si === 0 ? (mara() ? `Virtual Marathon · ${+(g.mara.goal / 1000).toFixed(1)} km` : laps() ? `Challenge · lap ${(g.lap || 0) + 1} · 3 lives` : 'Negros Heritage Run · virtual route') : st.light + (st.notStop ? '' : ' · stop ' + S.stops.length + ' of ' + STOPS.length), st.name, ms ? '🎯 ' + ms.text : st.sub);
     }
-    if (!S.finishToast && t >= 350 && !mara()) { S.finishToast = true; toast('Finish ahead · all ' + STOPS.length + ' stops', 'Canlaon City', STOPS.join(' · ')); }
+    if (!S.finishToast && t >= 350 && !mara()) { S.finishToast = true; if (laps()) toast('Lap ' + ((g.lap || 0) + 1) + ' done ahead', 'Canlaon City', 'Next lap: back to Silay, faster'); else toast('Finish ahead · all ' + STOPS.length + ' stops', 'Canlaon City', STOPS.join(' · ')); }
     const due = (key, wz) => wz - travel <= ZS && !S.spawned.has(key) && (S.spawned.add(key), true);
     for (const o of OBST) {
       const wz = wzOf(o.t);
@@ -1099,6 +1106,6 @@ const ROUTE = (() => {
     return v * Math.max(0.8, Math.min(1.25, 1 + err / (v * 3)));
   }
   function flush() { starCv = haze = null; starKey = hazeKey = ''; }
-  return { mara, flush, drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
+  return { mara, laps, flush, drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
     STAGES, STOPS, OBST, BRIDGES, LANDS, CLEAR, wzOf, get stops() { return S ? S.stops : []; }, get flies() { return S ? S.flies : []; } };
 })();
