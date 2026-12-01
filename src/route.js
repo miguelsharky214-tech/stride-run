@@ -167,7 +167,10 @@ const ROUTE = (() => {
   const on = () => !!(MODES[mode] && MODES[mode].route);
   const k = () => LEN / ((MODES[mode] && MODES[mode].secs) || LEN);          // 1 for the full route, 4 for the preview
   const live = () => g && state !== 'lobby';
-  const rt = () => (live() ? Math.min(LEN, g.t * k()) : 0);
+  // Virtual Marathon: the route clock follows your distance, not the time (Silay = 0 km, Canlaon City = your goal)
+  const mara = () => !!(MODES[mode] && MODES[mode].marathon);
+  const quests = () => intensity() !== 'calm' && !mara();      // missions and stars (off in the marathon: it is about the running)
+  const rt = () => (live() ? (mara() ? (g.mara ? Math.min(LEN, LEN * g.mara.dist / g.mara.goal) : 0) : Math.min(LEN, g.t * k())) : 0);
   // the plan: world position of every route moment, integrating the pace (constant on v2, building up on V4)
   const mult = (t) => { if (!ED4) return 1; let i = 0; while (i < MULT4.length - 2 && MULT4[i + 1][0] <= t) i++; const [a, x] = MULT4[i], [b, y] = MULT4[i + 1]; return x + (y - x) * Math.max(0, Math.min(1, (t - a) / (b - a))); };
   const DT = 0.25; let CUM = null, CUMKEY = '';
@@ -278,7 +281,7 @@ const ROUTE = (() => {
     S.stars[name] = prev;
   }
   function finish() {
-    if (!S || intensity() === 'calm') return null;
+    if (!S || !quests()) return null;
     if (S.stage >= 0) { closeStage(S.stage); S.stage = -2; }
     const out = {};
     for (const n of STOPS) { const r = S.stars[n]; out[n] = r ? r.reached + r.mission + r.clean : (S.stops.includes(n) ? 1 : 0); }
@@ -291,15 +294,15 @@ const ROUTE = (() => {
     const t = rt(), K = k(), travel = g.travel;
     const si = stageIndex(t);
     if (si !== S.stage) {
-      if (S.stage >= 0 && intensity() !== 'calm') closeStage(S.stage);
+      if (S.stage >= 0 && quests()) closeStage(S.stage);
       S.stage = si; const st = STAGES[si];
-      if (intensity() !== 'calm') { S.mission = scaleMission(MISSIONS[st.key] || null); S.snap = snap(); S.missionFlash = false; if (!st.notStop && !S.stars[st.name]) S.stars[st.name] = { reached: 1, mission: 0, clean: 1 }; }
+      if (quests()) { S.mission = scaleMission(MISSIONS[st.key] || null); S.snap = snap(); S.missionFlash = false; if (!st.notStop && !S.stars[st.name]) S.stars[st.name] = { reached: 1, mission: 0, clean: 1 }; }
       preload(si + 1); preload(si + 2);
       if (!st.notStop) { S.stops.push(st.name); if (si > 0) { g.points += 100; sfx.discover(); } }
-      const ms = intensity() !== 'calm' && MISSIONS[st.key];
-      toast(si === 0 ? 'Negros Heritage Run · virtual route' : st.light + (st.notStop ? '' : ' · stop ' + S.stops.length + ' of ' + STOPS.length), st.name, ms ? '🎯 ' + ms.text : st.sub);
+      const ms = quests() && MISSIONS[st.key];
+      toast(si === 0 ? (mara() ? `Virtual Marathon · ${+(g.mara.goal / 1000).toFixed(1)} km` : 'Negros Heritage Run · virtual route') : st.light + (st.notStop ? '' : ' · stop ' + S.stops.length + ' of ' + STOPS.length), st.name, ms ? '🎯 ' + ms.text : st.sub);
     }
-    if (!S.finishToast && t >= 350) { S.finishToast = true; toast('Finish ahead · all ' + STOPS.length + ' stops', 'Canlaon City', STOPS.join(' · ')); }
+    if (!S.finishToast && t >= 350 && !mara()) { S.finishToast = true; toast('Finish ahead · all ' + STOPS.length + ' stops', 'Canlaon City', STOPS.join(' · ')); }
     const due = (key, wz) => wz - travel <= ZS && !S.spawned.has(key) && (S.spawned.add(key), true);
     for (const o of OBST) {
       const wz = wzOf(o.t);
@@ -418,7 +421,7 @@ const ROUTE = (() => {
     const K = k(), I = intensity(), travel = g.travel;
     // runaway carabao chases: pump your arms to escape (the La Carlota mission)
     for (const ct of CHASE_T[I] || []) {
-      if (S.spawned.has('ch' + ct) || t < ct || g.chase) continue;
+      if (S.spawned.has('ch' + ct) || t < ct || g.chase || mara()) continue;
       S.spawned.add('ch' + ct); startChase();
     }
     // the five hidden iWarehouse gems, one row each (jump or hands-up to collect)
@@ -444,6 +447,7 @@ const ROUTE = (() => {
         if (tArr > FEST4[0] && tArr < FEST4[1]) { const n = (S.fn = (S.fn || 0) + 1); spawnRow4(ZS, n % 2 ? 'mangoTrail' : 'paceLine', [0, -1, 0, 1][n % 4]); }   // MassKara: lanes clear, mangoes for the mission
         else if (quiet(tArr)) { if (tArr > 1.5) quietRow(tArr); }                 // start, finish, gem rows, bridge gaps: coins and mangoes only
         else if (tArr - (S.lastObsT ?? -99) < 2.0 * K) S.gen = 0.4 * paceAt(t);   // keep 2 s between obstacle rows: try again a moment later
+        else if (mara()) { S.gen *= 1.6; spawnRow4(ZS, (S.mn = (S.mn || 0) + 1) % 3 ? pickLight(tArr) : 'mangoTrail'); }   // marathon: light rows, far apart (keep jogging)
         else if (scenic) {                                                    // the views still have obstacles, just lighter and further apart
           S.gen *= 1.35;
           if (tArr > 64 && tArr < 86) spawnRow4(ZS, ['mangoTrail', 'mangoArc', pickLight(tArr)][(S.ln = (S.ln || 0) + 1) % 3]);   // Bacolod parade (mango mission)
@@ -1074,7 +1078,7 @@ const ROUTE = (() => {
   }
 
   function hud() {
-    const t = rt(), si = stageIndex(t), st = STAGES[si], ms = live() && intensity() !== 'calm' ? missionState() : null;
+    const t = rt(), si = stageIndex(t), st = STAGES[si], ms = live() && quests() ? missionState() : null;
     let mission = null, missionDone = false;
     if (ms) {
       if (ms.M.stat === 'nohit') { mission = (ms.failed ? '✗ ' : '🎯 ') + ms.M.text; }
@@ -1088,9 +1092,13 @@ const ROUTE = (() => {
     const v = paceAt(live() ? rt() : 0);
     if (!live() || g.chase) return v;
     const err = wzOf(rt()) - g.travel;
+    if (mara()) {                                         // the world moves at your jogging speed (stop jogging: you stop)
+      const r = g.mara ? g.mara.v / g.mara.nominal : 0;
+      return r < 0.05 ? 0 : v * r * Math.max(0.6, Math.min(1.5, 1 + err / (v * r * 2 + 0.5)));
+    }
     return v * Math.max(0.8, Math.min(1.25, 1 + err / (v * 3)));
   }
   function flush() { starCv = haze = null; starKey = hazeKey = ''; }
-  return { flush, drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
+  return { mara, flush, drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
     STAGES, STOPS, OBST, BRIDGES, LANDS, CLEAR, wzOf, get stops() { return S ? S.stops : []; }, get flies() { return S ? S.flies : []; } };
 })();

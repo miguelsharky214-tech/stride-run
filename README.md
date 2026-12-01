@@ -112,28 +112,16 @@ F2 shows fps, render size, power state and body-tracking speed. The game now dra
 - **Back camera:** tap **Switch camera** to use the phone's back camera, which usually has a wider view. You don't need to see the phone screen while playing.
 - The phone screen stays awake while the controller is open.
 
-## World leaderboard (optional, free)
+## World leaderboards (optional, free)
 
-The 🌍 World tab shares scores between everyone who plays your link. It needs a small free database:
+The 🌍 World tab and the Virtual Marathon's "World this week" share scores and distances between everyone who plays your link. They need a small free database (about 5 minutes):
 
-1. Create a free project at https://supabase.com.
-2. In the project, open **SQL Editor**, paste this and click **Run**:
-   ```sql
-   create table scores (
-     id bigint generated always as identity primary key,
-     name text not null check (char_length(name) between 1 and 14),
-     score int not null check (score between 0 and 200000),
-     mode text not null check (mode in ('endless','w2','w5')),
-     level int default 1,
-     created_at timestamptz default now()
-   );
-   alter table scores enable row level security;
-   create policy "anyone can read" on scores for select using (true);
-   create policy "anyone can add" on scores for insert with check (true);
-   ```
-3. In **Project Settings → API**, copy the **Project URL** and the **anon public** key. In `src/index.html`, set `const ONLINE = { url: '…', key: '…' }`, then run `python3 build.py`.
+1. Create a free project at https://supabase.com (any name; region Singapore is closest to the Philippines).
+2. Open **SQL Editor → New query**, paste all of `supabase/world.sql` and click **Run**.
+3. Open **Project Settings → API** and copy the **Project URL** and the **anon public** key.
+4. In `src/config.js` set `supabaseUrl`, `supabaseKey` and `worldBoard: true`, then run `python3 build.py`.
 
-Nothing is posted automatically. A player taps **Post to world board** on the results screen, which publishes their name and score. Anyone can post to a public board like this, so treat it as a fun board rather than a cheat-proof one.
+The anon key is meant to be public (it sits in every web page that uses Supabase); the table rules only allow reading and adding rows. Nothing is posted automatically: a player taps **Post to world board** on the results screen, which publishes their name and score or distance. Marathon runs can only be posted from camera runs of 100 m or more. Anyone can post to a public board like this, so treat it as a fun board rather than a cheat-proof one.
 
 ## iWarehouse coupons (setup, about 15 minutes, free)
 
@@ -251,6 +239,7 @@ A scenic workout mode on `/v2/` (mode card **Negros Heritage Run · 6 min**). Th
 - **Challenge:** the centre lane is blocked more often; Normal and Hard add occasional full-width rows (all hurdles or all banderitas, announced early) and, in the second half, two-row combos (jump then duck, move then smash). Obstacle rows stay at least 2 s apart. Standing camera players squat to duck by default, and jogging in place doubles the distance points (in the free modes it also adds up to 15% speed). Easy missions ask for about 70% of the count.
 - **Challenge a friend:** after a run, "📣 Challenge a friend" makes a score card (picture) and a link. Share opens the phone's share sheet (Messenger, Facebook, Viber…); Save picture and Copy link also work. The link (`/v4/?vs=…`) carries only the player name, score, mode and intensity. A friend who opens it sees "▶ Take the challenge", plays the same mode and intensity with a "Beat 4,242" target beside the score, and gets "You beat Mia by 58!" or "Mia wins by 14. Try again!" at the end, then can challenge back.
 - **Daily challenge and streaks:** the menu shows today's challenge, the same for everyone that day (a 7-day cycle: Coin rush, Mango day, Jump day, Clean run, Carabao day, Weave day, Star day). It's played on the 90-second Quick route, and any Quick route run that day counts. Finishing it keeps a 🔥 streak going (today or yesterday counts). Outfits unlock as you go and are drawn on the runner: 👒 Salakot hat (first daily), 🎭 MassKara crown (3-day streak), 🐃 Carabao horns (7 days), 👑 Golden crown (14 days). The newest outfit is put on automatically; pick any unlocked outfit on the menu.
+- **Virtual Marathon (from Facebook feedback):** a menu card with 1, 3, 5, 10, 21.1 and 42.2 km. Jog in place in front of the camera; each step counts. The chosen distance is spread over the whole Negros route, so Silay is 0 km and Canlaon City is your goal; stop jogging and the runner stops. The HUD shows km, live pace, steps and calories; the results show moving time, average pace, steps, cadence, calories (estimates) and km splits. Runs are kept per player on the device: this week, this month, all-time, best km, recent runs, and a family "this week" ranking. Add height and weight in the card for better step length and calories (kept on the device only). Missions and carabao chases are off; light obstacles and mango trails stay. Phones need the camera; a laptop keyboard can practise with R (not posted). With the world board switched on, camera runs of 100 m or more can be posted, and the card shows the world's top distances this week.
 - **Stage looks:** coconuts and fishing nets by the sea; logs, rocks and branches in the forest (same moves).
 - **Phones:** the carabao is drawn in the close-up camera too; Auto quality starts on Medium on phones and remembers what worked; HUD text is at least 13 px; the chase box says "Tap PUMP fast" on touch; the music file is 2.9 MB and streams.
 - **Obstacles all the way:** only the start, the finish line and the MassKara blocks are clear. The views (the long bridge, the coast, the falls and sunset) get lighter rows: one obstacle at a time, further apart.
