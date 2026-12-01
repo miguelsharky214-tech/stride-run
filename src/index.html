@@ -330,6 +330,11 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   body.ed4 .hud .pace{font-size:13px}
   body.ed4 .chase .cpump{font-size:13px}
   body.ed4 .toast{font-size:13px}
+  /* menus and screens: nothing a kid has to read is under 14 px */
+  body.ed4 .pcard small, body.ed4 .pcard .premove, body.ed4 #menuChips span, body.ed4 .outfits .of, body.ed4 .outfits .of small,
+  body.ed4 #lvlNote, body.ed4 .thelp, body.ed4 #toastKicker, body.ed4 #overStats .stops span, body.ed4 #boardMode button,
+  body.ed4 #boardPeriod button, body.ed4 #gemHint, body.ed4 #menuCam, body.ed4 .daily small, body.ed4 .tabs.small button{font-size:14px}
+  body.ed4 .hud .dest, body.ed4 .hud .mission{font-size:14px}
 }
 /* touch controls (V4, phones and tablets) */
 .tpadwrap{position:fixed;inset:0;pointer-events:none;z-index:60;font-weight:900;color:#fff}
@@ -2190,7 +2195,7 @@ function chaseDue() {
 }
 let chaseSpriteSheet;                // V4 four-frame rear-view gallop (habol/chase.patch); the drawn buffalo covers loading or a missing file
 function startChase() {
-  if (!chaseSpriteSheet) { chaseSpriteSheet = new Image(); chaseSpriteSheet.src = 'negros-assets/carabao_chase.webp'; }
+  if (!chaseSpriteSheet) { chaseSpriteSheet = new Image(); chaseSpriteSheet.src = 'negros-assets/carabao_chase.webp'; if (chaseSpriteSheet.decode) chaseSpriteSheet.decode().catch(() => {}); }   // decoded during the warning, not on the first gallop frame
   g.chase = { ph: 'warn', t: 0, dur: MODES[mode].sprint ? 20 : 18, gap: CHASE.gapMax, pf: 0, x: player.x, won: false, endT: 0 };
   g.chases++;
   objs = objs.filter(o => o.z < 16 || o.kind === 'coin');                // clear the road ahead: this stretch is a straight sprint

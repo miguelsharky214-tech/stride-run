@@ -46,9 +46,13 @@ const NEGROS = (() => {
       if (ART[key] || LOADING[key]) continue;
       const f = MANIFEST.find((x) => x.replace(/\.\w+$/, '') === key); if (!f) continue;
       LOADING[key] = true; const img = new Image();
-      img.onload = () => { img.file = f; ART[key] = img; artGen++; if (key === 'backdrop') bgKey = ''; };
+      // decode() unpacks the picture off the main thread before the game first draws it; without it the
+      // first frame that shows a new picture stalls while the phone decodes it (felt as a stutter on the way in)
+      const ready = () => { img.file = f; ART[key] = img; artGen++; if (key === 'backdrop') bgKey = ''; };
       img.onerror = () => { LOADING[key] = false; };
       img.src = 'negros-assets/' + f;
+      if (img.decode) img.decode().then(ready, () => { if (img.complete && img.naturalWidth) ready(); });
+      else img.onload = ready;
     }
   }
   if (typeof window !== 'undefined' && window.SR_PREVIEW === 'negros') load(BASE);

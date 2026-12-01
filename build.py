@@ -56,6 +56,19 @@ for name in pages:
     if name == 'index.html':
         html = html.replace('<head>', '<head>\n<script>window.SR_EDITION = "v4";</script>', 1)
         html = re.sub(r'<title>[^<]*</title>', '<title>Stride Run V4</title>', html, count=1)
+        # link preview for Facebook, Messenger, WhatsApp, X: title, description and a gameplay picture
+        site = 'https://miguelsharky214-tech.github.io/stride-run/v4/'
+        desc = 'A free exercise game for kids: jump, squat and jog in front of your camera to run across Negros, from Silay to Canlaon. Phone or laptop, no app to install.'
+        meta = ''.join(f'\n<meta {k}="{n}" content="{v}">' for k, n, v in [
+            ('name', 'description', desc),
+            ('property', 'og:type', 'website'), ('property', 'og:site_name', 'Stride Run'),
+            ('property', 'og:title', 'Stride Run V4 – run across Negros with your whole body'),
+            ('property', 'og:description', desc), ('property', 'og:url', site),
+            ('property', 'og:image', site + 'og.jpg'), ('property', 'og:image:width', '1200'), ('property', 'og:image:height', '630'),
+            ('property', 'og:image:alt', 'A painted kid running down a Bacolod street past MassKara dancers and inasal stalls'),
+            ('name', 'twitter:card', 'summary_large_image')])
+        html = html.replace('</title>', '</title>' + meta, 1)
     (v4 / name).write_text(html)
 shutil.copytree(art_out, v4 / 'negros-assets')
+shutil.copyfile(src / 'assets' / 'og-v4.jpg', v4 / 'og.jpg')
 print('built', ', '.join(pages + ['negros.html', '3d.html']), '->', out, '| v4 edition ->', v4)
