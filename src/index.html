@@ -374,6 +374,7 @@ button.chal{background:#ff6a3d;color:#fff}
 .maracam .pipslot{width:min(320px,80vw);flex:none}
 .marachk{flex:1;min-width:14em;padding:.7em .9em;border-radius:1em;background:#fff4d6;border:2px solid #ffb020;font-weight:700}
 .marachk.ok{background:#e3f8ee;border-color:#2fb97e}.marachk b.ok{color:#127a4c}
+.musicbtn{font-weight:800}
 .maragoBtn{background:#2fb97e!important;color:#fff!important}
 .maragoals .mg{font:900 1em Nunito,sans-serif;padding:.45em .8em;border-radius:99px;border:2px solid #2fb97e;background:#fff;color:#10331f;cursor:pointer}
 .maragoals .mg.on{background:#2fb97e;color:#fff}
@@ -443,6 +444,7 @@ button.chal{background:#ff6a3d;color:#fff}
       <button class="big" id="resumeBtn">▶ Resume</button>
       <button class="v4only" id="maraEndBtn" hidden>🏁 Finish &amp; save run</button>
       <button id="restartBtn">↻ Restart level</button>
+      <button class="v4only musicbtn" id="musicBtn" aria-label="Change music">🎵 Coastal Morning Jog</button>
       <button id="quitBtn">Main menu</button>
     </div>
     <p class="handsnote" style="margin:.8em 0 0">Raise both hands to resume · P or Esc</p>
@@ -948,7 +950,7 @@ const sfx = {
 };
 
 /* ---------------- settings, graphics quality, performance ---------------- */
-const SETTINGS = Object.assign({ map: 'kanlaon', quality: 'auto', reduced: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), music: true, sfx: true, perf: false, chases: true, view: 'auto', gfx: 'upgraded' }, store.get('sr.settings', {}));
+const SETTINGS = Object.assign({ track: 'coastal', map: 'kanlaon', quality: 'auto', reduced: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), music: true, sfx: true, perf: false, chases: true, view: 'auto', gfx: 'upgraded' }, store.get('sr.settings', {}));
 const QUALITY = { level: 'high', dpr: 1.5, density: 1, life: true, reduced: false, parts: 320, res: 220 };
 const QPRESET = {
   low: { dpr: 0.75, density: 0.55, life: false, parts: 90, res: 140, maxPx: 0.9e6 },
@@ -1056,31 +1058,52 @@ const MUSIC = (() => {
   };
 })();
 
-// The Negros Heritage Run soundtrack ("Talisay Fields Jog", 6:00) plays on the active workout clock:
-// it pauses with the game and with the camera, and jumps back in sync if it drifts. The preview plays its first 90 s.
+// Music choice (V4: pause menu). Coastal Morning Jog is the default; both songs are 6:00, the length of the route.
+const TRACKS = [
+  { id: 'coastal', name: 'Coastal Morning Jog', file: 'negros-assets/coastal_morning_jog.mp3', vol: 0.62 },
+  { id: 'talisay', name: 'Talisay Fields Jog', file: 'negros-assets/talisay_fields_jog.mp3', vol: 0.55 },
+  { id: 'beat', name: 'Built-in beat' },
+  { id: 'off', name: 'Music off' },
+];
+function musicTrack() {                // what should play now: a song (file), the built-in beat, or nothing
+  if (!SETTINGS.music) return TRACKS[3];
+  if (!V4) return MODES[mode] && MODES[mode].route ? TRACKS[1] : TRACKS[2];    // earlier editions: as before
+  return TRACKS.find(t => t.id === SETTINGS.track && t.id !== 'off') || TRACKS[0];
+}
+// The song plays on the active workout clock: it pauses with the game and with the camera, and jumps back in sync if it
+// drifts. Route modes follow the route clock (the preview plays its first 90 s); other modes loop it.
 const ROUTE_MUSIC = (() => {
   let el = null, blocked = false;
-  const ensure = () => { if (!el) { el = new Audio('negros-assets/talisay_fields_jog.mp3'); el.preload = V4 ? 'metadata' : 'auto'; el.volume = 0.55; } return el; };
+  const ensure = () => {
+    const tr = musicTrack();
+    if (el && el.dataset.track !== tr.id) { el.pause(); el = null; }
+    if (!el) { el = new Audio(tr.file); el.dataset.track = tr.id; el.preload = V4 ? 'metadata' : 'auto'; el.volume = tr.vol; }
+    return el;
+  };
   function unlock() {               // called from the Start press, so phones allow the later play()
     blocked = false;
-    try { const a = ensure(); if (!a.paused) return; a.muted = true; const p = a.play(); if (p) p.then(() => { a.pause(); a.muted = false; }).catch(() => { a.muted = false; }); } catch (e) {}
+    try { if (!musicTrack().file) return; const a = ensure(); if (!a.paused) return; a.muted = true; const p = a.play(); if (p) p.then(() => { a.pause(); a.muted = false; }).catch(() => { a.muted = false; }); } catch (e) {}
   }
   function tick() {
-    const route = MODES[mode] && MODES[mode].route;
-    const should = route && SETTINGS.music && g && state === 'play' && !paused && !g.teach && !(camStatus && camStatus !== 'ready');
+    const route = MODES[mode] && MODES[mode].route, tr = musicTrack();
+    // the built-in beat: when chosen, or when the phone refused to start the song
+    const beat = state === 'play' && (tr.id === 'beat' || (tr.file && blocked));
+    if (V4) { if (beat && !MUSIC.on) MUSIC.start(); else if (!beat && MUSIC.on) MUSIC.stop(); }
+    const should = !!tr.file && g && state === 'play' && !paused && !g.teach && !(camStatus && camStatus !== 'ready');
     if (!should) { if (el && !el.paused) el.pause(); return; }
     if (blocked) return;
-    const a = ensure(), secs = MODES[mode].secs, mara = !!MODES[mode].marathon;
+    const a = ensure(), secs = MODES[mode].secs, mara = !!MODES[mode].marathon, dur = Math.max(30, (a.duration || 360) - 0.5);
     const lapT = MODES[mode].challenge ? g.t - (g.lapT || 0) : g.t;
-    const target = mara ? g.t % Math.max(30, (a.duration || 360) - 0.5) : Math.max(0, lapT * (!secs || secs >= 360 ? 359.5 / 360 : 1));   // the marathon loops the music; the Challenge restarts it each lap
-    a.volume = 0.55 * (secs && secs < 360 && !mara ? Math.max(0, Math.min(1, (secs - g.t) / 3)) : 1);   // the preview fades out at the end
+    const target = mara || !route ? g.t % dur : Math.max(0, lapT * (!secs || secs >= 360 ? 359.5 / 360 : 1));   // the marathon and non-route modes loop the song; the Challenge restarts it each lap
+    a.volume = tr.vol * (route && secs && secs < 360 && !mara ? Math.max(0, Math.min(1, (secs - g.t) / 3)) : 1);   // the preview fades out at the end
     if (a.paused) {
       if (a.readyState >= 1) a.currentTime = target;
       const p = a.play(); if (p) p.catch(() => { blocked = true; MUSIC.start(); });   // autoplay refused: use the built-in music
     } else if (a.readyState >= 2 && Math.abs(a.currentTime - target) > 0.8) a.currentTime = target;
   }
   const stop = () => { if (el && !el.paused) el.pause(); };
-  return { unlock, tick, stop, get el() { return el; }, get blocked() { return blocked; } };
+  const reset = () => { blocked = false; };
+  return { unlock, tick, stop, reset, get el() { return el; }, get blocked() { return blocked; } };
 })();
 
 /* ---------------- toasts (landmarks, encouragement) ---------------- */
@@ -1197,7 +1220,7 @@ function startCountdown() {
   }
   if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   hideScenes(); $('over').hidden = true; $('couponPanel').hidden = true;
-  if (MODES[mode].route && SETTINGS.music) ROUTE_MUSIC.unlock();
+  if ((V4 || MODES[mode].route) && SETTINGS.music) ROUTE_MUSIC.unlock();
   if (opts.warm && !warmedUp && !(V4 && !(me && me.runsV4))) startStretch('warm', () => { warmedUp = true; beginCountdown(); }); else beginCountdown();   // V4: no warm-up before the very first game
 }
 function beginCountdown() {
@@ -1209,7 +1232,8 @@ function beginCountdown() {
   if (opts.march && !MODES[mode].sprint && !MODES[mode].race) flash(opts.seated ? 'PUMP ARMS TO RUN!' : 'MARCH TO RUN!', '#2fd99e');
   if (MODES[mode].sprint) setTimeout(() => { if (state === 'play') flash('PUMP YOUR ARMS TO RUN!', '#ffd23f'); }, 3600);
   lastTick = 4; lastRecord = false; endedByLives = false;
-  if (!MODES[mode].route) MUSIC.start(); else MUSIC.stop();
+  if (V4) MUSIC.stop();                // V4: ROUTE_MUSIC.tick picks the song or the beat every frame
+  else if (!MODES[mode].route) MUSIC.start(); else MUSIC.stop();
   $('hBest').textContent = 'Best ' + (me ? bestOf(me.name, mode) : 0);
 }
 let lastTick = 4;
@@ -1716,13 +1740,21 @@ function camHint(text) {
 function showPause(text) { $('pauseWrap').hidden = !text; $('pauseText').textContent = text; }
 function openPause() {
   if (state !== 'play' || paused) return;
-  paused = true; $('pauseMenu').hidden = false; $('maraEndBtn').hidden = !(g && g.mara);
+  paused = true; $('pauseMenu').hidden = false; $('maraEndBtn').hidden = !(g && g.mara); if (V4) musicLabel();
   $('pauseInfo').textContent = `Level ${g.level} · Score ${scoreOf()} · ${fmtTime(g.t)}`;
   $('resumeBtn').focus();
 }
 function resumeGame() { if (!paused) return; paused = false; $('pauseMenu').hidden = true; }
 $('pauseBtn').addEventListener('click', openPause);
 $('resumeBtn').addEventListener('click', resumeGame);
+// pause menu: tap to change the music (Coastal Morning Jog → Talisay Fields Jog → built-in beat → off)
+function musicLabel() { const t = musicTrack(); $('musicBtn').textContent = (t.id === 'off' ? '🔇 Music: off' : '🎵 Music: ' + t.name) + '  ▸'; }
+$('musicBtn').addEventListener('click', () => {
+  const cur = musicTrack().id, nxt = TRACKS[(TRACKS.findIndex(t => t.id === cur) + 1) % TRACKS.length];
+  if (nxt.id === 'off') SETTINGS.music = false; else { SETTINGS.music = true; SETTINGS.track = nxt.id; }
+  store.set('sr.settings', SETTINGS); ROUTE_MUSIC.reset(); ROUTE_MUSIC.stop(); MUSIC.stop(); musicLabel();
+  if (nxt.file) ROUTE_MUSIC.unlock();  // (a tap, so phones allow the song to start when you resume)
+});
 $('restartBtn').addEventListener('click', () => { $('pauseMenu').hidden = true; paused = false; beginCountdown(); });
 $('quitBtn').addEventListener('click', () => toLobby('menu'));
 $('maraEndBtn').addEventListener('click', () => { $('pauseMenu').hidden = true; paused = false; if (g && g.mara && state === 'play') endRun(); });
@@ -3474,7 +3506,7 @@ requestAnimationFrame(frame);
 boot();
 
 // test hooks (used by the automated check; harmless in normal play)
-window.__sr = { ui: { toast: (a, b, c) => toast(a, b, c), flash: (t, c) => flash(t, c), move: (t) => moveFeedback(t), camHint: (t) => camHint(t), layout: () => layoutMsgs(true) }, maraStart: (km) => maraStart(km), set maraKeys(v) { maraKeys = !!v; }, get mara() { return g && g.mara; }, maraTotals: () => maraTotals(me), negros: typeof NEGROS !== 'undefined' ? NEGROS : null, input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, ROUTE, ROUTE_MUSIC, get mode() { return mode; }, set mode(m) { mode = m; }, endRun, beginCountdown, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
+window.__sr = { music: () => ({ track: musicTrack().id, file: ROUTE_MUSIC.el ? ROUTE_MUSIC.el.dataset.track : null, playing: !!(ROUTE_MUSIC.el && !ROUTE_MUSIC.el.paused), t: ROUTE_MUSIC.el ? +ROUTE_MUSIC.el.currentTime.toFixed(1) : null, beat: MUSIC.on, blocked: ROUTE_MUSIC.blocked }), ui: { toast: (a, b, c) => toast(a, b, c), flash: (t, c) => flash(t, c), move: (t) => moveFeedback(t), camHint: (t) => camHint(t), layout: () => layoutMsgs(true) }, maraStart: (km) => maraStart(km), set maraKeys(v) { maraKeys = !!v; }, get mara() { return g && g.mara; }, maraTotals: () => maraTotals(me), negros: typeof NEGROS !== 'undefined' ? NEGROS : null, input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, ROUTE, ROUTE_MUSIC, get mode() { return mode; }, set mode(m) { mode = m; }, endRun, beginCountdown, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
 }
 </script>
 </body>
