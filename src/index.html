@@ -73,7 +73,7 @@ h2{font:1.5em/1.1 'Lilita One',sans-serif;margin:0 0 .3em}
 .setgrid label{margin:0 0 .35em}
 .flash{position:fixed;left:0;right:0;top:30%;padding:0 4vw;text-align:center;overflow-wrap:anywhere;font:clamp(30px,min(6vw,9.5vw),130px)/1 'Lilita One',sans-serif;color:#fff;text-shadow:0 .06em 0 #1a4a8a;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none}
 .flash.show{opacity:1;transform:scale(1.08);transition:none}
-.center{position:fixed;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}
+.center{position:fixed;inset:0;display:grid;place-items:center;align-content:center;text-align:center;pointer-events:none}
 .count{font:clamp(120px,18vw,360px)/1 'Lilita One',sans-serif;color:#fff;text-shadow:0 .05em 0 #1a4a8a}
 .pausebox{background:rgba(16,35,58,.85);color:#fff;border-radius:1em;padding:1em 2em;font-weight:900;font-size:1.6em}
 .over{width:min(1100px,100%);text-align:center}
@@ -83,6 +83,17 @@ h2{font:1.5em/1.1 'Lilita One',sans-serif;margin:0 0 .3em}
 .stats b{display:block;font:1.8em/1.1 'Lilita One',sans-serif}
 .pip{position:fixed;right:2vw;bottom:7vh;width:clamp(160px,16vw,320px);aspect-ratio:4/3;border-radius:.8em;overflow:hidden;border:4px solid #fff;background:#000;box-shadow:0 .4em 1em rgba(0,0,0,.3)}
 .pip.docked{position:relative;right:auto;bottom:auto;width:100%;max-width:420px;margin:0 auto;box-shadow:none;border-color:#e3eefb}
+.pipwait{display:none}
+.pip.waiting{background:linear-gradient(120deg,#1d5fa8,#2fb97e,#ffb020,#1d5fa8);background-size:300% 300%;animation:pipbg 4s ease infinite}
+.pip.waiting video,.pip.waiting canvas{opacity:0}.pip.err{animation:none;background:#3a2a2a}.pip.err .pipwait{display:none!important}
+.pip.waiting .pipwait{display:grid;place-items:center;align-content:center;gap:.3em;position:absolute;inset:0 0 2em 0}
+.pwrun{font-size:2.6em;animation:pwhop .5s ease-in-out infinite alternate}
+.pwdots{display:flex;gap:.35em}.pwdots i{width:.55em;height:.55em;border-radius:50%;background:#fff;animation:pwdot 1s infinite}
+.pwdots i:nth-child(2){animation-delay:.15s}.pwdots i:nth-child(3){animation-delay:.3s}
+@keyframes pipbg{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes pwhop{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-.25em) rotate(6deg)}}
+@keyframes pwdot{0%,100%{opacity:.3;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.pip.waiting,.pwrun,.pwdots i{animation:none}}
 .pipmsg{position:absolute;left:0;right:0;bottom:0;padding:.35em .6em;overflow-wrap:anywhere;background:rgba(16,35,58,.78);color:#fff;font-weight:900;font-size:.85em;text-align:center}
 .pipmsg.ok{background:rgba(20,150,100,.85)}
 body:not(.v4) .v4only{display:none!important}
@@ -173,6 +184,31 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .tag{font:900 clamp(18px,1.8vw,38px)/1 Nunito,sans-serif;margin:-.2em 0 .4em;text-shadow:0 .1em 0 rgba(0,0,0,.25)}
 .loadbar{width:min(620px,70vw);height:1.1em;border-radius:99px;background:rgba(255,255,255,.35);overflow:hidden;box-shadow:inset 0 .1em .2em rgba(0,0,0,.15)}
 .loadbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sun),#ffd23f);border-radius:99px;transition:width .4s ease}
+.hub{display:grid;justify-items:center;gap:.6em;width:min(560px,92vw)}
+.hubrow{display:flex;gap:.5em;flex-wrap:wrap;justify-content:center;align-items:center}
+.hubchip{font:900 1.05em Nunito,sans-serif;padding:.55em 1.1em;border-radius:99px;border:0;background:#fff;color:#10233a;box-shadow:0 .2em .5em rgba(0,0,0,.2);cursor:pointer}
+.hubchip b{opacity:.6;margin-left:.2em}.hubchip.ghost{background:rgba(255,255,255,.22);color:#fff;box-shadow:none;font-size:.95em}
+.hubctl{display:inline-flex;background:rgba(255,255,255,.25);border-radius:99px;padding:.2em}
+.hubctl button{font:900 1em Nunito,sans-serif;border:0;background:transparent;color:#fff;padding:.5em .95em;border-radius:99px;cursor:pointer}
+.hubctl button.on{background:#fff;color:#10233a}
+.hubcamtip{font-weight:800;font-size:.95em;background:rgba(0,0,0,.28);padding:.4em .8em;border-radius:.8em;max-width:30em}
+.hubcam:empty{display:none}.hubcam{width:min(240px,56vw)}.hubcam .pip.docked{max-width:none;border-radius:.8em}
+.sheetwrap{position:fixed;inset:0;background:rgba(5,15,30,.55);display:grid;align-items:end;justify-items:center;z-index:60}
+.sheet{background:#fff;color:#10233a;width:min(560px,100vw);border-radius:1.2em 1.2em 0 0;padding:1em 1em calc(1em + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet h3{margin:.1em 0 .5em;font:1.5em 'Lilita One',sans-serif}
+.sheetlist{display:grid;gap:.45em}
+.sheetitem{display:flex;gap:.7em;align-items:center;text-align:left;border:2px solid #e3eefb;background:#f6faff;border-radius:.9em;padding:.55em .8em;font:inherit;color:inherit;cursor:pointer}
+.sheetitem.on{border-color:#2fb97e;background:#e3f8ee}.sheetitem,.sheetitem.on{color:#10233a!important}.sheetitem .si{font-size:1.6em}.sheetitem b{display:block;font-weight:900}.sheetitem small{display:block;font-weight:700;opacity:.75;font-size:.9em}
+.pip.calib{position:fixed!important;left:50%!important;top:auto!important;right:auto!important;bottom:7vh!important;transform:translateX(-50%);width:min(72vw,440px,62vh)!important;z-index:30;border-width:4px}
+#countWrap.calib{align-content:start;padding-top:calc(env(safe-area-inset-top) + max(70px,9vh))}#countWrap.calib .count{font-size:clamp(48px,8vw,110px)}
+#countWrap.calib~.calibskip{bottom:1.5vh}
+.calibsteps{list-style:none;margin:.4em auto 0;padding:.6em 1em;background:rgba(10,25,45,.72);border-radius:1em;text-align:left;display:inline-block;font-size:.85em;line-height:1.6}
+.calibsteps li.ok{color:#7ff0bf}.calibsteps li.now{color:#fff}.calibsteps li{color:rgba(255,255,255,.6)}
+.spin{display:inline-block;width:.8em;height:.8em;border:.15em solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-.1em}
+@keyframes spin{to{transform:rotate(360deg)}}
+.calibbar{width:min(320px,70vw);height:.6em;margin:.5em auto 0;background:rgba(255,255,255,.3);border-radius:99px;overflow:hidden}.calibbar i{display:block;height:100%;background:#2fd99e;transition:width .15s}
+.calibskip{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:40;font-size:clamp(15px,1.3vw,24px)!important;white-space:nowrap}
+.countsub{font-weight:900;font-size:clamp(16px,1.6vw,28px);color:#fff;text-shadow:0 .1em .3em rgba(0,0,0,.6);text-align:center;max-width:90vw;margin-top:.3em}
 .boottext{font-weight:900;font-size:1.15em;text-shadow:0 .08em 0 rgba(0,0,0,.3);min-height:1.4em}
 .bootnote{margin:0;font-weight:800;opacity:.9}
 .pulseBtn{animation:pulse 1s ease-in-out infinite alternate;font-size:1.7em}
@@ -334,6 +370,9 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   body.ed4 .pcard small, body.ed4 .pcard .premove, body.ed4 #menuChips span, body.ed4 .outfits .of, body.ed4 .outfits .of small,
   body.ed4 #lvlNote, body.ed4 .thelp, body.ed4 #toastKicker, body.ed4 #overStats .stops span, body.ed4 #boardMode button,
   body.ed4 #boardPeriod button, body.ed4 #gemHint, body.ed4 #menuCam, body.ed4 .daily small, body.ed4 .tabs.small button{font-size:14px}
+  body.ed4 .title.huge{font-size:clamp(54px,15vw,90px)} body.ed4 .boot{gap:.7em}
+  /* longer pages (camera check, options, settings, marathon): the main buttons stay pinned at the bottom, never scrolled away */
+  body.ed4 .sc-card > .row.end{position:sticky;bottom:0;z-index:5;background:linear-gradient(rgba(246,250,255,0),#f6faff 30%);margin:0 -1em -1em;padding:1.2em 1em 1em}
   body.ed4 .maragoals.big .mg small, body.ed4 .hud .dest, body.ed4 .hud .mission, body.ed4 .hud .hmara, body.ed4 .maragoals .mg, body.ed4 .marasub, body.ed4 .marabody small, body.ed4 .maranote{font-size:14px}
 }
 /* touch controls (V4, phones and tablets) */
@@ -433,7 +472,8 @@ button.chal{background:#ff6a3d;color:#fff}
 <div class="toast" id="toast" hidden><small id="toastKicker"></small><b id="toastTitle"></b><span id="toastSub"></span></div>
 <div class="perf" id="perf" hidden></div>
 <div class="flash" id="flash"></div>
-<div class="center" id="countWrap" hidden><div class="count" id="count">3</div></div>
+<div class="center" id="countWrap" hidden><div class="count" id="count">3</div><div class="countsub" id="countSub"></div></div>
+<button class="big v4only calibskip" id="calibSkip" hidden>👆 Taking long? Play without the camera</button>
 <div class="teach" id="teach" hidden><small>New move</small><b id="teachText">JUMP!</b><span id="teachHow"></span></div>
 <div class="center" id="levelWrap" hidden><div class="levelban"><b id="levelNum">LEVEL 2</b><span id="levelSub">Speeding up!</span></div></div>
 <section class="panel" id="pauseMenu" hidden>
@@ -451,7 +491,7 @@ button.chal{background:#ff6a3d;color:#fff}
   </div>
 </section>
 <div class="center" id="pauseWrap" hidden><div class="pausebox" id="pauseText">Paused</div></div>
-<div class="pip" id="pip" hidden><video id="camVideo" playsinline muted></video><canvas id="camCanvas"></canvas><div class="pipmsg" id="pipMsg">Starting…</div></div>
+<div class="pip waiting" id="pip" hidden><video id="camVideo" playsinline muted></video><canvas id="camCanvas"></canvas><div class="pipwait" aria-hidden="true"><span class="pwrun">🏃</span><span class="pwdots"><i></i><i></i><i></i></span></div><div class="pipmsg" id="pipMsg">Starting…</div></div>
 
 <!-- ============ BOOT / LOADING ============ -->
 <section class="panel scene" id="sc-boot">
@@ -463,8 +503,28 @@ button.chal{background:#ff6a3d;color:#fff}
     <button class="big pulseBtn" id="bootGo" hidden>Press to start</button>
     <p class="bootnote" id="bootNote" hidden>Click, or press Enter</p>
     <button class="linkbtn v4only" id="bootSetup" hidden>Set up a player with the camera first</button>
+    <!-- V4 one-page start: everything to begin a run on one screen, no scrolling -->
+    <div class="hub v4only" id="hub" hidden>
+      <div class="hubrow">
+        <button class="hubchip" id="hubMode" aria-haspopup="dialog"></button>
+        <div class="hubctl" id="hubCtl" role="radiogroup" aria-label="How you play"><button data-c="touch"></button><button data-c="body">📷 Body</button></div>
+      </div>
+      <div class="hubcamtip" id="hubCamTip" hidden></div>
+      <div class="pipslot hubcam" id="slotBoot"></div>
+      <div class="hubrow small">
+        <button class="hubchip ghost" id="hubWho" hidden></button>
+        <button class="hubchip ghost" id="hubMore">🏆 Scores &amp; more</button>
+      </div>
+    </div>
   </div>
 </section>
+<div class="sheetwrap v4only" id="modeSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Choose a game">
+    <h3>Choose a game</h3>
+    <div class="sheetlist" id="modeList"></div>
+    <button class="linkbtn" id="modeClose">Close</button>
+  </div>
+</div>
 
 <!-- ============ WHO'S PLAYING (profiles) ============ -->
 <section class="panel scene" id="sc-profiles" hidden>
@@ -810,7 +870,8 @@ function usePlayer(p) {
   me = p; me.opts = Object.assign({}, DEFAULT_OPTS, me.opts || {}); opts = me.opts;
   if (V4 && !me.v4) { me.v4 = Date.now(); me.mode = 'challenge'; }   // first visit to /v4/: the Challenge (3 lives)
   if (V4 && !me.chal) { me.chal = 1; if (['negros', 'route'].includes(me.mode)) me.mode = 'challenge'; }   // once: players from before the Challenge move to it
-  if (V4 && !opts.duckSet) { opts.fullSquat = true; opts.duckSet = 1; }   // standing players squat by default (seated players still dip the head)
+  if (V4 && !opts.duckSet) { opts.fullSquat = true; opts.duckSet = 1; }
+  if (V4 && !opts.warmV) { opts.warm = false; opts.warmV = 1; }   // V4 starts right away (the warm-up stays available in the options)   // standing players squat by default (seated players still dip the head)
   mode = PREVIEW || (MODES[me.mode] ? me.mode : V4 ? 'route' : 'endless'); if (!PREVIEW) me.mode = mode;
   me.last = Date.now(); saveProfiles(); applyOpts(); renderBoard();
 }
@@ -1217,7 +1278,7 @@ let camX = 0, worldV = 0, clock = 0, attractTravel = 0, lastRecord = false, ende
 function startCountdown() {
   if (state !== 'lobby' && state !== 'over') return;
   if (!me) return show('profiles');
-  if (camStatus && camStatus !== 'ready') {
+  if (camStatus && camStatus !== 'ready' && !V4) {
     $('over').hidden = true; state = 'lobby'; show('camera');
     flash('FIT INTO THE OUTLINE FIRST', '#ffd23f');
     return;
@@ -1229,7 +1290,7 @@ function startCountdown() {
 }
 function beginCountdown() {
   newRun();
-  state = 'count'; countT = 3.99; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true; $('hMara').hidden = true;
+  state = 'count'; countT = 2.99; calibT = 0; paused = false; $('pauseMenu').hidden = true; $('levelWrap').hidden = true; $('hMara').hidden = true;
   hideScenes(); $('over').hidden = true; $('hud').hidden = false; $('countWrap').hidden = false; $('hMission').hidden = true; dockPip();
   $('pace').hidden = !opts.march && !MODES[mode].race && !MODES[mode].sprint; $('paceKmh').textContent = ''; $('pace').firstElementChild.textContent = MODES[mode].race ? 'Speed' : 'Pace'; $('hStrides').hidden = !opts.march; $('nudge').hidden = true; $('nudge').textContent = 'March in place to run!';
   sendPhone({ type: 'mode', mode: 'play' });
@@ -1267,7 +1328,9 @@ function teachTick(dt) {
   const T = g.teach, o = T.o; T.t += dt;
   const done = o.done || o.z < 0.4 || (o.kind === 'block' && Math.abs(Math.round(player.target) - o.lane) > 0.5)
     || (o.kind === 'hurdle' && player.jy > 0.25) || (o.kind === 'bar' && player.duck) || (o.kind === 'crate' && player.smash > 0.5);
-  if (done) { endTeach(!(o.z < 0.4 && !o.done && player.inv > 0)); return dt; }
+  // the move was made: it clears THIS obstacle whenever it arrives. (Before, full speed came back the moment you jumped,
+  // so a jump made early in the slow motion had landed again before the hurdle got there, and you hit it.)
+  if (done) { const made = !(o.z < 0.4 && !o.done); if (made && !o.done) o.taught = true; endTeach(!(o.z < 0.4 && !o.done && player.inv > 0)); return dt; }
   return dt * 0.22;                     // slow motion until the move is made (or the obstacle arrives)
 }
 function endTeach(ok) {
@@ -1751,6 +1814,10 @@ function openPause() {
 function resumeGame() { if (!paused) return; paused = false; $('pauseMenu').hidden = true; }
 $('pauseBtn').addEventListener('click', openPause);
 $('resumeBtn').addEventListener('click', resumeGame);
+$('calibSkip').addEventListener('click', () => { if (state !== 'count' || !me) return; me.controller = 'keyboard'; saveProfiles(); hubSet('sr.hubCtl', 'touch'); stopWebcam(); camStatus = null; $('pip').classList.remove('calib'); $('countWrap').classList.remove('calib'); $('calibSkip').hidden = true; });
+// camera picture: an animated "getting ready" card until the first video frame (never a blank black box)
+function pipWaiting() { const v = $('camVideo'); $('pip').classList.toggle('waiting', !(webcam && v && v.readyState >= 2 && v.videoWidth > 0 && camStatus && camStatus !== 'loading')); }
+$('camVideo').addEventListener('playing', pipWaiting); $('camVideo').addEventListener('loadeddata', pipWaiting);
 // pause menu: tap to change the music (Bacolod Street Festival → Coastal Morning Jog → Talisay Fields Jog → built-in beat → off)
 function musicLabel() { const t = musicTrack(); $('musicBtn').textContent = (t.id === 'off' ? '🔇 Music: off' : '🎵 Music: ' + t.name) + '  ▸'; }
 $('musicBtn').addEventListener('click', () => {
@@ -1813,7 +1880,7 @@ makeRoom();
 let webcam = null, webcamErr = '';
 async function startWebcam() {
   if (webcam) return;
-  webcamErr = '';
+  webcamErr = ''; $('pip').classList.add('waiting'); $('pip').classList.remove('err');
   const msg = $('pipMsg');
   try {
     if (!window.MotionTracker) throw new Error('the body tracker did not load — reload the page.');
@@ -1827,6 +1894,7 @@ async function startWebcam() {
         camHint(st.state === 'ready' ? st.hint || '' : '');
         msg.textContent = st.text || { nobody: 'Stand in front of the camera', fitting: 'Fit your body in the outline', lost: 'Lost you — step back into view', ready: 'Tracking you ✓', loading: 'Loading…' }[st.state] || st.state;
         msg.className = 'pipmsg' + (st.state === 'ready' ? ' ok' : '');
+        pipWaiting();
         updateCameraUI();
       },
     });
@@ -1837,7 +1905,7 @@ async function startWebcam() {
     dockPip(); updateCameraUI();
     await webcam.start('user');
   } catch (e) {
-    console.warn(e);
+    console.warn(e); $('pip').classList.add('err');
     webcamErr = 'Camera problem: ' + (e && /fetch|import|network/i.test(e.message || '') ? "couldn't download the body-tracking files — check the internet connection." : e && e.name === 'NotAllowedError' ? 'camera access was blocked. Click the camera icon in the address bar, allow it, then try again.' : e && e.name === 'NotReadableError' ? 'another app (Zoom, Teams…) is using the camera.' : e && e.name === 'NotFoundError' ? 'no camera found on this computer.' : (e && e.message) || e);
     msg.textContent = webcamErr;
     if (webcam) try { webcam.stop(); } catch (x) {}
@@ -1847,6 +1915,7 @@ async function startWebcam() {
 }
 function stopWebcam() {
   if (webcam) { const w = webcam; webcam = null; try { w.stop(); } catch (e) {} }
+  $('pip').classList.add('waiting'); $('pip').classList.remove('err');
   webcamErr = ''; if (!phone) { camStatus = null; camText = ''; }
   dockPip(); updateCameraUI();
 }
@@ -1880,6 +1949,8 @@ let scene = 'boot';
 let setupNew = false;               // true while a new player walks through the full setup
 function show(name) {
   scene = name;
+  if (V4 && name === 'menu' && !menuFull && !(maraReturn && camStatus)) name = 'boot';   // V4: the one-page start is home; the full menu is behind "Scores & more"
+  menuFull = false;
   for (const s of SCENES) $('sc-' + s).hidden = s !== name;
   document.querySelectorAll('#sc-' + name + ' .steps').forEach(el => {
     const at = +el.dataset.at;
@@ -1896,6 +1967,7 @@ function show(name) {
   if (name === 'menu') enterMenu();
   if (name === 'menu' && maraReturn && camStatus) { maraReturn = false; return show('mara'); }
   if (name === 'mara') enterMara();
+  if (name === 'boot' && V4 && hubReady) renderHub();
   if (name === 'settings') { renderSettings(); $('setSpaceWho').textContent = $('setSensWho').textContent = me ? '(' + me.name + ')' : ''; applyOpts(); }
   const first = $('sc-' + name).querySelector('input, .big:not([hidden]):not(:disabled)');
   if (first && name !== 'boot') setTimeout(() => first.focus({ preventScroll: true }), 50);
@@ -1911,18 +1983,95 @@ function boot() {
   const ready = (msg) => {
     clearInterval(creep); set(100, msg);
     setTimeout(() => { $('bootGo').hidden = false; $('bootNote').hidden = false; $('bootGo').focus();
-      if (V4 && !profiles.length) { $('bootGo').textContent = '▶ Play now'; $('bootNote').textContent = (TOUCH ? 'Tap to run' : 'Click or press Enter') + ' · 3 lives · how far can you go?'; $('bootSetup').hidden = false; }
+      if (V4) { hubReady = true; $('bootText').hidden = true; document.querySelector('#sc-boot .loadbar').hidden = true; renderHub(); }
       if (VS) { $('bootGo').textContent = '▶ Take the challenge'; $('bootNote').textContent = `${VS.n} scored ${VS.s.toLocaleString('en-US')} on the ${MODES[VS.m].label} (${VS.i}). Can you beat it?`; } }, 250);
   };
-  if (!window.MotionTracker) return ready('Body tracker missing — you can still play with the keyboard.');
+  if (!window.MotionTracker) { modelStage = 'failed'; return ready('Body tracker missing — you can still play with the keyboard.'); }
+  // V4: don't make anyone wait for the body tracker (several MB): Play shows straight away and the tracker keeps
+  // loading in the background; only a camera run waits for it, with its progress on screen
+  if (V4) ready('Ready!');
   window.MotionTracker.loadModel((stage) => {
+    modelStage = stage === 'ready' ? 'ready' : stage;
     if (stage === 'download') set(25, 'Downloading the body tracker…');
     if (stage === 'model') set(70, 'Getting the AI coach ready…');
-  }).then(() => ready('Ready!'), () => ready("Couldn't load the body tracker (check the internet). You can still play with the keyboard."));
+    if (V4 && hubReady) hubCamTip();
+  }).then(() => { modelStage = 'ready'; if (V4) { if (hubReady) hubCamTip(); } else ready('Ready!'); },
+    () => { modelStage = 'failed'; if (V4) { if (hubReady) hubCamTip(); } else ready("Couldn't load the body tracker (check the internet). You can still play with the keyboard."); });
 }
 function leaveBoot() {
   if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  if (profiles.length) show('profiles'); else if (V4) quickStart(VS ? VS.m : 'negros'); else { newPlayer(); }
+  if (V4) return hubPlay();
+  if (profiles.length) show('profiles'); else { newPlayer(); }
+}
+/* ---- V4 one-page start: big Play, a game chip, Touch/Body. The last player is used (switch with the name chip);
+   the camera calibrates during the 3-2-1, so there is no setup page before the first run. ---- */
+let hubReady = false, menuFull = false, modelStage = 'download', calibT = 0;
+const HUB_MODES = [
+  { m: 'challenge', icon: '🏁', name: 'Challenge', sub: '3 lives · how far can you go? Faster every lap' },
+  { m: 'marathon', icon: '🏃', name: 'Virtual Marathon', sub: 'Jog in place: km, pace, steps, calories' },
+  { m: 'daily', icon: '📅', name: 'Daily challenge', sub: "Today's task on the Quick route · streaks & outfits" },
+  { m: 'negros', icon: '⚡', name: 'Quick route', sub: 'Silay to Canlaon City in 90 seconds' },
+  { m: 'route', icon: '🗺', name: 'Heritage Run', sub: 'The full 6-minute route with missions' },
+  { m: 'sprint', icon: '🐃', name: 'Carabao sprint', sub: 'Pump your arms to outrun the carabao' },
+  { m: 'more', icon: '⋯', name: 'More modes', sub: 'Endless, workouts, races, options' },
+];
+const hubGet = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+const hubSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const lastPlayer = () => profiles.slice().sort((a, b) => (b.last || 0) - (a.last || 0))[0] || null;
+function hubModeNow() { return VS ? VS.m : hubGet('sr.hubMode', (lastPlayer() && lastPlayer().mode) || 'challenge'); }
+function hubCtlNow() { return hubGet('sr.hubCtl', lastPlayer() && lastPlayer().controller === 'webcam' ? 'body' : 'touch'); }
+function renderHub() {
+  $('hub').hidden = false; $('bootGo').hidden = false; $('bootNote').hidden = false; $('bootSetup').hidden = true;
+  const M = HUB_MODES.find(x => x.m === hubModeNow()) || { icon: '🎮', name: (MODES[hubModeNow()] || {}).label || 'Play', sub: '' };
+  $('hubMode').innerHTML = `<span>${M.icon}</span> ${esc(M.name)} <b>▾</b>`;
+  const body = hubCtlNow() === 'body';
+  $('hubCtl').querySelector('[data-c=touch]').textContent = TOUCH ? '👆 Touch' : '⌨ Keys';
+  $('hubCtl').querySelectorAll('button').forEach(b => { const on = (b.dataset.c === 'body') === body; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  const lp = me || lastPlayer(); $('hubWho').hidden = !lp; if (lp) $('hubWho').textContent = `👤 ${lp.name} ▾`;
+  $('bootGo').textContent = VS ? '▶ Take the challenge' : '▶ PLAY';
+  $('bootNote').textContent = VS ? `${VS.n} scored ${VS.s.toLocaleString('en-US')} on the ${MODES[VS.m].label}. Can you beat it?` : M.sub;
+  hubCamTip();
+}
+function hubCamTip() {
+  const tip = $('hubCamTip'), body = hubCtlNow() === 'body';
+  tip.hidden = !body;
+  if (body) tip.textContent = webcamErr ? webcamErr + ' Switch to Touch to play now.' : modelStage === 'failed' ? "Couldn't load the body tracker (check the internet). Switch to Touch to play now." :
+    modelStage !== 'ready' ? `⏳ Getting the body tracker ready (${modelStage === 'model' ? 'almost there' : 'downloading'})… You can press Play: it finishes during the 3-2-1.` : camStatus === 'ready' ? '✓ The camera sees you. Press Play!' : TOUCH ? 'Prop the phone up, step back until head to knees fit. It sets up during the 3-2-1.' : 'Step back so the camera sees you. It sets up during the 3-2-1.';
+}
+function hubPlay() {
+  if (!me) { const lp = lastPlayer(); if (lp) usePlayer(lp); else {
+    me = { id: 'p' + Date.now(), name: 'Runner', colour: COLOURS[profiles.length % COLOURS.length], mode: 'challenge', v4: Date.now(), chal: 1, opts: Object.assign({}, DEFAULT_OPTS, { seated: false }), controller: 'keyboard', tutorialDone: true, quick: true };
+    profiles.push(me); usePlayer(me); } }
+  setupNew = false;
+  const body = hubCtlNow() === 'body';
+  me.controller = body ? 'webcam' : 'keyboard';
+  if (body) { if (!webcam && !phone) startWebcam(); } else { stopWebcam(); camStatus = phone ? camStatus : null; }
+  let m = hubModeNow();
+  if (VS) { vsPending = false; opts.intensity = VS.i; }
+  if (m === 'marathon') { saveProfiles(); return show('mara'); }
+  if (m === 'more') { menuFull = true; saveProfiles(); return show('options'); }
+  if (m === 'daily') m = 'negros';
+  mode = me.mode = MODES[m] ? m : 'challenge'; saveProfiles(); applyOpts(); renderBoard();
+  startCountdown();
+}
+function openModeSheet() {
+  const cur = hubModeNow();
+  $('modeList').innerHTML = HUB_MODES.map(x => `<button class="sheetitem${x.m === cur ? ' on' : ''}" data-m="${x.m}"><span class="si">${x.icon}</span><span><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></span></button>`).join('');
+  $('modeList').querySelectorAll('.sheetitem').forEach(b => b.onclick = () => { hubSet('sr.hubMode', b.dataset.m); $('modeSheet').hidden = true; renderHub(); });
+  $('modeSheet').hidden = false;
+}
+if (V4) {
+  $('hubMode').addEventListener('click', (e) => { e.stopPropagation(); openModeSheet(); });
+  $('modeClose').addEventListener('click', () => { $('modeSheet').hidden = true; });
+  $('modeSheet').addEventListener('click', (e) => { if (e.target === $('modeSheet')) $('modeSheet').hidden = true; });
+  $('hubCtl').querySelectorAll('button').forEach(b => b.addEventListener('click', (e) => {
+    e.stopPropagation(); hubSet('sr.hubCtl', b.dataset.c);
+    if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (er) {}
+    if (b.dataset.c === 'body') { if (!webcam && !phone) startWebcam(); } else { stopWebcam(); if (!phone) camStatus = null; }
+    renderHub(); dockPip();
+  }));
+  $('hubWho').addEventListener('click', (e) => { e.stopPropagation(); show('profiles'); });
+  $('hubMore').addEventListener('click', (e) => { e.stopPropagation(); if (!me) { const lp = lastPlayer(); if (lp) usePlayer(lp); else return hubPlay(); } menuFull = true; show('menu'); });
 }
 // V4: a brand-new player taps once and runs the 90-second route with keyboard or touch; moves are taught in the run,
 // and name + camera setup are offered after the first run.
@@ -2021,7 +2170,7 @@ function enterCamera() {
 function updateCameraUI() {
   const ready = camStatus === 'ready';
   const el = $('camState');
-  const src = phone ? 'Phone camera' : webcam ? 'Laptop camera' : '';
+  const src = phone ? 'Phone camera' : webcam ? (TOUCH ? 'Camera' : 'Laptop camera') : '';
   el.textContent = camStatus ? (ready ? `✓ ${src ? src + ': ' : ''}you're all set!` : camText || 'Fit your body into the outline') : (webcamErr || 'Camera is off');
   el.className = 'camstate' + (ready ? ' ok' : webcamErr ? ' warn' : '');
   $('camRetry').hidden = !webcamErr || !!phone;
@@ -2793,7 +2942,12 @@ function hit(kind) {
   player.inv = 1.6; player.hitT = 0.5; g.hurt = 0.45; sfx.hit(); shake = QUALITY.reduced ? 0 : 0.35; g.hitN = (g.hitN || 0) + 1;
   if (g.combo >= 5) moveFeedback('COMBO LOST'); g.combo = 0;
   if (MODES[mode].secs) { g.points -= 40; flash('-40', '#ff4f73'); }
-  else { g.lives--; flash(kind === 'hurdle' ? (opts.seated ? 'HANDS UP!' : 'JUMP!') : kind === 'bar' ? (duckMode() === 'squat' ? 'SQUAT!' : 'DUCK!') : kind === 'block' ? 'MOVE!' : kind === 'carabao' ? 'CAUGHT!' : 'HALA!', '#ff4f73'); if (g.lives <= 0) setTimeout(() => { if (state === 'play') endRun(); }, 600); }
+  else {
+    g.lives--; flash(kind === 'carabao' ? 'CAUGHT!' : g.lives > 0 ? 'OUCH! −1 ♥' : 'OUCH!', '#ff4f73');
+    const next = kind === 'hurdle' ? (opts.seated ? 'hands up' : 'jump') : kind === 'bar' ? (duckMode() === 'squat' ? 'squat' : 'duck') : kind === 'block' ? 'change lane' : kind === 'crate' ? 'smash it' : '';
+    if (next) moveFeedback('Next time: ' + next.toUpperCase());
+    if (g.lives <= 0) setTimeout(() => { if (state === 'play') endRun(); }, 600);
+  }
 }
 
 function activatePower(t) {
@@ -2823,7 +2977,7 @@ function physics(dt) {
     const hang = Math.abs(player.jv) < 0.9 ? 0.55 : 1;    // a little hang-time at the top
     player.jv -= grav * hang * dt;
     player.jy = Math.max(0, player.jy + player.jv * dt);
-    if (player.jy === 0) { player.jv = 0; player.land = 1; dust(10); }
+    if (player.jy === 0) { player.jv = 0; player.land = 1; player.landT = g ? g.t : 0; dust(10); }
   }
   player.land = Math.max(0, player.land - dt * 6);
   player.take = Math.max(0, player.take - dt * 8);
@@ -2833,7 +2987,7 @@ function physics(dt) {
 }
 function dockPip() {
   const pip = $('pip');
-  const slotId = state === 'lobby' ? { camera: 'slotCamera', tutorial: 'slotTutorial', menu: 'slotMenu', mara: 'slotMara' }[scene] : null;
+  const slotId = state === 'lobby' ? { camera: 'slotCamera', tutorial: 'slotTutorial', menu: 'slotMenu', mara: 'slotMara', boot: 'slotBoot' }[scene] : null;
   if (slotId) { $(slotId).appendChild(pip); pip.classList.add('docked'); }
   else { document.body.appendChild(pip); pip.classList.remove('docked'); }
   pip.classList.toggle('big', state === 'stretch');
@@ -2841,6 +2995,7 @@ function dockPip() {
 }
 let shake = 0;
 const speed = () => (g ? g.speed : 8);
+const EARLY = 0.2;   // seconds: a jump that landed just before the hurdle still counts (camera players often jump a touch early)
 const GRACE = 0.22;   // seconds a late jump/squat/lane change/smash still counts (covers camera delay)
 const CLEAR_JUMP = 0.08;   // the one height that counts as "over the hurdle", at the crossing and during the grace time
 
@@ -2873,6 +3028,21 @@ function update(dt) {
 function updateGame(dt) {
   if (state === 'stretch') { updateStretch(dt); physics(dt); return 0; }
   if (state === 'count') {
+    // V4 with the camera: hold at "3" until the camera has found and set up the player (the picture shows big in the middle)
+    const calib = V4 && !!webcam && camStatus !== 'ready' && !webcamErr;
+    if (V4 && webcamErr && me && me.controller === 'webcam') { me.controller = 'keyboard'; stopWebcam(); camStatus = null; flash('NO CAMERA · PLAYING WITH ' + (TOUCH ? 'TOUCH' : 'KEYS'), '#ffd23f'); }
+    $('pip').classList.toggle('calib', calib); $('countWrap').classList.toggle('calib', calib);
+    if (calib) {
+      countT = 2.99; calibT += dt; $('count').textContent = '3';
+      const tick = (ok, now, text) => `<li class="${ok ? 'ok' : now ? 'now' : ''}">${ok ? '✓' : now ? '<i class="spin"></i>' : '○'} ${text}</li>`;
+      const mOk = modelStage === 'ready', camOk = camStatus && camStatus !== 'loading', pr = /(\d+)%/.exec(camText || '');
+      const html = `<ul class="calibsteps">${tick(mOk, !mOk, mOk ? 'Body tracker ready' : 'Getting the body tracker ready…')}${tick(camOk, mOk && !camOk, camOk ? 'Camera on' : 'Starting the camera (allow access if asked)')}${tick(false, camOk, camOk ? esc(camText || 'Finding you…') : 'Finding you')}</ul>`
+        + (pr ? `<div class="calibbar"><i style="width:${pr[1]}%"></i></div>` : '');
+      if ($('countSub').innerHTML !== html) $('countSub').innerHTML = html;
+      $('calibSkip').hidden = calibT < 10;
+      physics(dt); return 0;
+    }
+    calibT = 0; $('calibSkip').hidden = true; if ($('countSub').innerHTML) $('countSub').innerHTML = '';
     countT -= dt;
     const n = Math.ceil(countT);
     if (n !== lastTick && n > 0) { lastTick = n; sfx.tick(); }
@@ -2981,7 +3151,7 @@ function updateGame(dt) {
   }
 
   // move world + collisions
-  const cleared = (o) => o.kind === 'hurdle' ? player.jy > CLEAR_JUMP : o.kind === 'bar' ? (player.duck || g.t - player.duckOff < 0.25) : o.kind === 'crate' ? player.smash > 0 : false;
+  const cleared = (o) => o.kind === 'hurdle' ? player.jy > CLEAR_JUMP || g.t - (player.landT || -9) < EARLY : o.kind === 'bar' ? (player.duck || g.t - player.duckOff < 0.25) : o.kind === 'crate' ? player.smash > 0 : false;
   for (const o of objs) {
     const prev = o.z; o.z -= v * dt;
     if (g.powers.magnet > 0 && o.kind === 'coin' && !o.done && o.z < 18) o.lane += (player.x - o.lane) * Math.min(1, dt * 7);
@@ -2992,6 +3162,7 @@ function updateGame(dt) {
       continue;
     }
     if (o.done || prev < 0.25 || o.z > 0.25) continue;
+    if (o.taught) { o.done = true; if (o.kind === 'crate') breakCrate(o); else clearMove(o.kind === 'hurdle' ? 'jump' : o.kind === 'bar' ? 'squat' : 'dodge'); continue; }   // taught just now: your move counts
     if (Math.abs(o.lane - player.x) > 0.55) {
       // a dodge-only obstacle that passes in the lane you just left = a clean dodge
       if (o.kind === 'block' && Math.abs(o.lane - player.prevLane) < 0.5 && clock - player.laneT < 1.4) { o.done = true; clearMove('dodge'); }
@@ -3006,7 +3177,7 @@ function updateGame(dt) {
     }
     else if (o.kind === 'gem') { if (player.jy < 0.2) continue; o.taken = true; collectGem(o.gemK, project(0.2, o.lane, o.h)); }   // floats high: jump for it
     else if (o.kind === 'power') { o.taken = true; activatePower(o.ptype); }
-    else if (o.kind === 'hurdle') { if (player.jy < CLEAR_JUMP) o.pending = g.t; else clearMove('jump'); }
+    else if (o.kind === 'hurdle') { if (!cleared(o)) o.pending = g.t; else clearMove('jump'); }
     else if (o.kind === 'bar') { if (!cleared(o)) o.pending = g.t; else clearMove('squat'); }
     else if (o.kind === 'crate') { if (player.smash > 0) breakCrate(o); else o.pending = g.t; }
     else if (o.kind === 'block') o.pending = g.t;
@@ -3054,7 +3225,7 @@ function updateGame(dt) {
   return v;
 }
 function updateTrackChip() {
-  const el = $('hSrc'), src = phone ? 'Phone camera' : webcam ? 'Laptop camera' : '';
+  const el = $('hSrc'), src = phone ? 'Phone camera' : webcam ? (TOUCH ? 'Camera' : 'Laptop camera') : '';
   let t = camStatus ? src + (camStatus === 'ready' ? ' · tracking' : ' · looking for you') : (TOUCH ? 'Touch' : 'Keyboard');
   if (webcam && webcam.lowLight) t += ' · low light';
   $('hSrcText').textContent = t;
@@ -3510,7 +3681,7 @@ requestAnimationFrame(frame);
 boot();
 
 // test hooks (used by the automated check; harmless in normal play)
-window.__sr = { music: () => ({ track: musicTrack().id, file: ROUTE_MUSIC.el ? ROUTE_MUSIC.el.dataset.track : null, playing: !!(ROUTE_MUSIC.el && !ROUTE_MUSIC.el.paused), t: ROUTE_MUSIC.el ? +ROUTE_MUSIC.el.currentTime.toFixed(1) : null, beat: MUSIC.on, blocked: ROUTE_MUSIC.blocked }), ui: { toast: (a, b, c) => toast(a, b, c), flash: (t, c) => flash(t, c), move: (t) => moveFeedback(t), camHint: (t) => camHint(t), layout: () => layoutMsgs(true) }, maraStart: (km) => maraStart(km), set maraKeys(v) { maraKeys = !!v; }, get mara() { return g && g.mara; }, maraTotals: () => maraTotals(me), negros: typeof NEGROS !== 'undefined' ? NEGROS : null, input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, ROUTE, ROUTE_MUSIC, get mode() { return mode; }, set mode(m) { mode = m; }, endRun, beginCountdown, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
+window.__sr = { _fakeCam: (st, text) => { if (!webcam) webcam = { stop() {}, setGuide() {}, fake: true }; webcamErr = ''; camStatus = st; camText = text || ''; }, music: () => ({ track: musicTrack().id, file: ROUTE_MUSIC.el ? ROUTE_MUSIC.el.dataset.track : null, playing: !!(ROUTE_MUSIC.el && !ROUTE_MUSIC.el.paused), t: ROUTE_MUSIC.el ? +ROUTE_MUSIC.el.currentTime.toFixed(1) : null, beat: MUSIC.on, blocked: ROUTE_MUSIC.blocked }), ui: { toast: (a, b, c) => toast(a, b, c), flash: (t, c) => flash(t, c), move: (t) => moveFeedback(t), camHint: (t) => camHint(t), layout: () => layoutMsgs(true) }, maraStart: (km) => maraStart(km), set maraKeys(v) { maraKeys = !!v; }, get mara() { return g && g.mara; }, maraTotals: () => maraTotals(me), negros: typeof NEGROS !== 'undefined' ? NEGROS : null, input, show: (n) => { if (n === 'menu') menuFull = true; show(n); }, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, ROUTE, ROUTE_MUSIC, get mode() { return mode; }, set mode(m) { mode = m; }, endRun, beginCountdown, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
 }
 </script>
 </body>

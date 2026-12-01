@@ -294,6 +294,7 @@ const ROUTE = (() => {
 
   /* ---------------- per frame (game loop): stages, obstacles, collectibles ---------------- */
   function update(dt, v) {
+    for (const o of objs) if (o.crit) critMove(o);
     if (laps() && g.t - (g.lapT || 0) >= LEN) {            // lap done: back to Silay at sunrise, a bit faster (objects ahead keep their places)
       g.lap = (g.lap || 0) + 1; g.lapT = g.t; g.travel = 0; reset();
       g.points += 500; flash(`LAP ${g.lap + 1} · FASTER!`, '#ffd23f'); sfx.cheer();
@@ -334,6 +335,35 @@ const ROUTE = (() => {
     if (intensity() !== 'calm') challenges(dt, v, t);
   }
   // inside a window where nothing should be thrown at you?
+  // ---- Crossing animals and rolling watermelons, by area (route seconds). Small ones you jump; big ones you dodge
+  // by changing lane. They are never smashed: a touch costs a life (or points on the timed routes).
+  const CRIT_AREAS = [
+    [30, 46, 'chicken'], [91, 115, 'melon'], [115, 141, 'chicken'], [141, 147, 'melon'], [214, 244, 'chicken'],
+    [262, 300, 'monkey'], [306, 344, 'deer'], [345, 351, 'melon'],
+  ];
+  const CRIT = {   // dodge, when it starts moving (z), and the row label
+    chicken: { kind: 'hurdle', z0: 17, label: ['CHICKEN! JUMP', '#ff9a1f'] },
+    melon: { kind: 'hurdle', z0: 30, label: ['WATERMELON! JUMP', '#ff4f73'] },
+    monkey: { kind: 'block', z0: 30, settle: 10, label: ['MONKEY! MOVE ← →', '#2fd99e'] },
+    deer: { kind: 'block', z0: 36, settle: 11, label: ['DEER! MOVE ← →', '#2fd99e'] },
+  };
+  const critAt = (t) => { const a = CRIT_AREAS.find(([x, y]) => t >= x && t < y); return a ? a[2] : null; };
+  function spawnCritter(z, type, tArr) {
+    const C = CRIT[type], R = (n) => hash(g.rowN * 3.7 + n + tArr);
+    const me = Math.round(player.target), side = R(1) < 0.5 ? -1 : 1;
+    const target = R(2) < 0.6 ? me : [-1, 0, 1][Math.floor(R(3) * 3)];     // most often heads for your lane
+    const from = side * 2.7, to = -side * 2.7;
+    const o = { z, lane: from, kind: C.kind, done: false, art: 'critter', crit: type, from, to, target, z0: C.z0, settle: C.settle, dir: -side, seed: R(4) };
+    if (!C.settle) { const f0 = (target - from) / (to - from); o.zEnd = C.z0 - C.z0 / f0; }   // crossing: in your lane right as it reaches you
+    objs.push(o); rows.push({ z, text: C.label[0], color: C.label[1] });
+    g.rowN++; S.lastObsT = tArr;
+  }
+  function critMove(o) {
+    const cl = (x) => Math.max(0, Math.min(1, x));
+    if (o.settle) o.lane = o.from + (o.target - o.from) * cl((o.z0 - o.z) / (o.z0 - o.settle));
+    else o.lane = o.from + (o.to - o.from) * cl((o.z0 - o.z) / (o.z0 - o.zEnd));
+    o.moving = o.settle ? o.z > o.settle && o.z < o.z0 : o.z < o.z0;
+  }
   function quiet(tArr) {
     const K = k();
     if (CLEAR.some(([a, b]) => tArr > a - 0.6 * K && tArr < b + 0.3 * K)) return true;
@@ -448,12 +478,19 @@ const ROUTE = (() => {
       const base = (ED4 ? { easy: 3.0, normal: 2.3, hard: 1.85 } : { easy: 3.3, normal: 2.35, hard: 1.8 })[I] || 2.6;
       S.gen = base * (ED4 ? 1 : 1 - 0.2 * t / LEN) * (K > 1 ? 1.7 : 1) * (ED4 ? paceAt(t) : VREF);   // seconds between rows at the current pace (preview: fewer)
       const tArr = rtOf(travel + ZS);
-      if (g.chase && g.chase.ph !== 'end') spawnChaseRow(ZS);
+      const busy = laps() && tArr > 30 ? 1.4 * (1 + 0.1 * (g.lap || 0)) : 1;     // Challenge: about 40% more after the gentle opening, more each lap
+      S.gen /= busy;
+      const ct = !mara() && !g.chase && critAt(tArr);
+      if (S.nextCrit == null) S.nextCrit = 28 * K;
+      if (ct && t >= S.nextCrit && !quiet(tArr) && !(tArr > FEST4[0] && tArr < FEST4[1]) && tArr - (S.lastObsT ?? -99) >= 1.2 * K) {
+        spawnCritter(ZS, ct, tArr); S.nextCrit = t + (15 + 5 * hash(t * 1.3)) * K / Math.sqrt(busy);
+      }
+      else if (g.chase && g.chase.ph !== 'end') spawnChaseRow(ZS);
       else if (ED4) {
         const scenic = SCENIC4.some(([a, b]) => tArr > a && tArr < b);
         if (tArr > FEST4[0] && tArr < FEST4[1]) { const n = (S.fn = (S.fn || 0) + 1); spawnRow4(ZS, n % 2 ? 'mangoTrail' : 'paceLine', [0, -1, 0, 1][n % 4]); }   // MassKara: lanes clear, mangoes for the mission
         else if (quiet(tArr)) { if (tArr > 1.5) quietRow(tArr); }                 // start, finish, gem rows, bridge gaps: coins and mangoes only
-        else if (tArr - (S.lastObsT ?? -99) < 2.0 * K) S.gen = 0.4 * paceAt(t);   // keep 2 s between obstacle rows: try again a moment later
+        else if (tArr - (S.lastObsT ?? -99) < 2.0 * K / Math.sqrt(busy)) S.gen = 0.4 * paceAt(t);   // keep 2 s (Challenge: ~1.7 s) between obstacle rows: try again a moment later
         else if (mara()) { S.gen *= 1.6; spawnRow4(ZS, (S.mn = (S.mn || 0) + 1) % 3 ? pickLight(tArr) : 'mangoTrail'); }   // marathon: light rows, far apart (keep jogging)
         else if (scenic) {                                                    // the views still have obstacles, just lighter and further apart
           S.gen *= 1.35;
@@ -919,11 +956,78 @@ const ROUTE = (() => {
     });
   }
   // flat route obstacles (potholes) and props drawn from the object list
+  // ---- the crossing animals, drawn in the painted style (soft shading, dark outline), side-on, facing the way they move
+  function drawCritter(o, p, u) {
+    if (o.z > 60) return;
+    const c = ctx, now = performance.now() / 1000, d = o.dir, run = o.moving ? 1 : 0, ph = now * (o.crit === 'chicken' ? 18 : 9) + o.seed * 6;
+    const sh = (rx, a = 0.28) => { c.fillStyle = `rgba(20,15,10,${a})`; c.beginPath(); c.ellipse(p.x, p.y, rx, u * 0.06, 0, 0, 7); c.fill(); };
+    const ol = '#2a1a10', lw = Math.max(1, u * 0.018);
+    const blob = (x, y, rx, ry, c1, c2, rot = 0) => { const gr = c.createRadialGradient(x - rx * 0.3, y - ry * 0.4, rx * 0.1, x, y, Math.max(rx, ry)); gr.addColorStop(0, c1); gr.addColorStop(1, c2);
+      c.fillStyle = gr; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); c.fill(); c.strokeStyle = ol; c.lineWidth = lw; c.stroke(); };
+    const leg = (x0, y0, x1, y1, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+    c.save();
+    if (o.crit === 'chicken') {                         // a native red-brown rooster, darting across
+      const s = u * 0.82, bob = run * Math.abs(Math.sin(ph)) * s * 0.06, x = p.x, y = p.y - bob;
+      sh(s * 0.4);
+      for (const k of [0, 1]) { const sw = Math.sin(ph + k * Math.PI) * s * 0.12 * run; leg(x + d * s * 0.02 + (k ? -1 : 1) * s * 0.04, y - s * 0.28, x + sw + (k ? -1 : 1) * s * 0.05, y, '#e0a321', s * 0.045); }
+      c.fillStyle = '#1f3d2b'; c.beginPath(); c.moveTo(x - d * s * 0.18, y - s * 0.45); c.quadraticCurveTo(x - d * s * 0.5, y - s * 0.95, x - d * s * 0.42, y - s * 0.4); c.quadraticCurveTo(x - d * s * 0.34, y - s * 0.62, x - d * s * 0.16, y - s * 0.36); c.fill();   // tail
+      blob(x, y - s * 0.42, s * 0.27, s * 0.18, '#d0743a', '#8a3a17');
+      c.fillStyle = '#e9b04a'; c.beginPath(); c.ellipse(x - d * s * 0.02, y - s * 0.42, s * 0.14, s * 0.08, 0, 0, 7); c.fill();       // wing
+      blob(x + d * s * 0.22, y - s * 0.66, s * 0.11, s * 0.11, '#e08a3c', '#a5481c');
+      c.fillStyle = '#e0302a'; c.beginPath(); c.ellipse(x + d * s * 0.22, y - s * 0.79, s * 0.08, s * 0.05, 0, 0, 7); c.fill();       // comb
+      c.beginPath(); c.ellipse(x + d * s * 0.3, y - s * 0.58, s * 0.03, s * 0.05, 0, 0, 7); c.fill();                                 // wattle
+      c.fillStyle = '#f2c230'; c.beginPath(); c.moveTo(x + d * s * 0.31, y - s * 0.69); c.lineTo(x + d * s * 0.43, y - s * 0.65); c.lineTo(x + d * s * 0.31, y - s * 0.62); c.fill();
+      c.fillStyle = '#111'; c.beginPath(); c.arc(x + d * s * 0.25, y - s * 0.68, s * 0.018, 0, 7); c.fill();
+    } else if (o.crit === 'melon') {                    // a big watermelon rolling off a market stall
+      const r = u * 0.28, x = p.x, y = p.y - r, rot = -d * (o.lane * 2.2);
+      sh(r * 1.05);
+      c.translate(x, y); c.rotate(rot);
+      blob(0, 0, r * 1.12, r, '#59a845', '#1f5a22');
+      c.strokeStyle = '#173f1a'; c.lineWidth = r * 0.12;
+      for (let i = -2; i <= 2; i++) { c.beginPath(); c.ellipse(0, 0, Math.abs(i) * r * 0.27 + r * 0.05, r * 0.97, 0, -Math.PI / 2, Math.PI / 2, i < 0); c.stroke(); }
+      c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.ellipse(-r * 0.35, -r * 0.45, r * 0.3, r * 0.14, -0.5, 0, 7); c.fill();
+    } else if (o.crit === 'monkey') {                   // a long-tailed macaque that scampers out and sits in a lane with a banana
+      const s = u * 0.95, x = p.x, y = p.y, sit = !o.moving && o.z <= (o.settle || 0) + 0.5 ? 1 : o.moving ? 0 : 1, hop = run * Math.abs(Math.sin(ph)) * s * 0.1;
+      sh(s * 0.36);
+      c.strokeStyle = '#6b5440'; c.lineWidth = s * 0.05; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - d * s * 0.2, y - s * 0.18); c.bezierCurveTo(x - d * s * 0.6, y - s * 0.1, x - d * s * 0.55, y - s * 0.75, x - d * s * 0.32, y - s * 0.62); c.stroke();   // tail
+      if (sit) {
+        blob(x, y - s * 0.3, s * 0.24, s * 0.3, '#9a8066', '#5e4834');
+        blob(x - s * 0.1, y - s * 0.06, s * 0.12, s * 0.07, '#8a7058', '#5e4834'); blob(x + s * 0.12, y - s * 0.06, s * 0.12, s * 0.07, '#8a7058', '#5e4834');
+        blob(x, y - s * 0.7, s * 0.17, s * 0.16, '#9a8066', '#5e4834');
+        blob(x + d * s * 0.03, y - s * 0.66, s * 0.11, s * 0.09, '#e4c2a2', '#b98f6c');
+        c.fillStyle = '#ffd23f'; c.strokeStyle = ol; c.lineWidth = lw; c.beginPath(); c.ellipse(x + d * s * 0.16, y - s * 0.4, s * 0.05, s * 0.14, d * 0.5, 0, 7); c.fill(); c.stroke();   // banana
+      } else {
+        const legs = [0, 1, 2, 3].map(k => Math.sin(ph + k * 1.6) * s * 0.08);
+        for (let k = 0; k < 4; k++) leg(x + (k < 2 ? 1 : -1) * d * s * 0.16 + (k % 2) * s * 0.03, y - s * 0.28 - hop, x + (k < 2 ? 1 : -1) * d * s * 0.18 + legs[k], y, '#5e4834', s * 0.06);
+        blob(x, y - s * 0.34 - hop, s * 0.27, s * 0.14, '#9a8066', '#5e4834');
+        blob(x + d * s * 0.3, y - s * 0.48 - hop, s * 0.13, s * 0.12, '#9a8066', '#5e4834');
+        blob(x + d * s * 0.36, y - s * 0.46 - hop, s * 0.07, s * 0.06, '#e4c2a2', '#b98f6c');
+      }
+      c.fillStyle = '#111'; const ex = sit ? x + d * s * 0.05 : x + d * s * 0.36, ey = sit ? y - s * 0.7 : y - s * 0.5 - hop; c.beginPath(); c.arc(ex - s * 0.03, ey, s * 0.015, 0, 7); c.arc(ex + s * 0.03, ey, s * 0.015, 0, 7); c.fill();
+    } else if (o.crit === 'deer') {                     // a Visayan spotted deer (found only on Negros and Panay)
+      const s = u * 1.05, x = p.x, y = p.y, step = run, ph2 = ph * 0.8;
+      sh(s * 0.42);
+      for (let k = 0; k < 4; k++) { const front = k < 2, sw = Math.sin(ph2 + k * 1.7) * s * 0.07 * step, hx = x + (front ? d * s * 0.24 : -d * s * 0.24) + (k % 2) * s * 0.04;
+        leg(hx, y - s * 0.5, hx + sw, y - s * 0.22, '#5a3a22', s * 0.045); leg(hx + sw, y - s * 0.22, hx + sw * 0.6, y, '#3d2614', s * 0.035); }
+      blob(x, y - s * 0.58, s * 0.34, s * 0.15, '#7a4b2b', '#3f2412');
+      c.fillStyle = 'rgba(255,240,215,.85)'; for (let i = 0; i < 9; i++) { const a = hash(i * 3.1 + 1), b = hash(i * 5.7 + 2); c.beginPath(); c.arc(x + (a - 0.5) * s * 0.5, y - s * (0.6 + (b - 0.4) * 0.14), s * 0.02, 0, 7); c.fill(); }
+      c.fillStyle = '#e9dccb'; c.beginPath(); c.ellipse(x, y - s * 0.49, s * 0.24, s * 0.04, 0, 0, 7); c.fill();                       // pale belly
+      c.fillStyle = '#6a4024'; c.strokeStyle = ol; c.lineWidth = lw; c.beginPath(); c.moveTo(x + d * s * 0.24, y - s * 0.66); c.lineTo(x + d * s * 0.36, y - s * 0.95); c.lineTo(x + d * s * 0.44, y - s * 0.9); c.lineTo(x + d * s * 0.34, y - s * 0.6); c.closePath(); c.fill(); c.stroke();   // neck
+      blob(x + d * s * 0.44, y - s * 0.97, s * 0.11, s * 0.07, '#7a4b2b', '#3f2412', d * 0.3);
+      c.fillStyle = '#2a1a10'; c.beginPath(); c.arc(x + d * s * 0.53, y - s * 0.95, s * 0.02, 0, 7); c.fill();                        // nose
+      c.fillStyle = '#7a4b2b'; c.beginPath(); c.ellipse(x + d * s * 0.37, y - s * 1.05, s * 0.06, s * 0.025, -d * 0.6, 0, 7); c.fill(); c.stroke();   // ear
+      c.strokeStyle = '#d8c3a0'; c.lineWidth = s * 0.02; c.beginPath(); c.moveTo(x + d * s * 0.42, y - s * 1.03); c.lineTo(x + d * s * 0.4, y - s * 1.18); c.lineTo(x + d * s * 0.46, y - s * 1.24); c.moveTo(x + d * s * 0.4, y - s * 1.12); c.lineTo(x + d * s * 0.35, y - s * 1.17); c.stroke();   // small antlers
+      c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x - d * s * 0.33, y - s * 0.64, s * 0.04, s * 0.03, 0, 0, 7); c.fill();          // tail flash
+      c.fillStyle = '#111'; c.beginPath(); c.arc(x + d * s * 0.45, y - s * 0.99, s * 0.014, 0, 7); c.fill();
+    }
+    c.restore();
+  }
   function drawObstacle(o) {
     const p = project(o.z, o.lane), u = p.u;
     if (o.z < -2.5) return true;
     if (o.art === 'gap') return true;                    // drawn as part of the bridge deck
     if (o.art === 'canecart') { cart(o); return true; }
+    if (o.art === 'critter') { drawCritter(o, p, u); return true; }
     if (o.art === 'pothole') {
       const im = img('pothole'); if (!im) return false;
       const a = project(o.z + 0.55, o.lane), b = project(o.z - 0.55, o.lane), w = u * 0.95;
@@ -1106,6 +1210,6 @@ const ROUTE = (() => {
     return v * Math.max(0.8, Math.min(1.25, 1 + err / (v * 3)));
   }
   function flush() { starCv = haze = null; starKey = hazeKey = ''; }
-  return { mara, laps, flush, drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
+  return { testCritter: (type, z) => spawnCritter(z, type, rt()), mara, laps, flush, drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
     STAGES, STOPS, OBST, BRIDGES, LANDS, CLEAR, wzOf, get stops() { return S ? S.stops : []; }, get flies() { return S ? S.flies : []; } };
 })();
