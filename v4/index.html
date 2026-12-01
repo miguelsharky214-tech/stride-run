@@ -84,7 +84,7 @@ h2{font:1.5em/1.1 'Lilita One',sans-serif;margin:0 0 .3em}
 .seg2{display:flex;gap:.4em;flex-wrap:wrap}.seg2 button{min-width:7em}
 .setgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1em 2em;margin-top:.6em}
 .setgrid label{margin:0 0 .35em}
-.flash{position:fixed;left:0;right:0;top:30%;text-align:center;font:clamp(40px,6vw,130px)/1 'Lilita One',sans-serif;color:#fff;text-shadow:0 .06em 0 #1a4a8a;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none}
+.flash{position:fixed;left:0;right:0;top:30%;padding:0 4vw;text-align:center;overflow-wrap:anywhere;font:clamp(30px,min(6vw,9.5vw),130px)/1 'Lilita One',sans-serif;color:#fff;text-shadow:0 .06em 0 #1a4a8a;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none}
 .flash.show{opacity:1;transform:scale(1.08);transition:none}
 .center{position:fixed;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}
 .count{font:clamp(120px,18vw,360px)/1 'Lilita One',sans-serif;color:#fff;text-shadow:0 .05em 0 #1a4a8a}
@@ -319,7 +319,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   .hud .move{font-size:16px}.hud .bottom{bottom:5vh}
   .hud .nudge{font-size:26px;top:30%}
   .toast{top:calc(1vh + 80px);padding:.4em .9em;max-width:86vw;font-size:12px}.toast b{font-size:20px}
-  .flash{font-size:40px;top:34%}
+  .flash{font-size:min(40px,9vw);top:34%}
   .chase{top:calc(1vh + 74px);width:94vw;padding:.4em .6em}.chase .ctitle{font-size:20px}.chase .cpump{font-size:11px}
   .pip{width:28vw;bottom:6vh}
   #levelWrap{padding-top:22vh}
@@ -347,7 +347,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   body.ed4 .pcard small, body.ed4 .pcard .premove, body.ed4 #menuChips span, body.ed4 .outfits .of, body.ed4 .outfits .of small,
   body.ed4 #lvlNote, body.ed4 .thelp, body.ed4 #toastKicker, body.ed4 #overStats .stops span, body.ed4 #boardMode button,
   body.ed4 #boardPeriod button, body.ed4 #gemHint, body.ed4 #menuCam, body.ed4 .daily small, body.ed4 .tabs.small button{font-size:14px}
-  body.ed4 .hud .dest, body.ed4 .hud .mission, body.ed4 .hud .hmara, body.ed4 .maragoals .mg, body.ed4 .marasub, body.ed4 .marabody small, body.ed4 .maranote{font-size:14px}
+  body.ed4 .maragoals.big .mg small, body.ed4 .hud .dest, body.ed4 .hud .mission, body.ed4 .hud .hmara, body.ed4 .maragoals .mg, body.ed4 .marasub, body.ed4 .marabody small, body.ed4 .maranote{font-size:14px}
 }
 /* touch controls (V4, phones and tablets) */
 .tpadwrap{position:fixed;inset:0;pointer-events:none;z-index:60;font-weight:900;color:#fff}
@@ -360,6 +360,8 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .thelp{position:absolute;left:50%;bottom:24vh;transform:translateX(-50%);background:rgba(22,34,30,.72);border-radius:.8em;padding:.5em .9em;font-size:.85em;text-align:center;white-space:nowrap;transition:opacity .6s}
 body.touchui #game,body.tgest,body.tgest *{touch-action:none}
 /* in-run teaching (V4): the first time each obstacle reaches you, the game slows down and shows the move */
+body.teaching .flash,body.teaching .hud .nudge{visibility:hidden}
+.hud .camhint{position:absolute;left:50%;bottom:16vh;transform:translateX(-50%);background:#ffd23f;color:#2b1d08;text-shadow:none;border-radius:1em;padding:.35em 1em;font-weight:900;font-size:clamp(15px,1.2vw,26px);text-align:center;max-width:min(90vw,30em);width:max-content;box-shadow:0 .2em .6em rgba(0,0,0,.25)}
 .teach{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);z-index:40;pointer-events:none;text-align:center;background:rgba(16,28,40,.84);color:#fff;border:.18em solid #ffd23f;border-radius:1.1em;padding:.5em 1.1em .6em;box-shadow:0 .5em 1.5em rgba(0,0,0,.35);max-width:88vw}
 .teach small{display:block;font:900 .85em Nunito,sans-serif;color:#ffd23f}
 .teach b{display:block;font:400 2.3em/1.05 'Lilita One',sans-serif}
@@ -379,6 +381,13 @@ button.chal{background:#ff6a3d;color:#fff}
 /* V4 daily challenge, streak and outfits */
 .daily.mara{background:linear-gradient(135deg,#e3f8ee,#cdeefc);border-color:#2fb97e;color:#10331f}
 .maragoals{display:flex;flex-wrap:wrap;gap:.4em;margin:.5em 0}
+.maragoals.big .mg{display:grid;justify-items:center;min-width:5.2em;padding:.5em .8em;border-radius:1em;font-size:1.15em}
+.maragoals.big .mg small{font-size:.65em;font-weight:800;opacity:.8}
+.maracam{display:flex;gap:1em;align-items:center;flex-wrap:wrap;margin:.6em 0}
+.maracam .pipslot{width:min(320px,80vw);flex:none}
+.marachk{flex:1;min-width:14em;padding:.7em .9em;border-radius:1em;background:#fff4d6;border:2px solid #ffb020;font-weight:700}
+.marachk.ok{background:#e3f8ee;border-color:#2fb97e}.marachk b.ok{color:#127a4c}
+.maragoBtn{background:#2fb97e!important;color:#fff!important}
 .maragoals .mg{font:900 1em Nunito,sans-serif;padding:.45em .8em;border-radius:99px;border:2px solid #2fb97e;background:#fff;color:#10331f;cursor:pointer}
 .maragoals .mg.on{background:#2fb97e;color:#fff}
 .maratot{display:flex;flex-wrap:wrap;gap:.3em 1em;font-weight:800;margin:.2em 0}.maratot b{font-size:1.2em}
@@ -424,6 +433,7 @@ button.chal{background:#ff6a3d;color:#fff}
   <div class="bottom"><div class="move" id="hMove"></div><div class="powers" id="hPowers"></div></div>
   <div class="pace" id="pace" hidden><span>Pace</span><div><i id="paceBar"></i></div><b id="paceKmh"></b></div>
   <div class="nudge" id="nudge" hidden>March in place to run!</div>
+  <div class="camhint" id="camHint" hidden></div>
   <div class="src" id="hSrc"><i class="dot"></i><span id="hSrcText"></span></div>
   <div hidden><span id="hLevel"></span><span id="hJumps"></span><span id="hSquats"></span><span id="hSteps"></span><span id="hHands"></span><span id="hStrides"></span></div>
 </div>
@@ -581,6 +591,17 @@ button.chal{background:#ff6a3d;color:#fff}
       <button class="tog" data-o="fullSquat"><i></i><b>Full squat to duck</b><span>Off: just dip your head and shoulders to duck. On: bend your knees and squat (more workout).</span></button>
     </div>
     <div class="row end"><button id="optBack">Back</button><span class="handsnote">or raise both hands</span><button class="big" id="optNext">Save &amp; continue</button></div>
+  </div>
+</section>
+
+<!-- ============ VIRTUAL MARATHON: start screen ============ -->
+<section class="panel scene" id="sc-mara" hidden>
+  <div class="card sc-card wide">
+    <h2 class="h">🏃 Virtual Marathon</h2>
+    <p class="lead">1. Choose your distance. 2. Stand where the camera sees you from head to knees. 3. Jog in place!</p>
+    <div class="maragoals big" id="maraGoals" role="radiogroup" aria-label="Distance"></div>
+    <div class="maracam"><div class="pipslot" id="slotMara"></div><div class="marachk" id="maraChk"></div></div>
+    <div class="row end"><button id="maraBack">Back</button><button class="big" id="maraGo" disabled>▶ Start running</button></div>
   </div>
 </section>
 
@@ -757,7 +778,7 @@ button.chal{background:#ff6a3d;color:#fff}
     reset() {
       this.base = null; this.samples = []; this.smooth = null; this.prev = null;
       this.lane = 0; this.ducking = false; this.handsWereUp = false; this.noseY = null;
-      this.lastJump = 0; this.lastHands = 0; this.lostSince = 0;
+      this.lastJump = 0; this.lastHands = 0; this.lostSince = 0; this.px = null; this.vxS = null; this.seen = null; this.hint = ''; this.laneT = 0;
       this.osc = { knee: {}, arm: {}, tilt: {}, bob: {} }; this.lastStride = 0;
       this.flags = {}; this.flagKey = '';
       this.state = 'nobody';
@@ -852,6 +873,7 @@ button.chal{background:#ff6a3d;color:#fff}
         this.samples = []; this.prev = null;
         this.setFlags({ inView: false });
         const extra = { text: lm ? 'I can see you, but not your head and both shoulders — face the camera.' : 'Nobody in view — stand in front of the camera.' };
+        if (this.base && this.seen && now - this.seen.t < 3000) extra.text = this.wayBack(this.seen) || extra.text;   // you just left the picture: say which way to come back
         if (this.base) {
           if (!this.lostSince) this.lostSince = now;
           if (now - this.lostSince > 4000) { this.reset(); this.status('nobody', extra); }
@@ -892,7 +914,11 @@ button.chal{background:#ff6a3d;color:#fff}
         }
         return;
       }
-      if (this.state !== 'ready') this.status('ready', { text: 'Tracking you ✓' });
+      // where you are in the picture: used to say which way to move if you drift to an edge or out of view
+      const tg = this.target(W, H), off = (raw.x - W / 2) / tg.S * (this.swap ? -1 : 1), size = raw.S / tg.S;
+      this.seen = { t: now, off, size, edgeX: Math.min(raw.x, W - raw.x) / W, top: nose.y / H };
+      const hint = this.edgeHint(this.seen);
+      if (this.state !== 'ready' || hint !== this.hint) { this.hint = hint; this.status('ready', { text: 'Tracking you ✓', hint }); }
 
       const b = this.base, k = SENS[this.sens], L = this.seated ? LANE.seat : this.small ? LANE.small : LANE.normal;
       const dy = (s.y - b.y) / b.S;               // + = shoulders lower (squat), - = higher (jump)
@@ -926,7 +952,7 @@ button.chal{background:#ff6a3d;color:#fff}
       // Lane (step sideways, or lean in small-space mode)
       let lane = this.lane;
       if (dx > L.in * k) lane = -1; else if (dx < -L.in * k) lane = 1; else if (Math.abs(dx) < L.out * k) lane = 0;
-      if (lane !== this.lane) { this.lane = lane; this.onEvent({ type: 'lane', lane }); }
+      if (lane !== this.lane) { this.lane = lane; this.laneT = now; this.onEvent({ type: 'lane', lane }); }
 
       // March / jog in place → stride events
       this.detectStride(lm, vis, raw, now, ls, rs, lw, rw);
@@ -939,6 +965,7 @@ button.chal{background:#ff6a3d;color:#fff}
       const lean = ((wristsMidX - s.x) / S) * dir;    // + = hands over to the person's left
       this.setFlags({
         inView: true,
+        knees: vis(LKN, 0.5) && vis(RKN, 0.5),          // full body (head to knees) in the picture: the marathon needs it to count steps well
         reachUp: above && Math.abs(lean) < 0.45,
         leanL: wristsSeen && lw.y < shY - 0.4 * S && rw.y < shY - 0.4 * S && lean > 0.55,
         leanR: wristsSeen && lw.y < shY - 0.4 * S && rw.y < shY - 0.4 * S && lean < -0.55,
@@ -950,11 +977,38 @@ button.chal{background:#ff6a3d;color:#fff}
       // Follow slow drift (stepping closer/farther, leaning) so the baseline stays right
       const f = sizeShift > 0.2 ? 0.08 : 0.02;
       if (Math.abs(dy) < 0.15 || sizeShift > 0.2) { b.y += (s.y - b.y) * f; b.S += (s.S - b.S) * f; }
-      if (lane === 0 && Math.abs(dx) < 0.2) { b.x += (s.x - b.x) * 0.01; b.nx += (nose.x - b.nx) * 0.01; }
+      // Auto-follow sideways: players drift to a more comfortable spot while they play. Whenever you stand still
+      // (not mid-step), the baseline slides (over ~2.5 s) so where you stand now is your lane's home spot:
+      // in the centre lane your spot becomes the new centre; in a side lane you stay in that lane. Steps keep
+      // their size from wherever you are, so moves aren't missed after you shift.
+      const vx = this.px != null ? Math.abs(s.x - this.px) / b.S / dt : 0; this.px = s.x;
+      this.vxS = this.vxS == null ? vx : this.vxS + (vx - this.vxS) * 0.3;
+      if (this.vxS < 0.5 && now - (this.laneT || 0) > 1200 && !this.ducking) {
+        const home = -lane * L.in * k * 1.5, rate = 1 - Math.exp(-dt / 2.5);
+        if (this.seated) { const e = (dx - home) * b.S * dir; b.x += e * rate; b.nx += e * rate; }
+        else b.x += (s.x - home * b.S * dir - b.x) * rate;
+      }
       if (!this.ducking && Math.abs(hd) < 0.12) b.n += ((nose.y - s.y) - b.n) * 0.01;
 
       this.drawFitGuide(W, H, 'faint');
       this.drawGuides(W, H, b, k, L);
+    }
+
+    // ---- Which way to move: near an edge while playing, or just after leaving the picture ----
+    // off: + = the player's own left side of the picture; size: shoulder width vs the outline's
+    wayBack(p) {
+      if (p.size > (this.seated ? 2.1 : 1.6)) return 'Step back — you are too close to the camera.';
+      if (p.top < 0.06) return 'Step back a little — your head is out of the picture.';
+      if (p.edgeX < 0.16 || Math.abs(p.off) > 1.4) return p.off > 0 ? 'Move to your right ➜ back into the picture.' : 'Move to your left ⬅ back into the picture.';
+      if (p.size < (this.seated ? 0.5 : 0.55)) return 'Come a bit closer to the camera.';
+      return 'Step back into the middle of the picture.';
+    }
+    edgeHint(p) {
+      if (p.size > (this.seated ? 2.0 : 1.55)) return 'Step back a little';
+      if (p.top < 0.05) return 'Step back: head at the top edge';
+      if (p.edgeX < 0.14) return p.off > 0 ? 'Move to your right ➜ (edge of camera)' : 'Move to your left ⬅ (edge of camera)';
+      if (p.size < (this.seated ? 0.45 : 0.5)) return 'Come a bit closer';
+      return '';
     }
 
     // ---- Body-fit outline: where the player should stand before tracking starts ----
@@ -1161,7 +1215,7 @@ const VS = V4 ? (() => { try {
   const o = JSON.parse(decodeURIComponent(escape(atob(q.replace(/-/g, '+').replace(/_/g, '/')))));
   const n = String(o.n || '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 14) || 'A friend';
   const s = Math.max(0, Math.min(9999999, Math.floor(+o.s || 0)));
-  const m = ['negros', 'route', 'sprint', 'endless', 'w2', 'w5'].includes(o.m) ? o.m : 'negros';
+  const m = ['challenge', 'negros', 'route', 'sprint', 'endless', 'w2', 'w5'].includes(o.m) ? o.m : 'challenge';
   const i = ['easy', 'normal', 'hard'].includes(o.i) ? o.i : 'normal';
   return { n, s, m, i };
 } catch (e) { return null; } })() : null;
@@ -1170,6 +1224,7 @@ const vsCode = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).repl
 if (V4) { const addEd4 = () => document.body && document.body.classList.add('ed4'); addEd4(); document.addEventListener('DOMContentLoaded', addEd4); }   // V4-only styles (phone HUD)
 MODES.route = { label: 'Negros Heritage Run', secs: 360, route: true };     // six-minute virtual route, Silay to Canlaon City
 MODES.negros = { label: V4 ? 'Quick Negros route' : 'Negros preview', secs: 90, route: true };   // the same route and light, four times faster
+if (V4) MODES.challenge = { label: 'Challenge', secs: 0, route: true, challenge: true };   // the V4 default: 3 lives, the route on a loop, faster every lap
 if (V4) MODES.marathon = { label: 'Virtual Marathon', secs: 500, route: true, marathon: true };   // secs: the route's nominal length for the chosen distance (set at start)
 const M_PER_UNIT = 0.6;              // world units → metres shown to players
 const COLOURS = ['#ff7a2e', '#ff4f73', '#18a9a0', '#3b82f6', '#8b5cf6', '#22a95b', '#e0a100'];
@@ -1188,7 +1243,8 @@ let opts = Object.assign({}, DEFAULT_OPTS);
 let mode = 'endless';
 function usePlayer(p) {
   me = p; me.opts = Object.assign({}, DEFAULT_OPTS, me.opts || {}); opts = me.opts;
-  if (V4 && !me.v4) { me.v4 = Date.now(); me.mode = 'negros'; }      // first visit to /v4/: start on the 90-second Quick route (the full run is offered after it)
+  if (V4 && !me.v4) { me.v4 = Date.now(); me.mode = 'challenge'; }   // first visit to /v4/: the Challenge (3 lives)
+  if (V4 && !me.chal) { me.chal = 1; if (['negros', 'route'].includes(me.mode)) me.mode = 'challenge'; }   // once: players from before the Challenge move to it
   if (V4 && !opts.duckSet) { opts.fullSquat = true; opts.duckSet = 1; }   // standing players squat by default (seated players still dip the head)
   mode = PREVIEW || (MODES[me.mode] ? me.mode : V4 ? 'route' : 'endless'); if (!PREVIEW) me.mode = mode;
   me.last = Date.now(); saveProfiles(); applyOpts(); renderBoard();
@@ -1520,8 +1576,9 @@ const ROUTE_MUSIC = (() => {
     if (!should) { if (el && !el.paused) el.pause(); return; }
     if (blocked) return;
     const a = ensure(), secs = MODES[mode].secs, mara = !!MODES[mode].marathon;
-    const target = mara ? g.t % Math.max(30, (a.duration || 360) - 0.5) : Math.max(0, g.t * (secs >= 360 ? 359.5 / 360 : 1));   // the marathon loops the music
-    a.volume = 0.55 * (secs < 360 && !mara ? Math.max(0, Math.min(1, (secs - g.t) / 3)) : 1);   // the preview fades out at the end
+    const lapT = MODES[mode].challenge ? g.t - (g.lapT || 0) : g.t;
+    const target = mara ? g.t % Math.max(30, (a.duration || 360) - 0.5) : Math.max(0, lapT * (!secs || secs >= 360 ? 359.5 / 360 : 1));   // the marathon loops the music; the Challenge restarts it each lap
+    a.volume = 0.55 * (secs && secs < 360 && !mara ? Math.max(0, Math.min(1, (secs - g.t) / 3)) : 1);   // the preview fades out at the end
     if (a.paused) {
       if (a.readyState >= 1) a.currentTime = target;
       const p = a.play(); if (p) p.catch(() => { blocked = true; MUSIC.start(); });   // autoplay refused: use the built-in music
@@ -1539,7 +1596,7 @@ function toast(kicker, title, sub = '') {
   bannerBusy = performance.now() + 3300;
   const t = $('toast'); t.hidden = true; void t.offsetWidth;
   $('toastKicker').textContent = kicker; $('toastTitle').textContent = title; $('toastSub').textContent = sub;
-  t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200);
+  t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); layoutMsgs(true);
 }
 const CHEERS = ['Ayos!', 'Galing!', 'Astig!', "Kaya mo 'yan!", 'Maayo gid!', 'Dasig!'];
 let lastCheer = -99;
@@ -1551,6 +1608,41 @@ function levelBanner(n) {
   $('levelNum').textContent = 'LEVEL ' + n; $('levelSub').textContent = n >= 8 ? 'Top speed — hang on!' : 'Speeding up! +50';
   const lw = $('levelWrap'); lw.hidden = true; void lw.offsetWidth; lw.hidden = false;
   clearTimeout(lw._t); lw._t = setTimeout(() => { lw.hidden = true; }, 1800);
+}
+// On-screen messages never cover each other. From the top: the HUD boxes, then the chase panel and the landmark
+// toast stacked under them, then the big word (flash), the teach card and the nudge below those. While a new move
+// is being taught, the big word and the nudge wait. At the bottom the pills stack upward: move feedback, camera
+// hint, touch help. Positions follow the real sizes (they change with the mission text, phone width and so on).
+let layoutT = 0;
+function layoutMsgs(force) {
+  const now = performance.now(); if (!force && now - layoutT < 120) return; layoutT = now;
+  const shown = (el) => !!el && !el.hidden && !el.closest('[hidden]');
+  const H = innerHeight, gap = Math.max(6, Math.round(H * 0.012));
+  let y = 0;
+  // narrow screens: the centre box (time, stage, mission) uses exactly the space between the score and the lives
+  const tl = document.querySelector('.hud .tl'), tc = document.querySelector('.hud .tc'), tr = document.querySelector('.hud .tr');
+  if (tl && tc && tr && innerWidth < 700 && tl.offsetWidth && tr.offsetWidth) { const a = tl.getBoundingClientRect().right + 6, b = tr.getBoundingClientRect().left - 6; tc.style.left = ((a + b) / 2) + 'px'; tc.style.maxWidth = Math.max(120, b - a) + 'px'; }
+  else if (tc) { tc.style.left = ''; tc.style.maxWidth = ''; }
+  if (shown($('hud'))) for (const sel of ['.hud .tl', '.hud .tc', '.hud .tr']) { const el = document.querySelector(sel); if (el && el.offsetHeight) y = Math.max(y, el.getBoundingClientRect().bottom); }
+  y += gap;
+  const ch = $('chaseHud'); if (shown(ch)) { ch.style.top = y + 'px'; y += ch.offsetHeight + gap; }
+  const to = $('toast'); if (shown(to)) { to.style.top = (y + gap) + 'px'; y += to.offsetHeight + 2 * gap; }   // (it slides in from 1em higher)
+  const teaching = shown($('teach')); document.body.classList.toggle('teaching', teaching);
+  if (teaching) { const te = $('teach'); te.style.top = Math.max(H * 0.36, y + te.offsetHeight / 2) + 'px'; y = Math.max(H * 0.36, y + te.offsetHeight / 2) + te.offsetHeight / 2 + gap; }
+  const fl = $('flash'), fy = Math.max(H * 0.3, y); fl.style.top = fy + 'px';
+  if (fl.classList.contains('show') && !teaching) y = fy + fl.offsetHeight * 1.12 + gap;   // (it pops to 108%)
+  const nd = $('nudge'); if (shown(nd)) nd.style.top = Math.max(H * 0.22, y) + 'px';
+  // bottom stack
+  const row = document.querySelector('.hud .bottom'); let yb = row ? H - row.getBoundingClientRect().top + gap : H * 0.08;
+  const pads = $('tpadWrap'); if (shown(pads)) { for (const el of pads.querySelectorAll('.tpad')) if (el.offsetHeight && el.getBoundingClientRect().left < innerWidth * 0.5 && el.getBoundingClientRect().right > innerWidth * 0.3) yb = Math.max(yb, H - el.getBoundingClientRect().top + gap); }
+  const hi = $('camHint');
+  if (shown(hi)) {                                   // above the move pill, and clear of the touch buttons in the corners
+    hi.style.bottom = yb + 'px'; const r = hi.getBoundingClientRect();
+    for (const b of document.querySelectorAll('.tbtn')) { if (!b.offsetHeight || b.closest('[hidden]')) continue; const q = b.getBoundingClientRect();
+      if (q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top) yb = Math.max(yb, H - q.top + gap); }
+    hi.style.bottom = yb + 'px'; yb += hi.offsetHeight + gap;
+  }
+  const th = $('tHelp'); if (shown(th)) th.style.bottom = Math.max(H * 0.24, yb) + 'px';
 }
 function moveFeedback(text) { const m = $('hMove'); m.textContent = text; m.classList.add('show'); clearTimeout(moveT); moveT = setTimeout(() => m.classList.remove('show'), 700); }
 addEventListener('pointerdown', () => { if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }, { once: false });
@@ -1712,7 +1804,13 @@ function endRun() {
   } else
   $('overStats').innerHTML = stat('Lv ' + g.level, 'reached') + stat(fmtTime(g.t), 'time') + stat((g.travel * M_PER_UNIT / 1000).toFixed(2) + ' km', 'travelled') + stat(g.coins + g.mangoes, 'coins & mangoes') + stat(g.comboBest, 'best combo') + stat(g.powerN, 'power-ups') + stat(g.jumps, 'jumps') + stat(g.squats, 'squats') + stat(g.steps, opts.small ? 'leans' : 'side steps') + stat(g.hands, 'hands up') + (opts.march ? stat(g.strides, 'march steps') : '') + (g.newMarks.length ? stat(g.newMarks.length, 'new landmarks') : '') + (g.chases ? stat(g.escapes + '/' + g.chases, 'carabao escapes') + stat(g.pumps, 'arm pumps') : '');
   if (g.newMarks.length && !record) { $('overRecord').hidden = false; $('overRecord').textContent = 'Discovered: ' + g.newMarks.join(', '); }
-  if (MODES[mode].route) {             // the virtual route's arrival: every stop passed, shown together
+  if (MODES[mode].challenge) {         // Challenge: how far you got (lap and place), score is the record to beat
+    const lap = (g.lap || 0) + 1, where = ROUTE.hud().dest.split(' · ')[0];
+    if (!record) { $('overTitle').textContent = `Game over, ${name}!`; $('overRecord').hidden = false; $('overRecord').textContent = `Reached ${where}${lap > 1 ? ' on lap ' + lap : ''}`; }
+    $('overStats').innerHTML = stat((g.dist / 1000).toFixed(2) + ' km', 'distance') + stat(fmtTime(g.t), 'time') + stat(g.coins + g.mangoes, 'coins & mangoes') + stat(g.comboBest || 0, 'best combo') +
+      stat(g.jumps + g.squats + g.hands, 'jumps, ducks & smashes') + stat(g.steps, 'lane changes') + (g.escapes ? stat(g.escapes, 'carabaos outrun') : '') + (lap > 1 ? stat(lap, 'laps') : '');
+    if (lastRun) lastRun.km = g.dist / 1000;
+  } else if (MODES[mode].route) {             // the virtual route's arrival: every stop passed, shown together
     const done = g.t >= MODES[mode].secs - 0.05, stops = ROUTE.stops;
     if (done) $('overTitle').textContent = `Welcome to Canlaon City, ${name}!`;
     if (!record) { $('overRecord').hidden = false; $('overRecord').textContent = done ? `Virtual route complete · all ${ROUTE.STOPS.length} stops` : `Virtual route · ${stops.length} of ${ROUTE.STOPS.length} stops`; }
@@ -1899,8 +1997,8 @@ function renderMara() {
   const recent = (me.runs || []).slice(-3).reverse();
   el.hidden = false;
   el.innerHTML = `<div class="dtop"><span>🏃 Virtual Marathon</span><span class="streak${T.week ? '' : ' off'}">${T.week.toFixed(1)} km this week</span></div>
-    <div class="dtext">Jog in place in front of the camera. Every step carries you from Silay toward Canlaon City. Pick a distance:</div>
-    <div class="maragoals">${MARA_GOALS.map(k => `<button class="mg${k === goal ? ' on' : ''}" data-km="${k}">${k} km</button>`).join('')}</div>
+    <div class="dtext">Jog in place in front of the camera. Every step carries you from Silay toward Canlaon City.</div>
+    <button class="dbtn maragoBtn" id="maraOpen">▶ Start a run · ${goal} km</button>
     <div class="maratot"><span><b>${T.week.toFixed(1)}</b> km week</span><span><b>${T.month.toFixed(1)}</b> km month</span><span><b>${T.all.toFixed(1)}</b> km all-time</span>${T.best1k ? `<span><b>${fmtTime(T.best1k)}</b> best km</span>` : ''}</div>
     ${recent.length ? `<div class="marasub">Recent: ${recent.map(r => `${new Date(r.d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${(r.m / 1000).toFixed(2)} km · ${fmtPace(r.m ? r.s / (r.m / 1000) : 0)} /km`).join(' &nbsp;|&nbsp; ')}</div>` : ''}
     ${fam.length && profiles.length > 1 ? `<div class="marasub">Family this week: ${fam.map((x, i) => `${i + 1}. ${esc(x.name)} ${x.km.toFixed(1)} km`).join(' · ')}</div>` : ''}
@@ -1909,17 +2007,43 @@ function renderMara() {
       <label>Height <input id="maraCm" type="number" inputmode="numeric" min="80" max="220" placeholder="140" value="${B.set ? B.cm : ''}"> cm</label>
       <label>Weight <input id="maraKg" type="number" inputmode="numeric" min="12" max="200" placeholder="35" value="${B.set ? B.kg : ''}"> kg</label>
       <small>Kept only on this device. Used to estimate step length and calories.</small></details>`;
-  el.querySelectorAll('.mg').forEach(b => b.onclick = () => maraStart(+b.dataset.km));
+  $('maraOpen').onclick = () => show('mara');
   const save = () => { const cm = +$('maraCm').value, kg = +$('maraKg').value; me.body = { cm: cm >= 80 && cm <= 220 ? cm : 0, kg: kg >= 12 && kg <= 200 ? kg : 0 }; saveProfiles(); };
   $('maraCm').onchange = save; $('maraKg').onchange = save;
   maraWorldWeek().then(list => { const w = $('maraWorld'); if (!w || !list || !list.length) return; w.hidden = false; w.innerHTML = '🌍 World this week: ' + list.slice(0, 5).map((x, i) => `${i + 1}. ${esc(x.name)} ${x.km.toFixed(1)} km`).join(' · '); });
 }
+// start screen: pick the distance, then a live check that the camera sees you from head to knees
+let maraPick = 1, maraT = null, maraReturn = false;   // maraReturn: after the camera setup, come back here (not the menu)
+function enterMara() {
+  maraPick = (me && me.maraGoal) || 1;
+  const goals = $('maraGoals');
+  goals.innerHTML = MARA_GOALS.map(k => `<button class="mg" role="radio" data-km="${k}">${k} km<small>${k >= 42 ? 'full marathon' : k >= 21 ? 'half marathon' : k >= 10 ? '10K' : k >= 5 ? '5K' : k >= 3 ? '3K' : 'first run'}</small></button>`).join('');
+  goals.querySelectorAll('.mg').forEach(b => b.onclick = () => { maraPick = +b.dataset.km; maraCheck(); });
+  if (me && me.controller !== 'keyboard' && !webcam && !phone) startWebcam();
+  clearInterval(maraT); maraT = setInterval(() => { if (scene !== 'mara' || state !== 'lobby') { clearInterval(maraT); return; } maraCheck(); }, 250);
+  maraCheck();
+}
+function maraCheck() {
+  document.querySelectorAll('#maraGoals .mg').forEach(b => { const on = +b.dataset.km === maraPick; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  const chk = $('maraChk'), go = $('maraGo'), practice = !TOUCH && (!camStatus || maraKeys);
+  let ok = false, html;
+  if (practice && !camStatus) { ok = true; html = `<b>⌨ No camera:</b> practise with the R key (one press = one step). Practice runs aren't posted.<br><button class="linkbtn" id="maraCam">📷 Use the camera instead</button>`; }
+  else if (!camStatus) html = `<b>📷 The marathon uses your camera</b> to count your steps.<br><button class="linkbtn" id="maraCam">Turn on the camera</button>`;
+  else if (camStatus !== 'ready') html = `<b>📷 ${esc(camText || 'Starting the camera…')}</b>`;
+  else if (!poseFlags.knees) html = `<b>Step back so your knees are in the picture.</b><br>Your whole body, head to knees, needs to be in view so every step counts.`;
+  else { ok = true; html = `<b class="ok">✓ Head to knees in view. Ready!</b><br>Jog in place: the faster your steps, the faster you go.`; }
+  chk.innerHTML = html; chk.className = 'marachk' + (ok ? ' ok' : '');
+  go.disabled = !ok; go.textContent = `▶ Start running · ${maraPick} km`;
+  const cam = $('maraCam'); if (cam) cam.onclick = () => { me.controller = 'webcam'; saveProfiles(); maraReturn = true; show('camera'); };
+}
+$('maraBack').addEventListener('click', () => show('menu'));
+$('maraGo').addEventListener('click', () => maraStart(maraPick));
 let maraKeys = false;                  // tests (and laptops without a camera, for practice): R = one step
 function maraStart(km) {
   if (!me) return;
   me.maraGoal = km; saveProfiles();
   // phones and tablets need the camera (there is nothing else to count steps); a laptop keyboard can practise with R
-  if (!camStatus && TOUCH && !maraKeys) { me.controller = 'webcam'; saveProfiles(); flash('THE MARATHON USES YOUR CAMERA', '#ffd23f'); show('camera'); return; }
+  if (!camStatus && TOUCH && !maraKeys) { show('mara'); return; }
   mode = 'marathon'; MODES.marathon.secs = Math.round(km * 1000 / MARA_NOMINAL);
   applyOpts(); startCountdown();
 }
@@ -2089,6 +2213,11 @@ if (TOUCH) {
 }
 addEventListener('keyup', (e) => { if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') input({ type: 'duck', on: false }); });
 
+// while playing: a small pill when you drift toward the edge of the camera ("Move to your left ⬅")
+function camHint(text) {
+  const el = $('camHint'); if (!el) return;
+  el.textContent = text; el.hidden = !text || state !== 'play'; layoutMsgs(true);
+}
 function showPause(text) { $('pauseWrap').hidden = !text; $('pauseText').textContent = text; }
 function openPause() {
   if (state !== 'play' || paused) return;
@@ -2164,6 +2293,7 @@ async function startWebcam() {
       onStatus: (st) => {
         if (!webcam) return;
         camStatus = st.state; camText = st.text || ''; updateTrackChip();
+        camHint(st.state === 'ready' ? st.hint || '' : '');
         msg.textContent = st.text || { nobody: 'Stand in front of the camera', fitting: 'Fit your body in the outline', lost: 'Lost you — step back into view', ready: 'Tracking you ✓', loading: 'Loading…' }[st.state] || st.state;
         msg.className = 'pipmsg' + (st.state === 'ready' ? ' ok' : '');
         updateCameraUI();
@@ -2213,7 +2343,7 @@ $('nextBtn').addEventListener('click', () => toLobby('profiles'));
 $('fsBtn').addEventListener('click', () => { const d = document.documentElement; (d.requestFullscreen ? d.requestFullscreen() : Promise.reject()).catch(() => {}); });
 
 /* ---------------- scenes: boot → profiles → name → camera → tutorial → options → menu ---------------- */
-const SCENES = ['boot', 'profiles', 'name', 'camera', 'tutorial', 'options', 'menu', 'settings'];
+const SCENES = ['boot', 'profiles', 'name', 'camera', 'tutorial', 'options', 'menu', 'settings', 'mara'];
 const STEP_NAMES = ['Name', 'Camera', 'Moves', 'Game'];
 let scene = 'boot';
 let setupNew = false;               // true while a new player walks through the full setup
@@ -2233,6 +2363,8 @@ function show(name) {
   if (name === 'tutorial') enterTutorial();
   if (name === 'options') applyOpts();
   if (name === 'menu') enterMenu();
+  if (name === 'menu' && maraReturn && camStatus) { maraReturn = false; return show('mara'); }
+  if (name === 'mara') enterMara();
   if (name === 'settings') { renderSettings(); $('setSpaceWho').textContent = $('setSensWho').textContent = me ? '(' + me.name + ')' : ''; applyOpts(); }
   const first = $('sc-' + name).querySelector('input, .big:not([hidden]):not(:disabled)');
   if (first && name !== 'boot') setTimeout(() => first.focus({ preventScroll: true }), 50);
@@ -2248,7 +2380,7 @@ function boot() {
   const ready = (msg) => {
     clearInterval(creep); set(100, msg);
     setTimeout(() => { $('bootGo').hidden = false; $('bootNote').hidden = false; $('bootGo').focus();
-      if (V4 && !profiles.length) { $('bootGo').textContent = '▶ Play now'; $('bootNote').textContent = TOUCH ? 'Tap to run. No setup needed.' : 'Click, or press Enter. No setup needed.'; $('bootSetup').hidden = false; }
+      if (V4 && !profiles.length) { $('bootGo').textContent = '▶ Play now'; $('bootNote').textContent = (TOUCH ? 'Tap to run' : 'Click or press Enter') + ' · 3 lives · how far can you go?'; $('bootSetup').hidden = false; }
       if (VS) { $('bootGo').textContent = '▶ Take the challenge'; $('bootNote').textContent = `${VS.n} scored ${VS.s.toLocaleString('en-US')} on the ${MODES[VS.m].label} (${VS.i}). Can you beat it?`; } }, 250);
   };
   if (!window.MotionTracker) return ready('Body tracker missing — you can still play with the keyboard.');
@@ -2263,7 +2395,7 @@ function leaveBoot() {
 }
 // V4: a brand-new player taps once and runs the 90-second route with keyboard or touch; moves are taught in the run,
 // and name + camera setup are offered after the first run.
-function quickStart(m = 'negros') {
+function quickStart(m = 'challenge') {
   setupNew = false;
   me = { id: 'p' + Date.now(), name: 'Runner', colour: COLOURS[profiles.length % COLOURS.length], mode: m, v4: Date.now(), opts: Object.assign({}, DEFAULT_OPTS, { seated: false }, VS ? { intensity: VS.i } : {}), controller: 'keyboard', tutorialDone: true, quick: true };
   profiles.push(me); usePlayer(me); stopWebcam(); camStatus = phone ? camStatus : null; vsPending = false;
@@ -2508,7 +2640,7 @@ function sceneEnter() {
 }
 
 let flashT;
-function flash(text, color = '#fff') { const f = $('flash'); f.textContent = text; f.style.color = color; f.classList.add('show'); clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('show'), 500); }
+function flash(text, color = '#fff') { const f = $('flash'); f.textContent = text; f.style.color = color; f.classList.add('show'); layoutMsgs(true); clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('show'), 500); }
 
 /* ---------------- warm-up & cool-down (camera-checked stretches) ---------------- */
 // Stick figures are drawn as a MIRROR (your left on the screen's left), matching the camera preview.
@@ -3170,7 +3302,7 @@ function physics(dt) {
 }
 function dockPip() {
   const pip = $('pip');
-  const slotId = state === 'lobby' ? { camera: 'slotCamera', tutorial: 'slotTutorial', menu: 'slotMenu' }[scene] : null;
+  const slotId = state === 'lobby' ? { camera: 'slotCamera', tutorial: 'slotTutorial', menu: 'slotMenu', mara: 'slotMara' }[scene] : null;
   if (slotId) { $(slotId).appendChild(pip); pip.classList.add('docked'); }
   else { document.body.appendChild(pip); pip.classList.remove('docked'); }
   pip.classList.toggle('big', state === 'stretch');
@@ -5282,7 +5414,10 @@ const ROUTE = (() => {
   // Virtual Marathon: the route clock follows your distance, not the time (Silay = 0 km, Canlaon City = your goal)
   const mara = () => !!(MODES[mode] && MODES[mode].marathon);
   const quests = () => intensity() !== 'calm' && !mara();      // missions and stars (off in the marathon: it is about the running)
-  const rt = () => (live() ? (mara() ? (g.mara ? Math.min(LEN, LEN * g.mara.dist / g.mara.goal) : 0) : Math.min(LEN, g.t * k())) : 0);
+  // Challenge (the V4 default): 3 lives, the route on a loop; every lap starts back at Silay, faster
+  const laps = () => !!(MODES[mode] && MODES[mode].challenge);
+  const lapF = () => (laps() && g ? 1 + 0.12 * (g.lap || 0) : 1);
+  const rt = () => (live() ? (mara() ? (g.mara ? Math.min(LEN, LEN * g.mara.dist / g.mara.goal) : 0) : Math.min(LEN, (g.t - (g.lapT || 0)) * k())) : 0);
   // the plan: world position of every route moment, integrating the pace (constant on v2, building up on V4)
   const mult = (t) => { if (!ED4) return 1; let i = 0; while (i < MULT4.length - 2 && MULT4[i + 1][0] <= t) i++; const [a, x] = MULT4[i], [b, y] = MULT4[i + 1]; return x + (y - x) * Math.max(0, Math.min(1, (t - a) / (b - a))); };
   const DT = 0.25; let CUM = null, CUMKEY = '';
@@ -5304,7 +5439,7 @@ const ROUTE = (() => {
   let S = null;                                                               // per-run state
   const snap = () => ({ coins: g.coins, mangoes: g.mangoes, clears: g.clears, smashed: g.smashed, escapes: g.escapes, pumps: g.pumps, hits: g.hitN || 0 });
   function reset() {
-    VREF = vref(); plan();
+    VREF = vref() * lapF(); CUM = null; plan();
     S = { spawned: new Set(), stage: -1, finishToast: false, stops: [], flies: [], gen: 3 * VREF, powerT: 18, snap: null, mission: null, done: {}, stars: {}, results: [] };
     if (intensity() !== 'calm') g.rowN = TUTORIAL.length;    // the route has its own warm start; skip the tutorial rows
     // collectible trails every ~4 real seconds, away from obstacles, bridges and the clear stretches
@@ -5403,6 +5538,10 @@ const ROUTE = (() => {
 
   /* ---------------- per frame (game loop): stages, obstacles, collectibles ---------------- */
   function update(dt, v) {
+    if (laps() && g.t - (g.lapT || 0) >= LEN) {            // lap done: back to Silay at sunrise, a bit faster (objects ahead keep their places)
+      g.lap = (g.lap || 0) + 1; g.lapT = g.t; g.travel = 0; reset();
+      g.points += 500; flash(`LAP ${g.lap + 1} · FASTER!`, '#ffd23f'); sfx.cheer();
+    }
     const t = rt(), K = k(), travel = g.travel;
     const si = stageIndex(t);
     if (si !== S.stage) {
@@ -5412,9 +5551,9 @@ const ROUTE = (() => {
       preload(si + 1); preload(si + 2);
       if (!st.notStop) { S.stops.push(st.name); if (si > 0) { g.points += 100; sfx.discover(); } }
       const ms = quests() && MISSIONS[st.key];
-      toast(si === 0 ? (mara() ? `Virtual Marathon · ${+(g.mara.goal / 1000).toFixed(1)} km` : 'Negros Heritage Run · virtual route') : st.light + (st.notStop ? '' : ' · stop ' + S.stops.length + ' of ' + STOPS.length), st.name, ms ? '🎯 ' + ms.text : st.sub);
+      toast(si === 0 ? (mara() ? `Virtual Marathon · ${+(g.mara.goal / 1000).toFixed(1)} km` : laps() ? `Challenge · lap ${(g.lap || 0) + 1} · 3 lives` : 'Negros Heritage Run · virtual route') : st.light + (st.notStop ? '' : ' · stop ' + S.stops.length + ' of ' + STOPS.length), st.name, ms ? '🎯 ' + ms.text : st.sub);
     }
-    if (!S.finishToast && t >= 350 && !mara()) { S.finishToast = true; toast('Finish ahead · all ' + STOPS.length + ' stops', 'Canlaon City', STOPS.join(' · ')); }
+    if (!S.finishToast && t >= 350 && !mara()) { S.finishToast = true; if (laps()) toast('Lap ' + ((g.lap || 0) + 1) + ' done ahead', 'Canlaon City', 'Next lap: back to Silay, faster'); else toast('Finish ahead · all ' + STOPS.length + ' stops', 'Canlaon City', STOPS.join(' · ')); }
     const due = (key, wz) => wz - travel <= ZS && !S.spawned.has(key) && (S.spawned.add(key), true);
     for (const o of OBST) {
       const wz = wzOf(o.t);
@@ -6211,7 +6350,7 @@ const ROUTE = (() => {
     return v * Math.max(0.8, Math.min(1.25, 1 + err / (v * 3)));
   }
   function flush() { starCv = haze = null; starKey = hazeKey = ''; }
-  return { mara, flush, drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
+  return { mara, laps, flush, drawCart: cart, missionCount: () => Object.keys(MISSIONS).length, drawFields, on, rt, reset, update, vref: () => VREF, paceTarget, finish, missionsDone, intensity, MISSIONS, get stars() { return S ? S.stars : {}; }, get results() { return S ? S.results : []; }, zoneAt, items, drawBridges, drawObstacle, skyPass, lightPass, hud, preload, lightAt, stageIndex,
     STAGES, STOPS, OBST, BRIDGES, LANDS, CLEAR, wzOf, get stops() { return S ? S.stops : []; }, get flies() { return S ? S.flies : []; } };
 })();
 
@@ -7022,6 +7161,7 @@ function frame(now) {
   const t0 = performance.now();
   if (g || state === 'lobby') { if (!g) newRun(); update(dt); }
   render(); drawReady = true;
+  if (state === 'play' || state === 'count') layoutMsgs();
   trackPerf(performance.now() - t0, dt);
   requestAnimationFrame(frame);
 }
@@ -7031,12 +7171,14 @@ if (V4) {
   document.querySelectorAll('h1.title').forEach(h => h.insertAdjacentHTML('beforeend', ' <span class="v4tag">V4</span>'));
   NEGROS.load(NEGROS.BASE); ROUTE.preload(0);
   const cards = $('modeCards'), first = cards.querySelector('[data-m=route]');
-  if (first) { cards.prepend(first); first.querySelector('span').textContent = 'Silay at sunrise to Canlaon City the next morning: seven stops, a mission at each, carabao chases, jumps, ducks and crate smashes.'; first.insertAdjacentHTML('afterend', '<button class="choice" data-m="negros"><b>Quick Negros route · 90 s</b><span>The whole route, sunrise to sunrise, in a minute and a half.</span></button>'); }
+  if (first) { cards.prepend(first); first.querySelector('span').textContent = 'Silay at sunrise to Canlaon City the next morning: seven stops, a mission at each, carabao chases, jumps, ducks and crate smashes.'; first.insertAdjacentHTML('afterend', '<button class="choice" data-m="negros"><b>Quick Negros route · 90 s</b><span>The whole route, sunrise to sunrise, in a minute and a half.</span></button>');
+    cards.insertAdjacentHTML('afterbegin', '<button class="choice" data-m="challenge"><b>Challenge · 3 lives</b><span>Run Silay to Canlaon City and around again, faster every lap. Every hit costs a life. How far can you go?</span></button>');
+    cards.querySelector('[data-m=challenge]').addEventListener('click', () => { mode = me.mode = 'challenge'; applyOpts(); renderBoard(); }); }
   const qc = cards.querySelector('[data-m=negros]'); if (qc) qc.addEventListener('click', () => { mode = me.mode = 'negros'; applyOpts(); renderBoard(); });
-  // three modes up front (Quick route, Heritage Run, Carabao sprint); the rest behind "More modes"
-  { const sp = cards.querySelector('[data-m=sprint]'), anchor = qc || first; if (sp && anchor) anchor.after(sp);
-    const extra = [...cards.querySelectorAll('.choice')].filter(b => !['route', 'negros', 'sprint'].includes(b.dataset.m));
-    cards.insertAdjacentHTML('beforeend', '<button class="choice moremodes" id="moreModes" aria-expanded="false"><b>More modes ▾</b><span>Endless, 2- and 5-minute workouts, Race to Mt. Kanlaon, 400 m dash</span></button>');
+  // up front: the Challenge and the Carabao sprint; the gentler modes behind "More modes"
+  { const sp = cards.querySelector('[data-m=sprint]'), anchor = cards.querySelector('[data-m=challenge]'); if (sp && anchor) anchor.after(sp);
+    const extra = [...cards.querySelectorAll('.choice')].filter(b => !['challenge', 'sprint'].includes(b.dataset.m));
+    cards.insertAdjacentHTML('beforeend', '<button class="choice moremodes" id="moreModes" aria-expanded="false"><b>More modes ▾</b><span>Quick 90-second route, 6-minute Heritage Run with missions, Endless, 2- and 5-minute workouts, races</span></button>');
     const more = $('moreModes'); for (const b of extra) { b.classList.add('extraMode'); more.before(b); }
     const setMore = (on) => { for (const b of extra) b.hidden = !on; more.hidden = on; more.setAttribute('aria-expanded', on); };
     setMore(false); more.addEventListener('click', () => setMore(true));
@@ -7044,7 +7186,9 @@ if (V4) {
   $('boardMode').prepend($('boardMode').querySelector('[data-bm=route]'));
   $('boardMode').querySelector('[data-bm=route]').insertAdjacentHTML('afterend', '<button data-bm="negros">Quick</button>');
   $('boardMode').querySelector('[data-bm=negros]').addEventListener('click', () => { boardMode = 'negros'; renderBoard(); });
-  if (boardMode === 'endless') boardMode = 'route';
+  $('boardMode').insertAdjacentHTML('afterbegin', '<button data-bm="challenge">Challenge</button>');
+  $('boardMode').querySelector('[data-bm=challenge]').addEventListener('click', () => { boardMode = 'challenge'; renderBoard(); });
+  if (boardMode === 'endless' || boardMode === 'route') boardMode = 'challenge';
 }
 if (P3D) {
   document.body.classList.add('p3d');
@@ -7062,7 +7206,7 @@ requestAnimationFrame(frame);
 boot();
 
 // test hooks (used by the automated check; harmless in normal play)
-window.__sr = { maraStart: (km) => maraStart(km), set maraKeys(v) { maraKeys = !!v; }, get mara() { return g && g.mara; }, maraTotals: () => maraTotals(me), negros: typeof NEGROS !== 'undefined' ? NEGROS : null, input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, ROUTE, ROUTE_MUSIC, get mode() { return mode; }, set mode(m) { mode = m; }, endRun, beginCountdown, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
+window.__sr = { ui: { toast: (a, b, c) => toast(a, b, c), flash: (t, c) => flash(t, c), move: (t) => moveFeedback(t), camHint: (t) => camHint(t), layout: () => layoutMsgs(true) }, maraStart: (km) => maraStart(km), set maraKeys(v) { maraKeys = !!v; }, get mara() { return g && g.mara; }, maraTotals: () => maraTotals(me), negros: typeof NEGROS !== 'undefined' ? NEGROS : null, input, show, step: (dt) => update(dt), CLEAR_JUMP, GRACE, get player() { return player; }, get camX() { return camX; }, world: KANLAON, runner: RUNNER, SETTINGS, QUALITY, applyQuality, spawnRow, pickPattern, newRun, get worldV() { return worldV; }, get scroll() { return scroll; }, get rows() { return rows; }, perfStat, MUSIC, set g(v) { g = v; }, get scene() { return scene; }, get me() { return me; }, get profiles() { return profiles; }, get tut() { return tut; }, set camStatusUI(c) { camStatus = c; updateCameraUI(); }, get st() { return st; }, set poseFlags(f) { poseFlags = f; }, activatePower, get warmedUp() { return warmedUp; }, get paused() { return paused; }, openPause, beginCountdown, renderBoard, set camStatus(c) { camStatus = c; }, opts, get state() { return state; }, get g() { return g; }, get objs() { return objs; }, startCountdown, endRun, POV, isPOV, upgraded, setGfx, PREVIEW, NEGROS_KID: NEGROS.KID, NEGROS, renderOnce: () => render(), set webcamForTest(w) { webcam = w; }, get boost() { return boost; }, get D() { return D; }, sprintFactor, POWER, ghostAt, ghostDelta, raceItems, RACE, get screenHz() { return screenHz; }, get W() { return W; }, get H() { return H; }, collectGem, gemDue, spawnGemRow, openCoupon, deviceId, SR_CONFIG, startChase, updateChase, CHASE, pumpRate, get pumpTimes() { return pumpTimes; }, ROUTE, ROUTE_MUSIC, get mode() { return mode; }, set mode(m) { mode = m; }, endRun, beginCountdown, use3D, set3D, W3D, trackPerf, get autoLevel() { return autoLevel; } };
 }
 </script>
 </body>

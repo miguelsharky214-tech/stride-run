@@ -117,7 +117,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
     reset() {
       this.base = null; this.samples = []; this.smooth = null; this.prev = null;
       this.lane = 0; this.ducking = false; this.handsWereUp = false; this.noseY = null;
-      this.lastJump = 0; this.lastHands = 0; this.lostSince = 0;
+      this.lastJump = 0; this.lastHands = 0; this.lostSince = 0; this.px = null; this.vxS = null; this.seen = null; this.hint = ''; this.laneT = 0;
       this.osc = { knee: {}, arm: {}, tilt: {}, bob: {} }; this.lastStride = 0;
       this.flags = {}; this.flagKey = '';
       this.state = 'nobody';
@@ -212,6 +212,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
         this.samples = []; this.prev = null;
         this.setFlags({ inView: false });
         const extra = { text: lm ? 'I can see you, but not your head and both shoulders — face the camera.' : 'Nobody in view — stand in front of the camera.' };
+        if (this.base && this.seen && now - this.seen.t < 3000) extra.text = this.wayBack(this.seen) || extra.text;   // you just left the picture: say which way to come back
         if (this.base) {
           if (!this.lostSince) this.lostSince = now;
           if (now - this.lostSince > 4000) { this.reset(); this.status('nobody', extra); }
@@ -252,7 +253,11 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
         }
         return;
       }
-      if (this.state !== 'ready') this.status('ready', { text: 'Tracking you ✓' });
+      // where you are in the picture: used to say which way to move if you drift to an edge or out of view
+      const tg = this.target(W, H), off = (raw.x - W / 2) / tg.S * (this.swap ? -1 : 1), size = raw.S / tg.S;
+      this.seen = { t: now, off, size, edgeX: Math.min(raw.x, W - raw.x) / W, top: nose.y / H };
+      const hint = this.edgeHint(this.seen);
+      if (this.state !== 'ready' || hint !== this.hint) { this.hint = hint; this.status('ready', { text: 'Tracking you ✓', hint }); }
 
       const b = this.base, k = SENS[this.sens], L = this.seated ? LANE.seat : this.small ? LANE.small : LANE.normal;
       const dy = (s.y - b.y) / b.S;               // + = shoulders lower (squat), - = higher (jump)
@@ -286,7 +291,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
       // Lane (step sideways, or lean in small-space mode)
       let lane = this.lane;
       if (dx > L.in * k) lane = -1; else if (dx < -L.in * k) lane = 1; else if (Math.abs(dx) < L.out * k) lane = 0;
-      if (lane !== this.lane) { this.lane = lane; this.onEvent({ type: 'lane', lane }); }
+      if (lane !== this.lane) { this.lane = lane; this.laneT = now; this.onEvent({ type: 'lane', lane }); }
 
       // March / jog in place → stride events
       this.detectStride(lm, vis, raw, now, ls, rs, lw, rw);
@@ -299,6 +304,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
       const lean = ((wristsMidX - s.x) / S) * dir;    // + = hands over to the person's left
       this.setFlags({
         inView: true,
+        knees: vis(LKN, 0.5) && vis(RKN, 0.5),          // full body (head to knees) in the picture: the marathon needs it to count steps well
         reachUp: above && Math.abs(lean) < 0.45,
         leanL: wristsSeen && lw.y < shY - 0.4 * S && rw.y < shY - 0.4 * S && lean > 0.55,
         leanR: wristsSeen && lw.y < shY - 0.4 * S && rw.y < shY - 0.4 * S && lean < -0.55,
@@ -310,11 +316,38 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
       // Follow slow drift (stepping closer/farther, leaning) so the baseline stays right
       const f = sizeShift > 0.2 ? 0.08 : 0.02;
       if (Math.abs(dy) < 0.15 || sizeShift > 0.2) { b.y += (s.y - b.y) * f; b.S += (s.S - b.S) * f; }
-      if (lane === 0 && Math.abs(dx) < 0.2) { b.x += (s.x - b.x) * 0.01; b.nx += (nose.x - b.nx) * 0.01; }
+      // Auto-follow sideways: players drift to a more comfortable spot while they play. Whenever you stand still
+      // (not mid-step), the baseline slides (over ~2.5 s) so where you stand now is your lane's home spot:
+      // in the centre lane your spot becomes the new centre; in a side lane you stay in that lane. Steps keep
+      // their size from wherever you are, so moves aren't missed after you shift.
+      const vx = this.px != null ? Math.abs(s.x - this.px) / b.S / dt : 0; this.px = s.x;
+      this.vxS = this.vxS == null ? vx : this.vxS + (vx - this.vxS) * 0.3;
+      if (this.vxS < 0.5 && now - (this.laneT || 0) > 1200 && !this.ducking) {
+        const home = -lane * L.in * k * 1.5, rate = 1 - Math.exp(-dt / 2.5);
+        if (this.seated) { const e = (dx - home) * b.S * dir; b.x += e * rate; b.nx += e * rate; }
+        else b.x += (s.x - home * b.S * dir - b.x) * rate;
+      }
       if (!this.ducking && Math.abs(hd) < 0.12) b.n += ((nose.y - s.y) - b.n) * 0.01;
 
       this.drawFitGuide(W, H, 'faint');
       this.drawGuides(W, H, b, k, L);
+    }
+
+    // ---- Which way to move: near an edge while playing, or just after leaving the picture ----
+    // off: + = the player's own left side of the picture; size: shoulder width vs the outline's
+    wayBack(p) {
+      if (p.size > (this.seated ? 2.1 : 1.6)) return 'Step back — you are too close to the camera.';
+      if (p.top < 0.06) return 'Step back a little — your head is out of the picture.';
+      if (p.edgeX < 0.16 || Math.abs(p.off) > 1.4) return p.off > 0 ? 'Move to your right ➜ back into the picture.' : 'Move to your left ⬅ back into the picture.';
+      if (p.size < (this.seated ? 0.5 : 0.55)) return 'Come a bit closer to the camera.';
+      return 'Step back into the middle of the picture.';
+    }
+    edgeHint(p) {
+      if (p.size > (this.seated ? 2.0 : 1.55)) return 'Step back a little';
+      if (p.top < 0.05) return 'Step back: head at the top edge';
+      if (p.edgeX < 0.14) return p.off > 0 ? 'Move to your right ➜ (edge of camera)' : 'Move to your left ⬅ (edge of camera)';
+      if (p.size < (this.seated ? 0.45 : 0.5)) return 'Come a bit closer';
+      return '';
     }
 
     // ---- Body-fit outline: where the player should stand before tracking starts ----
