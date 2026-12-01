@@ -1455,7 +1455,7 @@ const sfx = {
 };
 
 /* ---------------- settings, graphics quality, performance ---------------- */
-const SETTINGS = Object.assign({ track: 'coastal', map: 'kanlaon', quality: 'auto', reduced: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), music: true, sfx: true, perf: false, chases: true, view: 'auto', gfx: 'upgraded' }, store.get('sr.settings', {}));
+const SETTINGS = Object.assign({ track: 'festival', map: 'kanlaon', quality: 'auto', reduced: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), music: true, sfx: true, perf: false, chases: true, view: 'auto', gfx: 'upgraded' }, store.get('sr.settings', {}));
 const QUALITY = { level: 'high', dpr: 1.5, density: 1, life: true, reduced: false, parts: 320, res: 220 };
 const QPRESET = {
   low: { dpr: 0.75, density: 0.55, life: false, parts: 90, res: 140, maxPx: 0.9e6 },
@@ -1563,17 +1563,21 @@ const MUSIC = (() => {
   };
 })();
 
-// Music choice (V4: pause menu). Coastal Morning Jog is the default; both songs are 6:00, the length of the route.
+// Music choice (V4: pause menu). Bacolod Street Festival is the default; the songs are 6:00, the length of the route.
+// vol evens out their loudness (measured: festival −13.7, coastal −15.9, talisay −14.7 LUFS → all ≈ −20 in the game)
 const TRACKS = [
+  { id: 'festival', name: 'Bacolod Street Festival', file: 'negros-assets/bacolod_street_festival.mp3', vol: 0.48 },
   { id: 'coastal', name: 'Coastal Morning Jog', file: 'negros-assets/coastal_morning_jog.mp3', vol: 0.62 },
   { id: 'talisay', name: 'Talisay Fields Jog', file: 'negros-assets/talisay_fields_jog.mp3', vol: 0.55 },
   { id: 'beat', name: 'Built-in beat' },
   { id: 'off', name: 'Music off' },
 ];
+if (V4 && SETTINGS.musicV !== 2) { SETTINGS.musicV = 2; if (SETTINGS.track === 'coastal') SETTINGS.track = 'festival'; store.set('sr.settings', SETTINGS); }   // once: the new default song
 function musicTrack() {                // what should play now: a song (file), the built-in beat, or nothing
-  if (!SETTINGS.music) return TRACKS[3];
-  if (!V4) return MODES[mode] && MODES[mode].route ? TRACKS[1] : TRACKS[2];    // earlier editions: as before
-  return TRACKS.find(t => t.id === SETTINGS.track && t.id !== 'off') || TRACKS[0];
+  const T = (id) => TRACKS.find(t => t.id === id);
+  if (!SETTINGS.music) return T('off');
+  if (!V4) return MODES[mode] && MODES[mode].route ? T('talisay') : T('beat');    // earlier editions: as before
+  return TRACKS.find(t => t.id === SETTINGS.track && t.file || t.id === SETTINGS.track && t.id === 'beat') || TRACKS[0];
 }
 // The song plays on the active workout clock: it pauses with the game and with the camera, and jumps back in sync if it
 // drifts. Route modes follow the route clock (the preview plays its first 90 s); other modes loop it.
@@ -1599,7 +1603,7 @@ const ROUTE_MUSIC = (() => {
     if (blocked) return;
     const a = ensure(), secs = MODES[mode].secs, mara = !!MODES[mode].marathon, dur = Math.max(30, (a.duration || 360) - 0.5);
     const lapT = MODES[mode].challenge ? g.t - (g.lapT || 0) : g.t;
-    const target = mara || !route ? g.t % dur : Math.max(0, lapT * (!secs || secs >= 360 ? 359.5 / 360 : 1));   // the marathon and non-route modes loop the song; the Challenge restarts it each lap
+    const target = mara || !route ? g.t % dur : Math.max(0, lapT * (!secs || secs >= 360 ? dur / 360 : 1));   // (the 6-minute route spans the whole song)   // the marathon and non-route modes loop the song; the Challenge restarts it each lap
     a.volume = tr.vol * (route && secs && secs < 360 && !mara ? Math.max(0, Math.min(1, (secs - g.t) / 3)) : 1);   // the preview fades out at the end
     if (a.paused) {
       if (a.readyState >= 1) a.currentTime = target;
@@ -2252,7 +2256,7 @@ function openPause() {
 function resumeGame() { if (!paused) return; paused = false; $('pauseMenu').hidden = true; }
 $('pauseBtn').addEventListener('click', openPause);
 $('resumeBtn').addEventListener('click', resumeGame);
-// pause menu: tap to change the music (Coastal Morning Jog → Talisay Fields Jog → built-in beat → off)
+// pause menu: tap to change the music (Bacolod Street Festival → Coastal Morning Jog → Talisay Fields Jog → built-in beat → off)
 function musicLabel() { const t = musicTrack(); $('musicBtn').textContent = (t.id === 'off' ? '🔇 Music: off' : '🎵 Music: ' + t.name) + '  ▸'; }
 $('musicBtn').addEventListener('click', () => {
   const cur = musicTrack().id, nxt = TRACKS[(TRACKS.findIndex(t => t.id === cur) + 1) % TRACKS.length];
